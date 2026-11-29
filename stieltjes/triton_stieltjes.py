@@ -1,4 +1,10 @@
-# Vendored verbatim from jtaylor-eng/asentmax@c7093f0 synthetic/src/kernels/adasplash/triton_stieltjes.py -- edit there, re-copy here.
+# Ported from direction/stieltjes-kernel-speed@7373381 (base: jtaylor-eng/asentmax@c7093f0) with audit hardening:
+#   - e002 runtime Newton loop (tl.range, not unrolled tl.static_range)
+#   - e004 windowed forward tile skipping with lam_hw trust guard (SKIP)
+#   - e005 backward tile skipping from final-lam flags (FLAGS_OUT + SKIP)
+#   - e006 exact period-1/2 Newton cycle early exit (CYC)
+#   - e008 per-device max_shared_mem cache (_SMEM)
+#   - audit fixes: fp32 c underflow guard, live in ctx.save_for_backward, NaN-safe alive test, lam_hw = lam + 0.0
 """
 Fused (flash-style) Stieltjes attention, dense or windowed. Triton.
 
@@ -7,19 +13,31 @@ Fused (flash-style) Stieltjes attention, dense or windowed. Triton.
     λ_i solved per query row so that Σ_j w_ij = 1  (S_i = 1 up to solver residual)
 
 c = 0 is the dense map (window d = inf). Same semantics as
-``attention/stieltjes_eager.stieltjes_normalize`` (the O(N^2) reference).
+``stieltjes/stieltjes_eager.stieltjes_normalize`` (the O(N^2) reference).
 
 Forward = 3 kinds of sweeps over K (never materialises N x N):
     1. row max            (1 sweep)
-    2. Newton for λ       (NUM_ITER sweeps)  f(λ) = Σ w - 1 is convex, decreasing;
+    2. Newton for λ       (<= NUM_ITER sweeps, one runtime loop)  f(λ) = Σ w - 1 is convex, decreasing;
                                              started left of the root (λ = (1+c)^{-1/q}
                                              after centring) Newton is monotone.
     3. P V, S             (1 sweep)
+Windowed map only (SKIP): a (query block, key tile) whose every row is outside the window by a margin is flagged dead
+in Live and skipped by later sweeps; a skipped tile would have added exact zeros to f, f', S and O. The flag is
+trusted in a sweep only while no row's λ is more than μ below its running maximum (λ rises monotonically except for
+rounding), otherwise the block sweeps every tile, so the result does not depend on the flags.
+CYC: the Newton update is a deterministic function of a row's λ (a skipped tile adds exact zeros), so once every row
+of a block has λ_t == λ_{t-1} or λ_t == λ_{t-2} the remaining sweeps only alternate between λ_t and λ_{t-1}: the block
+stops sweeping and takes the one the full NUM_ITER sweeps would have ended on. Bit-identical by construction; a NaN λ
+never compares equal, so it runs every sweep as before.
+With FLAGS_OUT the output sweep leaves in Live the flags at the final λ (a tile it processed is re-flagged from the
+final λ with the 2μ margin; a tile it skipped was trusted, so it is outside the window at the final λ by >= μ). The
+backward kernels use the saved λ, so a tile flagged dead has r = w = 0 on every row and adds exact zeros to δ, dQ, dK,
+dV: they skip it. (Note: unlike the dense kernel where 0.0 * NaN = NaN, a skipped dead tile does not read V or dO.)
 Backward (implicit-function gradient through Σ_A w = 1 over the support A):
     r_ij = (λ_i - s_ij)^{-q-1} [ij in A],  δ_i = Σ_j dP_ij r_ij / Σ_j r_ij
     dS_ij = (q / S_i) r_ij (dP_ij - δ_i);   dQ = dS K scale,  dK = dS^T Q scale,  dV = P^T dO
 Three backward kernels (δ; dK,dV; dQ), all recomputing scores on the fly.
-Saved per row: λ (absolute) and S.
+Saved per row: λ (absolute), S, and (when windowed) uint8 Live tile flags.
 """
 import torch
 import triton
@@ -95,9 +113,10 @@ def _fwd_kernel(
     stride_vz, stride_vh, stride_vn, stride_vk,
     stride_oz, stride_oh, stride_om, stride_ok,
     sm_scale, c, lam0, N_CTX, H,
+    Live, NB, NT, dthr2, mu,
     sq: tl.constexpr, NUM_ITER: tl.constexpr, EPS: tl.constexpr,
     HEAD_DIM: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,
-    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr,
+    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr, SKIP: tl.constexpr, FLAGS_OUT: tl.constexpr, CYC: tl.constexpr,
 ):
     start_m = tl.program_id(0)
     off_hz = tl.program_id(1)
@@ -126,29 +145,68 @@ def _fwd_kernel(
 
     # 2) Newton for λ (absolute), from the left of the root
     lam = row_max + lam0
-    for _it in tl.static_range(NUM_ITER):
-        f = tl.zeros([BLOCK_M], dtype=tl.float32)
-        fp = tl.zeros([BLOCK_M], dtype=tl.float32)
-        for start_n in tl.range(0, hi, BLOCK_N):
-            offs_n = start_n + tl.arange(0, BLOCK_N)
-            k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
-            qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
-            w, r = _weights(qk, lam, c, sq, EPS)
-            f += tl.sum(w, axis=1)
-            fp += tl.sum(r, axis=1)
-        lam = lam + (f - 1.0) / (sq * tl.maximum(fp, 1e-30))   # f' = -q Σ r
+    live_base = Live + (off_hz * NB + start_m) * NT
+    row_ok = offs_m < N_CTX
+    # `+ 0.0` creates distinct loop-carried SSA values (avoids Triton 3.6 alias-drop bug).
+    lam_hw = lam + 0.0
+    lam_p1 = lam + 0.0
+    active = N_CTX > 0
+    for _it in tl.range(0, NUM_ITER):
+        if active:
+            f = tl.zeros([BLOCK_M], dtype=tl.float32)
+            fp = tl.zeros([BLOCK_M], dtype=tl.float32)
+            if SKIP:
+                # NaN / inf λ compare false: no trust, every tile is swept and propagates as in the unskipped kernel
+                trust = tl.min((((lam_hw - lam) <= mu) | (offs_m >= N_CTX)).to(tl.int32), axis=0)
+                lam_hw = tl.maximum(lam_hw, lam)
+            for start_n in tl.range(0, hi, BLOCK_N):
+                if SKIP:
+                    go = (tl.load(live_base + start_n // BLOCK_N) != 0) | (trust == 0)
+                else:
+                    go = True
+                if go:
+                    offs_n = start_n + tl.arange(0, BLOCK_N)
+                    k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
+                    qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
+                    w, r = _weights(qk, lam, c, sq, EPS)
+                    f += tl.sum(w, axis=1)
+                    fp += tl.sum(r, axis=1)
+                    if SKIP:
+                        # Inverted >= check so NaN conservatively stays alive (1)
+                        alive = tl.max(((~((lam - tl.max(qk, axis=1)) >= dthr2)) & row_ok).to(tl.int32), axis=0)
+                        tl.store(live_base + start_n // BLOCK_N, alive.to(tl.uint8))
+            lam_new = lam + (f - 1.0) / (sq * tl.maximum(fp, 1e-30))   # f' = -q Σ r
+            if CYC:
+                cyc = tl.min((((lam_new == lam) | (lam_new == lam_p1)) | (offs_m >= N_CTX)).to(tl.int32), axis=0)
+                odd_left = ((NUM_ITER - 1 - _it) % 2) == 1
+                lam_p1 = lam
+                lam = tl.where((cyc != 0) & odd_left, lam, lam_new)
+                active = cyc == 0
+            else:
+                lam = lam_new
 
     # 3) O = Σ w v / S
     acc = tl.zeros([BLOCK_M, HEAD_DIM], dtype=tl.float32)
     s_row = tl.zeros([BLOCK_M], dtype=tl.float32)
+    if SKIP:
+        trust = tl.min((((lam_hw - lam) <= mu) | (offs_m >= N_CTX)).to(tl.int32), axis=0)
     for start_n in tl.range(0, hi, BLOCK_N):
-        offs_n = start_n + tl.arange(0, BLOCK_N)
-        k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
-        v_block = tl.load(v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk, mask=offs_n[:, None] < N_CTX, other=0.0)
-        qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
-        w, _r = _weights(qk, lam, c, sq, EPS)
-        s_row += tl.sum(w, axis=1)
-        acc += tl.dot(w.to(v_block.dtype), v_block, input_precision="ieee")
+        if SKIP:
+            go = (tl.load(live_base + start_n // BLOCK_N) != 0) | (trust == 0)
+        else:
+            go = True
+        if go:
+            offs_n = start_n + tl.arange(0, BLOCK_N)
+            k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
+            v_block = tl.load(v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk, mask=offs_n[:, None] < N_CTX, other=0.0)
+            qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
+            w, _r = _weights(qk, lam, c, sq, EPS)
+            s_row += tl.sum(w, axis=1)
+            acc += tl.dot(w.to(v_block.dtype), v_block, input_precision="ieee")
+            if FLAGS_OUT:
+                # For backward: flag at FINAL λ (inverted >= check keeps NaN conservatively alive)
+                alive = tl.max(((~((lam - tl.max(qk, axis=1)) >= dthr2)) & row_ok).to(tl.int32), axis=0)
+                tl.store(live_base + start_n // BLOCK_N, alive.to(tl.uint8))
     acc = acc / tl.maximum(s_row, EPS)[:, None]
 
     o_ptrs = O + off_z * stride_oz + off_h * stride_oh + offs_m[:, None] * stride_om + offs_d[None, :] * stride_ok
@@ -171,9 +229,10 @@ def _bwd_delta_kernel(
     stride_vz, stride_vh, stride_vn, stride_vk,
     stride_doz, stride_doh, stride_dom, stride_dok,
     sm_scale, c, N_CTX, H,
+    Live, NB, NT,
     sq: tl.constexpr, EPS: tl.constexpr,
     HEAD_DIM: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,
-    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr,
+    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr, SKIP: tl.constexpr,
 ):
     """δ_i = Σ_j dP_ij r_ij / Σ_j r_ij,  dP = dO V^T."""
     start_m = tl.program_id(0)
@@ -196,15 +255,21 @@ def _bwd_delta_kernel(
 
     num = tl.zeros([BLOCK_M], dtype=tl.float32)
     den = tl.zeros([BLOCK_M], dtype=tl.float32)
+    live_base = Live + (off_hz * NB + start_m) * NT      # SKIP: the forward's tile flags at the final λ
     for start_n in tl.range(0, hi, BLOCK_N):
-        offs_n = start_n + tl.arange(0, BLOCK_N)
-        k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
-        v_block = tl.load(v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk, mask=offs_n[:, None] < N_CTX, other=0.0)
-        qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
-        _w, r = _weights(qk, lam, c, sq, EPS)
-        dP = tl.dot(do_block, tl.trans(v_block), input_precision="ieee")
-        num += tl.sum(dP * r, axis=1)
-        den += tl.sum(r, axis=1)
+        if SKIP:
+            go = tl.load(live_base + start_n // BLOCK_N) != 0
+        else:
+            go = True
+        if go:
+            offs_n = start_n + tl.arange(0, BLOCK_N)
+            k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
+            v_block = tl.load(v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk, mask=offs_n[:, None] < N_CTX, other=0.0)
+            qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
+            _w, r = _weights(qk, lam, c, sq, EPS)
+            dP = tl.dot(do_block, tl.trans(v_block), input_precision="ieee")
+            num += tl.sum(dP * r, axis=1)
+            den += tl.sum(r, axis=1)
     tl.store(Delta + off_hz * N_CTX + offs_m, num / tl.maximum(den, 1e-30), mask=offs_m < N_CTX)
 
 
@@ -218,9 +283,10 @@ def _bwd_dkdv_kernel(
     stride_dkz, stride_dkh, stride_dkn, stride_dkk,
     stride_dvz, stride_dvh, stride_dvn, stride_dvk,
     sm_scale, c, N_CTX, H,
+    Live, NB, NT,
     sq: tl.constexpr, EPS: tl.constexpr,
     HEAD_DIM: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,
-    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr,
+    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr, SKIP: tl.constexpr,
 ):
     """Fixed K/V block, sweep Q blocks:  dK = Σ dS^T Q scale,  dV = Σ P^T dO."""
     start_n = tl.program_id(0)
@@ -242,20 +308,30 @@ def _bwd_dkdv_kernel(
 
     dk = tl.zeros([BLOCK_N, HEAD_DIM], dtype=tl.float32)
     dv = tl.zeros([BLOCK_N, HEAD_DIM], dtype=tl.float32)
+    live_base = Live + off_hz * NB * NT + start_n        # SKIP: the forward's tile flags at the final λ, this key tile
     for start_m in tl.range(lo, N_CTX, BLOCK_M):
-        offs_m = start_m + tl.arange(0, BLOCK_M)
-        q_block = tl.load(q_base + offs_m[:, None] * stride_qm + offs_d[None, :] * stride_qk, mask=offs_m[:, None] < N_CTX, other=0.0)
-        do_block = tl.load(do_base + offs_m[:, None] * stride_dom + offs_d[None, :] * stride_dok, mask=offs_m[:, None] < N_CTX, other=0.0)
-        lam = tl.load(Lam + off_hz * N_CTX + offs_m, mask=offs_m < N_CTX, other=0.0)
-        coef = tl.load(Coef + off_hz * N_CTX + offs_m, mask=offs_m < N_CTX, other=0.0)   # q / S
-        delta = tl.load(Delta + off_hz * N_CTX + offs_m, mask=offs_m < N_CTX, other=0.0)
-        qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
-        w, r = _weights(qk, lam, c, sq, EPS)
-        dP = tl.dot(do_block, tl.trans(v_block), input_precision="ieee")
-        dS = (coef[:, None] * r * (dP - delta[:, None])).to(q_block.dtype)
-        dk += tl.dot(tl.trans(dS), q_block, input_precision="ieee") * sm_scale
-        p = w * (coef * (1.0 / sq))[:, None]
-        dv += tl.dot(tl.trans(p.to(do_block.dtype)), do_block, input_precision="ieee")
+        if SKIP:
+            # the Q blocks here start at lo = start_n * BLOCK_N, which need not be a multiple of BLOCK_M: rows
+            # start_m .. start_m + BLOCK_M - 1 lie in the forward's blocks b0 and b1 (b1 past the end = padding rows)
+            b0 = start_m // BLOCK_M
+            b1 = tl.minimum((start_m + BLOCK_M - 1) // BLOCK_M, NB - 1)
+            go = (tl.load(live_base + b0 * NT) != 0) | (tl.load(live_base + b1 * NT) != 0)
+        else:
+            go = True
+        if go:
+            offs_m = start_m + tl.arange(0, BLOCK_M)
+            q_block = tl.load(q_base + offs_m[:, None] * stride_qm + offs_d[None, :] * stride_qk, mask=offs_m[:, None] < N_CTX, other=0.0)
+            do_block = tl.load(do_base + offs_m[:, None] * stride_dom + offs_d[None, :] * stride_dok, mask=offs_m[:, None] < N_CTX, other=0.0)
+            lam = tl.load(Lam + off_hz * N_CTX + offs_m, mask=offs_m < N_CTX, other=0.0)
+            coef = tl.load(Coef + off_hz * N_CTX + offs_m, mask=offs_m < N_CTX, other=0.0)   # q / S
+            delta = tl.load(Delta + off_hz * N_CTX + offs_m, mask=offs_m < N_CTX, other=0.0)
+            qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
+            w, r = _weights(qk, lam, c, sq, EPS)
+            dP = tl.dot(do_block, tl.trans(v_block), input_precision="ieee")
+            dS = (coef[:, None] * r * (dP - delta[:, None])).to(q_block.dtype)
+            dk += tl.dot(tl.trans(dS), q_block, input_precision="ieee") * sm_scale
+            p = w * (coef * (1.0 / sq))[:, None]
+            dv += tl.dot(tl.trans(p.to(do_block.dtype)), do_block, input_precision="ieee")
 
     tl.store(DK + off_z * stride_dkz + off_h * stride_dkh + offs_n[:, None] * stride_dkn + offs_d[None, :] * stride_dkk, dk.to(k_block.dtype), mask=offs_n[:, None] < N_CTX)
     tl.store(DV + off_z * stride_dvz + off_h * stride_dvh + offs_n[:, None] * stride_dvn + offs_d[None, :] * stride_dvk, dv.to(v_block.dtype), mask=offs_n[:, None] < N_CTX)
@@ -270,9 +346,10 @@ def _bwd_dq_kernel(
     stride_doz, stride_doh, stride_dom, stride_dok,
     stride_dqz, stride_dqh, stride_dqm, stride_dqk,
     sm_scale, c, N_CTX, H,
+    Live, NB, NT,
     sq: tl.constexpr, EPS: tl.constexpr,
     HEAD_DIM: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,
-    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr,
+    CAUSAL: tl.constexpr, USE_ALIBI: tl.constexpr, SKIP: tl.constexpr,
 ):
     """Fixed Q block, sweep K/V blocks:  dQ = Σ dS K scale."""
     start_m = tl.program_id(0)
@@ -296,15 +373,21 @@ def _bwd_dq_kernel(
         hi = tl.minimum((start_m + 1) * BLOCK_M, N_CTX)
 
     dq = tl.zeros([BLOCK_M, HEAD_DIM], dtype=tl.float32)
+    live_base = Live + (off_hz * NB + start_m) * NT      # SKIP: the forward's tile flags at the final λ
     for start_n in tl.range(0, hi, BLOCK_N):
-        offs_n = start_n + tl.arange(0, BLOCK_N)
-        k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
-        v_block = tl.load(v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk, mask=offs_n[:, None] < N_CTX, other=0.0)
-        qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
-        _w, r = _weights(qk, lam, c, sq, EPS)
-        dP = tl.dot(do_block, tl.trans(v_block), input_precision="ieee")
-        dS = (coef * r * (dP - delta[:, None])).to(q_block.dtype)
-        dq += tl.dot(dS, k_block, input_precision="ieee") * sm_scale
+        if SKIP:
+            go = tl.load(live_base + start_n // BLOCK_N) != 0
+        else:
+            go = True
+        if go:
+            offs_n = start_n + tl.arange(0, BLOCK_N)
+            k_block = tl.load(k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk, mask=offs_n[:, None] < N_CTX, other=0.0)
+            v_block = tl.load(v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk, mask=offs_n[:, None] < N_CTX, other=0.0)
+            qk = _scores(q_block, k_block, offs_m, offs_n, sm_scale, alibi_slope, N_CTX, CAUSAL, USE_ALIBI)
+            _w, r = _weights(qk, lam, c, sq, EPS)
+            dP = tl.dot(do_block, tl.trans(v_block), input_precision="ieee")
+            dS = (coef * r * (dP - delta[:, None])).to(q_block.dtype)
+            dq += tl.dot(dS, k_block, input_precision="ieee") * sm_scale
 
     tl.store(DQ + off_z * stride_dqz + off_h * stride_dqh + offs_m[:, None] * stride_dqm + offs_d[None, :] * stride_dqk, dq.to(q_block.dtype), mask=offs_m[:, None] < N_CTX)
 
@@ -312,6 +395,14 @@ def _bwd_dq_kernel(
 # ---------------------------------------------------------------------------
 # autograd wrapper
 # ---------------------------------------------------------------------------
+
+_SMEM = {}              # device index -> max_shared_mem
+_SKIP_TILES = True      # windowed forward tile skipping
+_SKIP_MU_REL = 1e-3     # trust margin μ / d
+_SKIP_BWD = True        # backward tile skipping from final-λ flags
+_EXIT_CYCLE = True      # exact period-1/2 Newton early exit
+_FP32_MIN_NORMAL = 1e-37
+
 
 def _pick_blocks(D, elem_size, device):
     """Tile sizes shared by forward and backward (they must match). The backward
@@ -321,7 +412,9 @@ def _pick_blocks(D, elem_size, device):
     2026-09-21: 128x64 was 2-4x slower than 64x32 for this kernel)."""
     try:
         idx = device.index if device.index is not None else torch.cuda.current_device()
-        smem = triton.runtime.driver.active.utils.get_device_properties(idx)["max_shared_mem"]
+        smem = _SMEM.get(idx)
+        if smem is None:        # driver query is ~1 ms CPU time; constant per device
+            smem = _SMEM[idx] = triton.runtime.driver.active.utils.get_device_properties(idx)["max_shared_mem"]
     except Exception:
         smem = 1 << 20
     if smem < 140 * 1024:
@@ -344,8 +437,8 @@ def window_c(q: float, window) -> float:
     return 0.0 if (window is None or window <= 0 or window == float("inf")) else float(window) ** (-q)
 
 
-def _forward(q, k, v, causal, sm_scale, sq, num_iter, c, alibi_slopes):
-    """Launch the forward kernel. Returns (o, λ, S, slopes, BLOCK_M, BLOCK_N)."""
+def _forward(q, k, v, causal, sm_scale, sq, num_iter, c, alibi_slopes, return_live=False):
+    """Launch the forward kernel. Returns (o, λ, S, slopes, BLOCK_M, BLOCK_N) [+ the tile flags if return_live]."""
     B, H, N, D = q.shape
     assert k.shape == v.shape == (B, H, N, D)
     assert D in {16, 32, 64, 128, 256}
@@ -362,32 +455,52 @@ def _forward(q, k, v, causal, sm_scale, sq, num_iter, c, alibi_slopes):
         alibi_slopes = lam   # never read (constexpr-eliminated); any valid pointer
     BLOCK_M, BLOCK_N = _pick_blocks(D, q.element_size(), q.device)
     grid = (triton.cdiv(N, BLOCK_M), B * H)
+    NB, NT = triton.cdiv(N, BLOCK_M), triton.cdiv(N, BLOCK_N)
+    # Gate SKIP on fp32-representable normal c so subnormal/underflowed c (e.g. q=16, d=1000) stays dense like _weights
+    c_f32 = float(torch.tensor(c, dtype=torch.float32).item())
+    skip = bool(_SKIP_TILES and c_f32 >= _FP32_MIN_NORMAL and num_iter > 0)
+    if skip:
+        live = torch.ones((B * H, NB, NT), device=q.device, dtype=torch.uint8)
+        d = c_f32 ** (-1.0 / sq)
+        mu, dthr2 = _SKIP_MU_REL * d, d * (1.0 + 2.0 * abs(_SKIP_MU_REL))
+    else:
+        live, mu, dthr2 = lam, 0.0, 0.0                      # never read (constexpr-eliminated)
     _fwd_kernel[grid](
         q, k, v, o, lam, S, alibi_slopes,
         *_strides(q), *_strides(k), *_strides(v), *_strides(o),
-        sm_scale, c, (1.0 + c) ** (-1.0 / sq), N, H,
+        sm_scale, c_f32, (1.0 + c_f32) ** (-1.0 / sq), N, H,
+        live, NB, NT, dthr2, mu,
         sq=sq, NUM_ITER=num_iter, EPS=1e-6, HEAD_DIM=D,
-        BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N, CAUSAL=causal, USE_ALIBI=use_alibi,
+        BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N, CAUSAL=causal, USE_ALIBI=use_alibi, SKIP=skip,
+        FLAGS_OUT=bool(skip and _SKIP_BWD), CYC=bool(_EXIT_CYCLE and num_iter > 1),
     )
+    if return_live:
+        return o, lam, S, alibi_slopes, BLOCK_M, BLOCK_N, (live if skip else None)
     return o, lam, S, alibi_slopes, BLOCK_M, BLOCK_N
 
 
 class StieltjesAttention(torch.autograd.Function):
     @staticmethod
     def forward(ctx, q, k, v, causal, sm_scale, sq, num_iter, c, alibi_slopes):
-        o, lam, S, slopes, BLOCK_M, BLOCK_N = _forward(q, k, v, causal, sm_scale, sq, num_iter, c, alibi_slopes)
-        ctx.save_for_backward(q, k, v, lam, S, slopes)
-        ctx.meta = (causal, sm_scale, sq, c, alibi_slopes is not None, BLOCK_M, BLOCK_N)
+        o, lam, S, slopes, BLOCK_M, BLOCK_N, live = _forward(q, k, v, causal, sm_scale, sq, num_iter, c, alibi_slopes,
+                                                             return_live=True)
+        ctx.save_for_backward(q, k, v, lam, S, slopes, live if _SKIP_BWD else None)
+        ctx.meta = (causal, sm_scale, sq, float(torch.tensor(c, dtype=torch.float32).item()),
+                    alibi_slopes is not None, BLOCK_M, BLOCK_N)
         return o
 
     @staticmethod
     def backward(ctx, do):
-        q, k, v, lam, S, alibi_slopes = ctx.saved_tensors
+        q, k, v, lam, S, alibi_slopes, live = ctx.saved_tensors
         causal, sm_scale, sq, c, use_alibi, BLOCK_M, BLOCK_N = ctx.meta
         B, H, N, D = q.shape
         do = do.contiguous()
+        bskip = live is not None
+        if not bskip:
+            live = lam                              # never read (constexpr-eliminated)
+        NB, NT = triton.cdiv(N, BLOCK_M), triton.cdiv(N, BLOCK_N)
         common = dict(sq=sq, EPS=1e-6, HEAD_DIM=D, BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N,
-                      CAUSAL=causal, USE_ALIBI=use_alibi)
+                      CAUSAL=causal, USE_ALIBI=use_alibi, SKIP=bskip)
         grid_m = (triton.cdiv(N, BLOCK_M), B * H)
         grid_n = (triton.cdiv(N, BLOCK_N), B * H)
 
@@ -395,17 +508,17 @@ class StieltjesAttention(torch.autograd.Function):
         _bwd_delta_kernel[grid_m](
             q, k, v, do, lam, delta, alibi_slopes,
             *_strides(q), *_strides(k), *_strides(v), *_strides(do),
-            sm_scale, c, N, H, **common)
+            sm_scale, c, N, H, live, NB, NT, **common)
         coef = (sq / S.clamp(min=1e-6)).contiguous()
         dk, dv, dq = torch.empty_like(k), torch.empty_like(v), torch.empty_like(q)
         _bwd_dkdv_kernel[grid_n](
             q, k, v, do, lam, coef, delta, alibi_slopes, dk, dv,
             *_strides(q), *_strides(k), *_strides(v), *_strides(do), *_strides(dk), *_strides(dv),
-            sm_scale, c, N, H, **common)
+            sm_scale, c, N, H, live, NB, NT, **common)
         _bwd_dq_kernel[grid_m](
             q, k, v, do, lam, coef, delta, alibi_slopes, dq,
             *_strides(q), *_strides(k), *_strides(v), *_strides(do), *_strides(dq),
-            sm_scale, c, N, H, **common)
+            sm_scale, c, N, H, live, NB, NT, **common)
         return dq, dk, dv, None, None, None, None, None, None
 
 
