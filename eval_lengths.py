@@ -11,7 +11,7 @@ sequences at stats_lengths.
     python eval_lengths.py --out_dir=<run> [--lengths=512,1024,2048,4096] [--tokens_per_length=2097152]
 writes <run>/lengths.json
 """
-import os, sys, json, math, time
+import os, sys, json, math, time, contextlib
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -22,9 +22,12 @@ data_dir = 'data/fineweb10B'
 lengths = '512,1024,2048,4096'
 tokens_per_length = 2 * 1024 * 1024
 batch_tokens = 8192           # tokens per forward batch (logits are 50k-wide: 8k tok = 1.6 GB fp32)
+logits_chunk = 4096           # >0: project lm_head + CE in chunks along T (avoids (1, T, V) fp32 OOM > 16k)
+softmax_streaming_threshold = 16384  # >T (CUDA eval): O(T)-memory Triton FlashAttention+ALiBi path
 stats_lengths = '512,4096'
 stats_seqs = 4
 out_name = 'lengths.json'        # output file name (override to keep an existing lengths.json)
+out_path = ''                    # optional explicit output file path (overrides out_dir/out_name)
 data_file = ''                   # '' = <data_dir>/val.bin, consecutive non-overlapping windows
 doc_len = 0                      # >0: data_file holds documents of exactly doc_len tokens; each window = first L+1 tokens of a doc
 max_docs = 0                     # doc mode: use only the first max_docs documents (0 = all)
@@ -48,15 +51,35 @@ model.load_state_dict(sd)
 model.to(device).eval()
 attns = [b.attn for b in model.transformer.h]
 for a in attns:
+    a.softmax_streaming_threshold = int(softmax_streaming_threshold)
     if q_override > 0:
         a.stieltjes_q = float(q_override)
     if window_override >= 0:
         a.stieltjes_window = None if window_override == 0 else float(window_override)
     if nope_cap > 0:
         a.nope_cap = int(nope_cap); a.force_per_head = True
-args['eval_overrides'] = {'q': q_override, 'window': window_override, 'nope_cap': nope_cap}
-ctx = torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16)
+args['eval_overrides'] = {
+    'q': q_override, 'window': window_override, 'nope_cap': nope_cap,
+    'num_iter': num_iter_override, 'logits_chunk': logits_chunk,
+    'softmax_streaming_threshold': softmax_streaming_threshold,
+}
+is_cuda = device.startswith('cuda')
+ctx = torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16) if is_cuda else contextlib.nullcontext()
 val = np.memmap(data_file if data_file else os.path.join(data_dir, 'val.bin'), dtype=np.uint16, mode='r')
+
+
+def forward_hidden(idx):
+    b, t = idx.size()
+    tok_emb = model.transformer.wte(idx)
+    if model.config.pos_emb == 'learned':
+        assert t <= model.config.block_size, f"Cannot forward sequence of length {t}, block size is only {model.config.block_size}"
+        pos = torch.arange(0, t, dtype=torch.long, device=idx.device)
+        tok_emb = tok_emb + model.transformer.wpe(pos)
+    h = model.transformer.drop(tok_emb)
+    for block in model.transformer.h:
+        h = block(h)
+    return model.transformer.ln_f(h)
+
 
 def windows(L, n):
     if doc_len > 0:
@@ -82,28 +105,55 @@ for L in [int(x) for x in lengths.split(',')]:
     bs = max(1, batch_tokens // L)
     nb = 16                                     # position buckets
     bucket_sum = torch.zeros(nb, dtype=torch.float64); bucket_cnt = torch.zeros(nb, dtype=torch.float64)
+    if is_cuda:
+        torch.cuda.synchronize()
+        torch.cuda.reset_peak_memory_stats()
     t0 = time.time()
     with torch.no_grad():
         for i in range(0, n, bs):
             w = W[i:i + bs].to(device)
             x, y = w[:, :-1], w[:, 1:]
-            with ctx:
-                logits, _ = model(x, return_all_logits=True)
-            nll = F.cross_entropy(logits.float().reshape(-1, logits.size(-1)), y.reshape(-1), reduction='none').view(y.shape)
+            if logits_chunk > 0:
+                with ctx:
+                    h = forward_hidden(x)
+                nll = torch.empty(y.shape, device=device, dtype=torch.float32)
+                step = max(1, logits_chunk // y.shape[0])
+                for t0_c in range(0, L, step):
+                    t1_c = min(L, t0_c + step)
+                    with ctx:
+                        logits_c = model.lm_head(h[:, t0_c:t1_c, :])
+                    nll[:, t0_c:t1_c] = F.cross_entropy(
+                        logits_c.float().reshape(-1, logits_c.size(-1)),
+                        y[:, t0_c:t1_c].reshape(-1),
+                        reduction='none',
+                    ).view(y.shape[0], t1_c - t0_c)
+                del h
+            else:
+                with ctx:
+                    logits, _ = model(x, return_all_logits=True)
+                nll = F.cross_entropy(logits.float().reshape(-1, logits.size(-1)), y.reshape(-1), reduction='none').view(y.shape)
             b = (torch.arange(L, device=device) * nb // L)
             bucket_sum += torch.zeros(nb, device=device, dtype=torch.float64).index_add_(0, b, nll.double().sum(0)).cpu()
             bucket_cnt += torch.bincount(b, minlength=nb).double().cpu() * y.shape[0]
-    torch.cuda.synchronize()
+    if is_cuda:
+        torch.cuda.synchronize()
+    eval_s = time.time() - t0
+    peak_vram_gb = (torch.cuda.max_memory_allocated() / 1e9) if is_cuda else 0.0
+    tok_per_s = (n * L) / max(eval_s, 1e-6)
     loss = (bucket_sum.sum() / bucket_cnt.sum()).item()
-    res['lengths'][L] = {'val_loss': loss, 'n_seqs': n, 'eval_s': time.time() - t0,
+    res['lengths'][L] = {'val_loss': loss, 'n_seqs': n, 'eval_s': eval_s,
+                         'tok_per_s': tok_per_s, 'peak_vram_gb': peak_vram_gb,
                          'bucket_edges': [L * j // nb for j in range(nb + 1)],
                          'bucket_loss': (bucket_sum / bucket_cnt).tolist()}
-    print(f"L={L}: val loss {loss:.4f} over {n} seqs ({time.time() - t0:.0f}s); "
+    print(f"L={L}: val loss {loss:.4f} over {n} seqs ({eval_s:.1f}s, {tok_per_s/1e3:.1f}k tok/s, {peak_vram_gb:.2f} GB); "
           f"first/last bucket {res['lengths'][L]['bucket_loss'][0]:.3f}/{res['lengths'][L]['bucket_loss'][-1]:.3f}", flush=True)
 
 res['stats'] = {}
 for L in [int(x) for x in stats_lengths.split(',') if x]:
     if args['pos_emb'] == 'learned' and L > args['block_size']:
+        continue
+    if L > 16384:
+        print(f"stats L={L}: skipped (>16384 eager T x T OOM guard)", flush=True)
         continue
     W = windows(L, stats_seqs)
     for a in attns:
@@ -112,7 +162,7 @@ for L in [int(x) for x in stats_lengths.split(',') if x]:
     with torch.no_grad():
         for i in range(stats_seqs):
             with ctx:
-                model(W[i:i + 1, :-1].to(device), return_all_logits=True)
+                forward_hidden(W[i:i + 1, :-1].to(device))
             s = [{k: v for k, v in a.last_stats.items()} for a in attns]
             acc = s if acc is None else [{k: acc[l][k] + s[l][k] for k in s[l]} for l in range(len(s))]
     for a in attns:
@@ -123,6 +173,8 @@ for L in [int(x) for x in stats_lengths.split(',') if x]:
     ent = np.mean([np.mean(l['entropy_tail']) for l in res['stats'][L]])
     print(f"stats L={L}: last-quarter rows mean support {sup:.1f} keys, entropy {ent:.3f} nats", flush=True)
 
-with open(os.path.join(out_dir, out_name if num_iter_override <= 0 else f'lengths_it{num_iter_override}.json'), 'w') as f:
+final_out = out_name if (num_iter_override <= 0 or out_name != 'lengths.json') else f'lengths_it{num_iter_override}.json'
+dest = out_path if out_path else os.path.join(out_dir, final_out)
+with open(dest, 'w') as f:
     json.dump(res, f, indent=1)
-print('wrote', out_dir)
+print('wrote', dest)

@@ -33,6 +33,12 @@ try:
     from entmax import entmax_bisect as _entmax_bisect                        # eager reference (pip entmax)
 except Exception:
     _entmax_bisect = None
+try:
+    import triton
+    import triton.language as tl
+except Exception:
+    triton = None
+    tl = None
 
 
 def nape_slopes(n_head, slope_type='linear'):
@@ -77,6 +83,167 @@ def _entmax_fused(q, k, v, alpha, niter, slopes):
 def _stieltjes_fused(q, k, v, sm_scale, sq, num_iter, window, slopes):
     return _triton_stieltjes(q.contiguous(), k.contiguous(), v.contiguous(), causal=True, sm_scale=sm_scale,
                              stieltjes_q=sq, num_iter=num_iter, window=window, alibi_slopes=slopes)
+
+
+# --- O(T)-memory causal FlashAttention-2 forward with NAPE/ALiBi slopes (inference for T > 16k) ---
+if triton is not None:
+    @triton.jit
+    def _softmax_nape_fwd_kernel(
+        Q, K, V, O, Slopes,
+        stride_qb, stride_qh, stride_qm, stride_qk,
+        stride_kb, stride_kh, stride_kn, stride_kk,
+        stride_vb, stride_vh, stride_vn, stride_vk,
+        stride_ob, stride_oh, stride_om, stride_ok,
+        sm_scale, N_CTX, H,
+        HEAD_DIM: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,
+    ):
+        pid_m = tl.program_id(0)
+        pid_bh = tl.program_id(1)
+        b = pid_bh // H
+        h = pid_bh % H
+
+        offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+        offs_d = tl.arange(0, HEAD_DIM)
+        q_mask = offs_m < N_CTX
+
+        q_ptrs = Q + b * stride_qb + h * stride_qh + offs_m[:, None] * stride_qm + offs_d[None, :] * stride_qk
+        q_block = tl.load(q_ptrs, mask=q_mask[:, None], other=0.0)
+        slope = tl.load(Slopes + h).to(tl.float32)
+
+        m_i = tl.full([BLOCK_M], -float('inf'), dtype=tl.float32)
+        l_i = tl.zeros([BLOCK_M], dtype=tl.float32)
+        acc = tl.zeros([BLOCK_M, HEAD_DIM], dtype=tl.float32)
+
+        k_base = K + b * stride_kb + h * stride_kh
+        v_base = V + b * stride_vb + h * stride_vh
+        max_n = tl.minimum((pid_m + 1) * BLOCK_M, N_CTX)
+
+        for start_n in tl.range(0, max_n, BLOCK_N):
+            offs_n = start_n + tl.arange(0, BLOCK_N)
+            k_mask = offs_n < N_CTX
+            k_ptrs = k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk
+            v_ptrs = v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk
+            k_block = tl.load(k_ptrs, mask=k_mask[:, None], other=0.0)
+            v_block = tl.load(v_ptrs, mask=k_mask[:, None], other=0.0)
+
+            qk = tl.dot(q_block, tl.trans(k_block), input_precision="ieee") * sm_scale
+            diff = (offs_n[None, :] - offs_m[:, None]).to(tl.float32)
+            qk = qk + slope * tl.minimum(diff, 0.0)
+            valid = (offs_n[None, :] < N_CTX) & (offs_m[:, None] >= offs_n[None, :])
+            qk = tl.where(valid, qk, -float('inf'))
+
+            m_ij = tl.max(qk, axis=1)
+            m_new = tl.maximum(m_i, m_ij)
+            m_safe = tl.where(m_new == -float('inf'), 0.0, m_new)
+            alpha = tl.exp(m_i - m_safe)
+            p = tl.exp(qk - m_safe[:, None])
+
+            l_i = l_i * alpha + tl.sum(p, axis=1)
+            acc = acc * alpha[:, None] + tl.dot(p.to(v_block.dtype), v_block, input_precision="ieee")
+            m_i = m_new
+
+        o_block = (acc / tl.where(l_i > 0.0, l_i, 1.0)[:, None]).to(O.dtype.element_ty)
+        o_ptrs = O + b * stride_ob + h * stride_oh + offs_m[:, None] * stride_om + offs_d[None, :] * stride_ok
+        tl.store(o_ptrs, o_block, mask=q_mask[:, None])
+
+
+@torch.compiler.disable
+def _softmax_nape_fused(q, k, v, sm_scale, slopes):
+    q = q.contiguous()
+    k = k.contiguous()
+    v = v.contiguous()
+    B, H, T, D = q.shape
+    assert D in {16, 32, 64, 128, 256}, f"unsupported head_dim {D}"
+    o = torch.empty_like(q)
+    sl = slopes.reshape(-1).to(device=q.device, dtype=torch.float32).contiguous()
+    BLOCK_M = 64
+    BLOCK_N = 64 if (q.element_size() <= 2 and D <= 64) else 32
+    grid = (triton.cdiv(T, BLOCK_M), B * H)
+    _softmax_nape_fwd_kernel[grid](
+        q, k, v, o, sl,
+        q.stride(0), q.stride(1), q.stride(2), q.stride(3),
+        k.stride(0), k.stride(1), k.stride(2), k.stride(3),
+        v.stride(0), v.stride(1), v.stride(2), v.stride(3),
+        o.stride(0), o.stride(1), o.stride(2), o.stride(3),
+        sm_scale, T, H,
+        HEAD_DIM=D, BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N,
+    )
+    return o
+
+
+# --- adaptive-temperature softmax (arXiv 2410.01104, Fig. 7 "Our implementation of adaptive temperature in JAX") ---
+ADATEMP_POLY = (-0.037, 0.481, -2.3, 4.917, -1.791)   # poly_fit, highest degree first (jnp.polyval); beta = 1 / theta
+ADATEMP_CHUNK = 1 << 26                               # entries of the transient score block in _RowEntropy (256 MB fp32)
+
+
+def adatemp_beta(entropy):
+    """beta = where(H > 0.5, max(polyval(poly_fit, H), 1), 1): never raises the entropy, leaves low-entropy rows alone.
+    With these coefficients beta > 1 only for 0.87 < H < 5.95 nats (peak 2.39 at H = 4.1)."""
+    p = torch.zeros_like(entropy)
+    for c in ADATEMP_POLY:
+        p = p * entropy + c
+    return torch.where(entropy > 0.5, p.clamp(min=1.0), torch.ones_like(entropy))
+
+
+def adaptive_temperature_softmax(scores, causal):
+    """The paper's function on materialised scores (..., T, T), fp32: softmax(scores * beta(H(softmax(scores)))).
+    The gradient flows through beta (the paper's code has no stop_gradient). scores must be finite (unmasked): the
+    mask is applied after the multiplication, because d(-inf * beta)/d beta = -inf turns the backward into NaN."""
+    p = F.softmax(scores.masked_fill(~causal, float('-inf')), dim=-1)
+    entropy = torch.sum(-p * torch.log(p + 1e-9), dim=-1, keepdim=True)
+    return F.softmax((scores * adatemp_beta(entropy)).masked_fill(~causal, float('-inf')), dim=-1)
+
+
+class _RowEntropy(torch.autograd.Function):
+    """H_i = -sum_j p_ij log(p_ij + 1e-9), p = causal softmax(q k^T * scale), for q, k (B, H, T, D) -> (B, H, T) fp32.
+    No T x T map is kept: query rows go in chunks of ADATEMP_CHUNK entries (keys j < chunk end only) and the backward
+    recomputes each chunk, so the extra memory is one transient block (the paper's App. 'streamed' algorithm solves the
+    same problem inside a flash kernel). Analytic backward: dH/ds = p * (g - sum_j p g), g = -(log(p + eps) + p / (p + eps))."""
+
+    @staticmethod
+    def _p(q, k, r0, r1, scale):
+        s = (q[:, :, r0:r1] @ k[:, :, :r1].transpose(-2, -1)) * scale
+        future = torch.arange(r1, device=q.device)[None, :] > torch.arange(r0, r1, device=q.device)[:, None]
+        return F.softmax(s.masked_fill_(future, float('-inf')), dim=-1)
+
+    @staticmethod
+    def _rows(q):
+        B, H, T, _ = q.shape
+        return max(1, ADATEMP_CHUNK // (B * H * T))
+
+    @staticmethod
+    def forward(ctx, q, k, scale):
+        ctx.save_for_backward(q, k); ctx.scale = scale
+        T = q.shape[2]
+        with torch.autocast(q.device.type, enabled=False):
+            qf, kf = q.float(), k.float()
+            ent = qf.new_empty(q.shape[:3])
+            for r0 in range(0, T, _RowEntropy._rows(q)):
+                r1 = min(T, r0 + _RowEntropy._rows(q))
+                p = _RowEntropy._p(qf, kf, r0, r1, scale)
+                ent[:, :, r0:r1] = -(p * torch.log(p + 1e-9)).sum(-1)
+        return ent
+
+    @staticmethod
+    def backward(ctx, g_ent):
+        q, k = ctx.saved_tensors
+        T = q.shape[2]
+        with torch.autocast(q.device.type, enabled=False):
+            qf, kf = q.float(), k.float()
+            gq, gk = torch.zeros_like(qf), torch.zeros_like(kf)
+            for r0 in range(0, T, _RowEntropy._rows(q)):
+                r1 = min(T, r0 + _RowEntropy._rows(q))
+                p = _RowEntropy._p(qf, kf, r0, r1, ctx.scale)
+                g = -(torch.log(p + 1e-9) + p / (p + 1e-9))
+                ds = p * (g - (p * g).sum(-1, keepdim=True)) * (g_ent[:, :, r0:r1, None].float() * ctx.scale)
+                gq[:, :, r0:r1] = ds @ kf[:, :, :r1]
+                gk[:, :, :r1] += ds.transpose(-2, -1) @ qf[:, :, r0:r1]
+        return gq.to(q.dtype), gk.to(k.dtype), None
+
+
+@torch.compiler.disable
+def _row_entropy(q, k, scale):
+    return _RowEntropy.apply(q, k, scale)
 
 class LayerNorm(nn.Module):
     """ LayerNorm but with an optional bias. PyTorch doesn't support simply bias=False """
@@ -123,10 +290,17 @@ class CausalSelfAttention(nn.Module):
         self.stieltjes_impl = config.stieltjes_impl
         # adaptive length scale on the NoPE heads (all heads if no NAPE)
         self.attn_scale = config.attn_scale
-        if self.attn_scale not in ('none', 'as'):
+        if self.attn_scale not in ('none', 'as', 'ssmax', 'adatemp'):
             raise ValueError(f"attn_scale {self.attn_scale!r}")
-        if self.attn_scale == 'as':
+        if self.attn_scale != 'none':
             self.n_scaled = config.n_head - config.n_head // 2 if self.pos_emb == 'nape' else config.n_head
+        if self.attn_scale == 'ssmax':
+            # SSMax (arXiv 2501.19399) = asentmax attn_scale_type='nakanishi': NoPE-head queries times s_h * log(pos+2),
+            # s_h ~ N(1, 0.01) learnable per head. 1-D so configure_optimizers does not weight-decay it.
+            self.ssmax_s = nn.Parameter(torch.empty(self.n_scaled).normal_(1.0, 0.01))
+        if self.attn_scale == 'adatemp' and self.attn_type != 'softmax':
+            raise ValueError("attn_scale 'adatemp' (adaptive-temperature softmax) needs attn_type 'softmax'")
+        if self.attn_scale == 'as':
             self.scale_beta = nn.Linear(config.n_embd, self.n_scaled, bias=True)
             self.scale_gamma = nn.Linear(config.n_embd, self.n_scaled, bias=True)
             self.attn_scale_zero_init = float(config.attn_scale_zero_init)
@@ -135,11 +309,12 @@ class CausalSelfAttention(nn.Module):
         self.capture_qk = False      # set by residual_probe.py: keep the (scaled) q, k of the last forward
         self.last_qk = None
         # diagnostics (eval only): force the per-head eager path; per-head q / window overrides (tensors of shape (H,)
-        # or None); cap NoPE heads (slope == 0) to the last nope_cap keys (0 = no cap)
+        # or None); cap NoPE heads (slope == 0) to the last nope_cap keys (0 = no cap); O(T) Triton softmax+NAPE cutoff
         self.force_per_head = False
         self.head_q = None
         self.head_window = None
         self.nope_cap = 0
+        self.softmax_streaming_threshold = 16384
         if not self.flash:
             print("WARNING: using slow attention. Flash Attention requires PyTorch >= 2.0")
             # causal mask to ensure that attention is only applied to the left in the input sequence
@@ -155,9 +330,19 @@ class CausalSelfAttention(nn.Module):
             self.scale_beta.weight.zero_(); self.scale_gamma.weight.zero_(); self.scale_gamma.bias.zero_()
             self.scale_beta.bias.fill_(math.log(math.expm1(eps)))
 
-    def _apply_scale(self, q, x):
+    def _apply_scale(self, q, x, k=None):
         B, H, T, D = q.shape
+        if self.attn_scale == 'adatemp':
+            # adaptive-temperature softmax on the NoPE heads: their logits are q.k / sqrt(D) with no bias, so
+            # softmax(logits * beta) is the ordinary softmax path with the query times beta (per query, from the
+            # entropy of the unscaled row). ALiBi heads stay plain softmax.
+            qs = q[:, H - self.n_scaled:]
+            ent = _row_entropy(qs, k[:, H - self.n_scaled:], 1.0 / math.sqrt(self.head_dim))
+            return torch.cat((q[:, :H - self.n_scaled], qs * adatemp_beta(ent).unsqueeze(-1).to(q.dtype)), dim=1)
         log_pos = torch.log(torch.arange(2, T + 2, device=q.device, dtype=torch.float32)).view(1, 1, T, 1)
+        if self.attn_scale == 'ssmax':
+            scaler = (self.ssmax_s.float().view(1, -1, 1, 1) * log_pos).to(q.dtype)
+            return torch.cat((q[:, :H - self.n_scaled], q[:, H - self.n_scaled:] * scaler), dim=1)
         beta = F.softplus(self.scale_beta(x).float()).view(B, T, self.n_scaled, 1).transpose(1, 2)
         gamma = 2.0 * torch.tanh(self.scale_gamma(x).float()).view(B, T, self.n_scaled, 1).transpose(1, 2)
         scaler = (1.0 + beta * log_pos ** gamma).to(q.dtype)
@@ -182,6 +367,14 @@ class CausalSelfAttention(nn.Module):
     def _probs_head(self, q, k, h):
         # q, k: (B, 1, T, D) for head h; same math as _probs but with that head's slope only
         T = q.shape[2]
+        if self.attn_scale == 'adatemp' and h >= self.n_head - self.n_scaled:
+            # materialised reference of the training path (forward leaves q unscaled on this path)
+            causal = torch.ones(T, T, dtype=torch.bool, device=q.device).tril()
+            if self.nope_cap > 0:
+                causal = causal & torch.ones(T, T, dtype=torch.bool, device=q.device).triu(-(self.nope_cap - 1))
+            with torch.autocast(q.device.type, enabled=False):
+                s = (q.float() @ k.float().transpose(-2, -1)) * (1.0 / math.sqrt(self.head_dim))
+                return adaptive_temperature_softmax(s, causal)
         s = (q.float() @ k.float().transpose(-2, -1)) * (1.0 / math.sqrt(self.head_dim))
         if self.pos_emb == 'nape':
             s = s + nape_bias(self.nape_slopes[h:h + 1], T, q.device, torch.float32)
@@ -219,12 +412,13 @@ class CausalSelfAttention(nn.Module):
         k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
         q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
         v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
-        if self.attn_scale == 'as':
-            q = self._apply_scale(q, x)
+        eager = self.collect_stats or self.force_per_head
+        if self.attn_scale in ('as', 'ssmax') or (self.attn_scale == 'adatemp' and not eager):
+            q = self._apply_scale(q, x, k)
         if self.capture_qk:
             self.last_qk = (q.detach(), k.detach())
 
-        if self.collect_stats or self.force_per_head:
+        if eager:
             # materialised eager path, one head at a time (a 16k x 16k fp32 map is 1 GB per head)
             ys, stats = [], []
             for h in range(self.n_head):
@@ -247,9 +441,13 @@ class CausalSelfAttention(nn.Module):
             y = _stieltjes_fused(q, k, v, 1.0 / math.sqrt(self.head_dim), self.stieltjes_q,
                                  self.stieltjes_num_iter, self.stieltjes_window, slopes)
         elif self.pos_emb == 'nape':
-            # softmax + NAPE: additive bias with the causal -inf folded in (mem-efficient SDPA backend)
-            mask = nape_bias(self.nape_slopes, T, q.device, q.dtype, causal_fill=float('-inf'))
-            y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=self.dropout if self.training else 0)
+            if (not self.training) and q.is_cuda and triton is not None and T > self.softmax_streaming_threshold:
+                # O(T)-memory fused causal FlashAttention-2 with NAPE/ALiBi slopes (avoids O(T^2) nape_bias OOM > 16k)
+                y = _softmax_nape_fused(q, k, v, 1.0 / math.sqrt(self.head_dim), self.nape_slopes)
+            else:
+                # softmax + NAPE: additive bias with the causal -inf folded in (mem-efficient SDPA backend)
+                mask = nape_bias(self.nape_slopes, T, q.device, q.dtype, causal_fill=float('-inf'))
+                y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=self.dropout if self.training else 0)
         elif self.flash:
             # efficient attention using Flash Attention CUDA kernels
             y = torch.nn.functional.scaled_dot_product_attention(q, k, v, attn_mask=None, dropout_p=self.dropout if self.training else 0, is_causal=True)
@@ -314,7 +512,8 @@ class GPTConfig:
     stieltjes_window: float = 0.0   # d; 0 = dense
     stieltjes_num_iter: int = 30
     stieltjes_impl: str = 'triton'  # 'triton' | 'eager'
-    attn_scale: str = 'none'        # 'none' | 'as' (adapt-softplus-tanh on NoPE heads)
+    attn_scale: str = 'none'        # 'none' | 'as' (adapt-softplus-tanh on NoPE heads) | 'ssmax' (s_h log(pos+2), NoPE heads)
+                                    # | 'adatemp' (adaptive-temperature softmax, arXiv 2410.01104, NoPE heads)
     attn_scale_zero_init: float = 0.0  # >0: zero-init the AS projections, scaler = 1 + eps at step 0
 
 class GPT(nn.Module):
