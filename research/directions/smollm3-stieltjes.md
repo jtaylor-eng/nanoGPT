@@ -1,6 +1,7 @@
 ---
 slug: smollm3-stieltjes
-title: "Does swapping windowed Stieltjes into SmolLM3-3B-Base's global NoPE layers beat native softmax on long contexts after LoRA adaptation?"
+title: Does swapping windowed Stieltjes into SmolLM3-3B-Base's global NoPE layers
+  beat native softmax on long contexts after LoRA adaptation?
 project: nanogpt
 type: direction
 cluster: ascend
@@ -9,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 80
 spent_gpu_hours: 0
 max_jobs_in_flight: 8
-jobs: []
+jobs: [8809557, 8809558]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-11-29T17:53:00
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -128,3 +129,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 
 ## Log
 - 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake smollm3-stieltjes`.
+- 2026-11-29 17:53  e001 submitted (8809557 prep/tests/probe, 8809558 afterok:8809557 zero-shot baseline on debug-nextgen) @83fd916; built $SCRATCH/venvs/smollm3, prefetched SmolLM3-3B-Base & pg19 parquet, passed wrapper smoke.
