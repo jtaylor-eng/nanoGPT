@@ -1,6 +1,7 @@
 ---
 slug: eval-long-64k
-title: "Does the sparse-attention long-document advantage hold at 32k, 64k, and 128k on ArXiv and PG-19? (clean 125M and 350M checkpoints)"
+title: Does the sparse-attention long-document advantage hold at 32k, 64k, and 128k
+  on ArXiv and PG-19? (clean 125M and 350M checkpoints)
 project: nanogpt
 type: direction
 cluster: ascend
@@ -9,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 25
 spent_gpu_hours: 0
 max_jobs_in_flight: 12
-jobs: []
+jobs: [8809342]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-11-29T17:11:31
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -115,3 +116,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 
 ## Log
 - 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake eval-long-64k`.
+- 2026-11-29 17:12  e001 submitted (job 8809342 on debug-nextgen at 2ebf1d8): built & uploaded pg19_64k (64 docs), pg19_128k (29 docs), arxiv_64k (128 docs), arxiv_128k (128 docs); added O(T) Triton softmax+NAPE, chunked lm_head/CE, and ssmax/adatemp eval support; CPU tests/smoke passed (desktop GPU refused exit 75).
