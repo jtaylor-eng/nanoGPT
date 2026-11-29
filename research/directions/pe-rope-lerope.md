@@ -1,6 +1,7 @@
 ---
 slug: pe-rope-lerope
-title: "Does windowed Stieltjes' long-context advantage hold under RoPE and LeRoPE, and how does it vary with the NoPE head ratio? (125M, 2.5B tokens)"
+title: Does windowed Stieltjes' long-context advantage hold under RoPE and LeRoPE,
+  and how does it vary with the NoPE head ratio? (125M, 2.5B tokens)
 project: nanogpt
 type: direction
 cluster: ascend
@@ -9,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 220
 spent_gpu_hours: 0
 max_jobs_in_flight: 18
-jobs: []
+jobs: [8809475, 8809476]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-11-29T17:20:00
+next_id: 2
 backend: null
 model: null
 effort: null
@@ -119,3 +120,4 @@ baselines (`softmax_xs`: val 3.403 / ArXiv 16k 4.269 / PG-19 16k 3.843; `asentma
 
 ## Log
 - 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake pe-rope-lerope`.
+- 2026-11-29 17:20  e001: implemented RoPE/LeRoPE + NoPE ratios (`model.py`, `osc/rows.sh`, `eval_lengths.py`), passed Tier-1 GPU unit/parity/compile/RNG tests (`tests/test_pe_rope.py`), committed `4b6003a`, cloned on ascend, and submitted Tier-2 `debug-nextgen` 40-step 125M probes `8809475` (`rope_r12` + tests) and `8809476` (`lerope_r6`).
