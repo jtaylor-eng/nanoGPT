@@ -4,12 +4,13 @@ title: Does the long-document loss advantage show up as retrieval at length and 
   LAMBADA? (needle tasks and lm-eval on the existing 125M checkpoints)
 project: nanogpt
 cluster: ascend
-status: done
+status: active
 wake: on_jobs
 budget_gpu_hours: 50
 spent_gpu_hours: 4.0
 max_jobs_in_flight: 12
-jobs: []
+jobs:
+- 8807308
 jobs_archived:
 - 8369321
 - 8369150
@@ -26,8 +27,8 @@ jobs_archived:
 - 8453572
 - 8603968
 - 8603969
-last_wake: '2026-11-16T00:45:00-05:00'
-next_id: 7
+last_wake: '2026-11-29T13:23:00-05:00'
+next_id: 8
 model: null
 effort: null
 wakes: 5
@@ -143,3 +144,5 @@ retrieval even at 2k, in which case the task is uninformative at this size and b
   88.5: suggestive adaptive-scale effect, LR confound open (softmax lr2.4e-3 87.3). HellaSwag 28.7-29.8 everywhere.
   User predictions 0/2 (spread 3.4 pt; 13/16 in 21-25 %). jsons in results/lm1012/125m_fw25_rng/, figure
   figures/lambada_125m_clean.png. Status done per the user's reopen instruction. Spent 4.00 / 50 GPU-h.
+2026-11-29 13:07  user decision: Clean NIAH v2 rerun on 125m_fw25_rng using pushed HEAD 4eab276 (which merges stieltjes_lm 4.43x faster 16k Stieltjes kernel and fixes eval_niah.py prompt, RULER exact 5-digit word-boundary substring match, max_new_tokens=24 without early quote abort, actual_bin binning, and eval_niah.sbatch TAG=125m_fw25_rng). Step 1 (e007): write e007.md with predictions, pull 4eab276 on ascend worktree, and submit a fast debug-nextgen smoke (N_PER_LENGTH=20, TAG=125m_fw25_rng, OUT_NAME=niah_v2_smoke.json, array 1-4 over softmax_xs/lr1.2e-3 asentmax_zi_xs/lr1.2e-3 wstieltjes_q3_d2_xs/lr1.2e-3 aswstieltjes_q3_d2_zi_xs/lr1.2e-3, ~0.25 GPU-h) to verify prompt/matcher/speed before full 200-sample NIAH (~2-3 GPU-h). Record job IDs.
+- 2026-11-29 wake 11: e007 planned and submitted at 4eab276 (Tier-1 desktop GPU smoke of eval_niah.py passed on all four attention configs including L=16384). Checked out 4eab276 on ascend worktree and submitted debug-nextgen smoke array 8807308 (0-3: softmax_xs, asentmax_zi_xs, wstieltjes_q3_d2_xs, aswstieltjes_q3_d2_zi_xs at 125m_fw25_rng lr1.2e-3, n=20/length, OUT_NAME=niah_v2_smoke.json, 0:45; note 0-indexed bash array in osc/eval_niah.sbatch). Est. ~0.4-0.65 GPU-h from e005 per-token throughput scaled to max_new_tokens=24 without early miss exit. Pending on QOSMaxJobsPerUserLimit behind attn_viz_e007. Next wake: inspect logs and niah_v2_smoke.json x4, verify gen_check >= 19/20, sample outputs, and per-length eval_s; score e007 predictions; then size walltime and submit full n=200 NIAH v2 (e008).
