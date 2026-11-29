@@ -9,6 +9,7 @@ https://github.com/huggingface/transformers/blob/main/src/transformers/models/gp
 
 import math
 import inspect
+import re
 from dataclasses import dataclass
 
 import torch
@@ -35,12 +36,57 @@ except Exception:
     _entmax_bisect = None
 
 
-def nape_slopes(n_head, slope_type='linear'):
-    """ALiBi slopes for the first n_head//2 heads, zeros (NoPE) for the rest.
+_ROPE_RE = re.compile(r'^(rope|lerope)_r(\d+)$')
+
+
+def parse_pos_emb(pos_emb, n_head, pe_n_heads=-1):
+    """Resolve (pos_emb_mode, pe_n_heads). Supports 'learned', 'nape', 'rope', 'lerope',
+    and CLI shorthands 'rope_r<N>' / 'lerope_r<N>' (used by osc/rows.sh without editing train.py)."""
+    if pos_emb == 'learned':
+        return 'learned', 0
+    if pos_emb == 'nape':
+        n_pe = n_head // 2 if pe_n_heads < 0 else int(pe_n_heads)
+        if not (0 <= n_pe <= n_head):
+            raise ValueError(f"pe_n_heads={n_pe} out of range [0, {n_head}]")
+        return 'nape', n_pe
+    if pos_emb in ('rope', 'lerope'):
+        n_pe = n_head if pe_n_heads < 0 else int(pe_n_heads)
+        if not (0 <= n_pe <= n_head):
+            raise ValueError(f"pe_n_heads={n_pe} out of range [0, {n_head}]")
+        return pos_emb, n_pe
+    m = _ROPE_RE.match(pos_emb)
+    if m:
+        mode, n_pe = m.group(1), int(m.group(2))
+        if pe_n_heads >= 0 and int(pe_n_heads) != n_pe:
+            raise ValueError(f"conflicting pos_emb={pos_emb!r} and pe_n_heads={pe_n_heads}")
+        if not (0 <= n_pe <= n_head):
+            raise ValueError(f"pe_n_heads={n_pe} out of range [0, {n_head}]")
+        return mode, n_pe
+    raise ValueError(f"pos_emb {pos_emb!r}")
+
+
+def rope_base_inv_freq(head_dim, base=10000.0, device=None):
+    assert head_dim % 2 == 0, f"RoPE requires even head_dim, got {head_dim}"
+    return 1.0 / (float(base) ** (torch.arange(0, head_dim, 2, device=device, dtype=torch.float32) / head_dim))
+
+
+def apply_rope(x, cos, sin):
+    """Rotate (B, H, T, D) in fp32 using half-split cos/sin of shape (1, 1, T, D//2); cast back to x.dtype."""
+    half = x.shape[-1] // 2
+    xf = x.float()
+    x1, x2 = xf[..., :half], xf[..., half:]
+    return torch.cat((x1 * cos - x2 * sin, x1 * sin + x2 * cos), dim=-1).to(x.dtype)
+
+
+def nape_slopes(n_head, slope_type='linear', n_alibi=None):
+    """ALiBi slopes for the first n_alibi (default n_head//2) heads, zeros (NoPE) for the rest.
     'linear': 1/h (asentmax synthetic-task NAPE; very local, ~e^-1 per token on head 0).
     'exp':    2^(-8h/n_alibi), the original ALiBi geometric slopes spread over the ALiBi heads (0.25 .. 2^-8 for 4
               heads); the paper's LM runs use 'original exponential ALiBi slopes' (arXiv 2506.16640 App. G.3)."""
-    n_alibi = n_head // 2
+    if n_alibi is None:
+        n_alibi = n_head // 2
+    if n_alibi == 0:
+        return torch.zeros(n_head, dtype=torch.float32)
     h = torch.arange(1, n_alibi + 1, dtype=torch.float32)
     if slope_type == 'linear':
         s = 1.0 / h
@@ -108,25 +154,28 @@ class CausalSelfAttention(nn.Module):
         self.flash = hasattr(torch.nn.functional, 'scaled_dot_product_attention')
         self.attn_type = config.attn_type
         self.pos_emb = config.pos_emb
+        self.pos_emb_mode, self.pe_n_heads = parse_pos_emb(config.pos_emb, config.n_head, config.pe_n_heads)
+        self.rope_base = float(config.rope_base)
         self.head_dim = config.n_embd // config.n_head
         if self.attn_type not in ('softmax', 'stieltjes', 'entmax'):
             raise ValueError(f"attn_type {self.attn_type!r}")
         self.entmax_alpha = float(config.entmax_alpha)
         self.entmax_niter = int(config.entmax_niter)
-        if self.pos_emb not in ('learned', 'nape'):
-            raise ValueError(f"pos_emb {self.pos_emb!r}")
-        if self.pos_emb == 'nape':
-            self.register_buffer('nape_slopes', nape_slopes(config.n_head, config.nape_slope_type), persistent=False)
+        if self.pos_emb_mode == 'nape':
+            self.register_buffer('nape_slopes', nape_slopes(config.n_head, config.nape_slope_type, self.pe_n_heads), persistent=False)
         self.stieltjes_q = float(config.stieltjes_q)
         self.stieltjes_window = None if config.stieltjes_window <= 0 else float(config.stieltjes_window)
         self.stieltjes_num_iter = int(config.stieltjes_num_iter)
         self.stieltjes_impl = config.stieltjes_impl
-        # adaptive length scale on the NoPE heads (all heads if no NAPE)
+        # adaptive length scale on the NoPE heads (all heads if learned or 0% NoPE)
         self.attn_scale = config.attn_scale
         if self.attn_scale not in ('none', 'as'):
             raise ValueError(f"attn_scale {self.attn_scale!r}")
         if self.attn_scale == 'as':
-            self.n_scaled = config.n_head - config.n_head // 2 if self.pos_emb == 'nape' else config.n_head
+            if self.pos_emb_mode in ('nape', 'rope', 'lerope') and self.pe_n_heads < config.n_head:
+                self.n_scaled = config.n_head - self.pe_n_heads
+            else:
+                self.n_scaled = config.n_head
             self.scale_beta = nn.Linear(config.n_embd, self.n_scaled, bias=True)
             self.scale_gamma = nn.Linear(config.n_embd, self.n_scaled, bias=True)
             self.attn_scale_zero_init = float(config.attn_scale_zero_init)
@@ -161,12 +210,14 @@ class CausalSelfAttention(nn.Module):
         beta = F.softplus(self.scale_beta(x).float()).view(B, T, self.n_scaled, 1).transpose(1, 2)
         gamma = 2.0 * torch.tanh(self.scale_gamma(x).float()).view(B, T, self.n_scaled, 1).transpose(1, 2)
         scaler = (1.0 + beta * log_pos ** gamma).to(q.dtype)
+        if self.n_scaled == H:
+            return q * scaler
         return torch.cat((q[:, :H - self.n_scaled], q[:, H - self.n_scaled:] * scaler), dim=1)
 
     def _scores(self, q, k):
         T = q.shape[2]
         s = (q.float() @ k.float().transpose(-2, -1)) * (1.0 / math.sqrt(self.head_dim))
-        if self.pos_emb == 'nape':
+        if self.pos_emb_mode == 'nape':
             s = s + nape_bias(self.nape_slopes, T, q.device, torch.float32)
         causal = torch.ones(T, T, dtype=torch.bool, device=q.device).tril()
         return s.masked_fill(~causal, float('-inf') if self.attn_type in ('softmax', 'entmax') else -1e30)
@@ -183,10 +234,12 @@ class CausalSelfAttention(nn.Module):
         # q, k: (B, 1, T, D) for head h; same math as _probs but with that head's slope only
         T = q.shape[2]
         s = (q.float() @ k.float().transpose(-2, -1)) * (1.0 / math.sqrt(self.head_dim))
-        if self.pos_emb == 'nape':
+        if self.pos_emb_mode == 'nape':
             s = s + nape_bias(self.nape_slopes[h:h + 1], T, q.device, torch.float32)
         causal = torch.ones(T, T, dtype=torch.bool, device=q.device).tril()
-        if self.nope_cap > 0 and self.pos_emb == 'nape' and float(self.nape_slopes[h]) == 0.0:
+        is_nope = ((self.pos_emb_mode == 'nape' and float(self.nape_slopes[h]) == 0.0)
+                   or (self.pos_emb_mode in ('rope', 'lerope') and h >= self.pe_n_heads))
+        if self.nope_cap > 0 and is_nope:
             causal = causal & torch.ones(T, T, dtype=torch.bool, device=q.device).triu(-(self.nope_cap - 1))
         s = s.masked_fill(~causal, float('-inf') if self.attn_type in ('softmax', 'entmax') else -1e30)
         if self.attn_type == 'softmax':
@@ -211,7 +264,7 @@ class CausalSelfAttention(nn.Module):
         out.update({k + '_tail': v[:, :, tail].mean().cpu() for k, v in (('entropy', ent), ('support', nnz), ('pmax', pmax))})
         return out
 
-    def forward(self, x):
+    def forward(self, x, rope=None):
         B, T, C = x.size() # batch size, sequence length, embedding dimensionality (n_embd)
 
         # calculate query, key, values for all heads in batch and move head forward to be the batch dim
@@ -219,6 +272,21 @@ class CausalSelfAttention(nn.Module):
         k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
         q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
         v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
+        if self.pos_emb_mode in ('rope', 'lerope') and self.pe_n_heads > 0:
+            if rope is None:
+                inv_freq = rope_base_inv_freq(self.head_dim, self.rope_base, device=q.device)
+                freqs = torch.outer(torch.arange(T, device=q.device, dtype=torch.float32), inv_freq)
+                cos = freqs.cos().view(1, 1, T, -1)
+                sin = freqs.sin().view(1, 1, T, -1)
+            else:
+                cos, sin = rope
+            if self.pe_n_heads == self.n_head:
+                q = apply_rope(q, cos, sin)
+                k = apply_rope(k, cos, sin)
+            else:
+                n_pe = self.pe_n_heads
+                q = torch.cat((apply_rope(q[:, :n_pe], cos, sin), q[:, n_pe:]), dim=1)
+                k = torch.cat((apply_rope(k[:, :n_pe], cos, sin), k[:, n_pe:]), dim=1)
         if self.attn_scale == 'as':
             q = self._apply_scale(q, x)
         if self.capture_qk:
@@ -240,13 +308,13 @@ class CausalSelfAttention(nn.Module):
             att = self._probs(q, k)
             y = self.attn_dropout(att).to(v.dtype) @ v
         elif self.attn_type == 'entmax':
-            slopes = self.nape_slopes if self.pos_emb == 'nape' else None
+            slopes = self.nape_slopes if self.pos_emb_mode == 'nape' else None
             y = _entmax_fused(q, k, v, self.entmax_alpha, self.entmax_niter, slopes)
         elif self.attn_type == 'stieltjes':
-            slopes = self.nape_slopes if self.pos_emb == 'nape' else None
+            slopes = self.nape_slopes if self.pos_emb_mode == 'nape' else None
             y = _stieltjes_fused(q, k, v, 1.0 / math.sqrt(self.head_dim), self.stieltjes_q,
                                  self.stieltjes_num_iter, self.stieltjes_window, slopes)
-        elif self.pos_emb == 'nape':
+        elif self.pos_emb_mode == 'nape':
             # softmax + NAPE: additive bias with the causal -inf folded in (mem-efficient SDPA backend)
             mask = nape_bias(self.nape_slopes, T, q.device, q.dtype, causal_fill=float('-inf'))
             y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=self.dropout if self.training else 0)
@@ -291,8 +359,8 @@ class Block(nn.Module):
         self.ln_2 = LayerNorm(config.n_embd, bias=config.bias)
         self.mlp = MLP(config)
 
-    def forward(self, x):
-        x = x + self.attn(self.ln_1(x))
+    def forward(self, x, rope=None):
+        x = x + self.attn(self.ln_1(x), rope=rope)
         x = x + self.mlp(self.ln_2(x))
         return x
 
@@ -308,7 +376,9 @@ class GPTConfig:
     attn_type: str = 'softmax'      # 'softmax' | 'stieltjes' | 'entmax'
     entmax_alpha: float = 1.5       # alpha-entmax (AdaSplash kernel; eager entmax_bisect for stats)
     entmax_niter: int = 10          # AdaSplash Halley-bisection iterations for tau
-    pos_emb: str = 'learned'        # 'learned' (GPT-2 wpe) | 'nape' (half ALiBi / half NoPE heads, no wpe)
+    pos_emb: str = 'learned'        # 'learned' | 'nape' | 'rope' | 'lerope' (or 'rope_r<N>' / 'lerope_r<N>')
+    pe_n_heads: int = -1            # -1: n_head//2 for nape, n_head for rope/lerope; >=0: explicit PE head count
+    rope_base: float = 10000.0      # RoPE / LeRoPE base frequency theta
     nape_slope_type: str = 'linear' # 'linear' (1/h) | 'exp' (2^-8h/n_alibi, original ALiBi)
     stieltjes_q: float = 4.0
     stieltjes_window: float = 0.0   # d; 0 = dense
@@ -324,9 +394,16 @@ class GPT(nn.Module):
         assert config.vocab_size is not None
         assert config.block_size is not None
         self.config = config
+        self.pos_emb_mode, self.pe_n_heads = parse_pos_emb(config.pos_emb, config.n_head, config.pe_n_heads)
+        head_dim = config.n_embd // config.n_head
+        if self.pos_emb_mode in ('rope', 'lerope'):
+            self.register_buffer('rope_base_inv_freq', rope_base_inv_freq(head_dim, config.rope_base), persistent=False)
+        if self.pos_emb_mode == 'lerope':
+            # shared across all layers and heads (arXiv 2607.10134); 1D -> automatically no weight decay
+            self.lerope_alpha = nn.Parameter(torch.zeros(head_dim // 2, dtype=torch.float32))
 
         mods = dict(wte = nn.Embedding(config.vocab_size, config.n_embd))
-        if config.pos_emb == 'learned':
+        if self.pos_emb_mode == 'learned':
             mods['wpe'] = nn.Embedding(config.block_size, config.n_embd)
         self.transformer = nn.ModuleDict(dict(
             **mods,
@@ -373,18 +450,29 @@ class GPT(nn.Module):
         elif isinstance(module, nn.Embedding):
             torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
+    def _rope_cos_sin(self, t, device):
+        if self.pos_emb_mode not in ('rope', 'lerope') or self.pe_n_heads == 0:
+            return None
+        inv_freq = self.rope_base_inv_freq.float()
+        if self.pos_emb_mode == 'lerope':
+            inv_freq = inv_freq * torch.exp(self.lerope_alpha.float().clamp(-20.0, 20.0))
+        pos = torch.arange(t, device=device, dtype=torch.float32)
+        freqs = torch.outer(pos, inv_freq)
+        return freqs.cos().view(1, 1, t, -1), freqs.sin().view(1, 1, t, -1)
+
     def forward(self, idx, targets=None, return_all_logits=False):
         device = idx.device
         b, t = idx.size()
         tok_emb = self.transformer.wte(idx) # token embeddings of shape (b, t, n_embd)
-        if self.config.pos_emb == 'learned':
+        if self.pos_emb_mode == 'learned':
             assert t <= self.config.block_size, f"Cannot forward sequence of length {t}, block size is only {self.config.block_size}"
             pos = torch.arange(0, t, dtype=torch.long, device=device) # shape (t)
             tok_emb = tok_emb + self.transformer.wpe(pos) # position embeddings of shape (t, n_embd)
-        # NAPE: no absolute positions, so t may exceed block_size (length-extrapolation eval)
+        # NAPE / RoPE / LeRoPE: no absolute position table, so t may exceed block_size (length-extrapolation eval)
+        rope = self._rope_cos_sin(t, device)
         x = self.transformer.drop(tok_emb)
         for block in self.transformer.h:
-            x = block(x)
+            x = block(x, rope=rope)
         x = self.transformer.ln_f(x)
 
         if targets is not None:
