@@ -1,0 +1,284 @@
+"""Unit and parity tests for SmolLM3-3B-Base windowed Stieltjes attention & data pipeline.
+
+Runs CPU tests always; runs CUDA / SmolLM3-3B-Base model tests when CUDA is available
+(and `--model_checks` or `RUN_SMOLLM3_MODEL_TESTS=1` is set).
+"""
+from __future__ import annotations
+
+import copy
+import os
+import sys
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from transformers.cache_utils import DynamicCache
+from transformers.models.smollm3.configuration_smollm3 import SmolLM3Config
+from transformers.models.smollm3.modeling_smollm3 import SmolLM3ForCausalLM
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from smollm3.eval_niah import greedy_generate_full_prefill, greedy_generate_kv
+from smollm3.patch_attn import (
+    chunked_lm_head_ce,
+    get_nope_layer_indices,
+    measure_native_nope_score_gaps,
+    patch_smollm3_attention,
+    repeat_kv,
+    stieltjes_eager_attention,
+)
+from stieltjes.triton_stieltjes import stieltjes_attention
+
+
+def _tiny_smollm3_config() -> SmolLM3Config:
+    return SmolLM3Config(
+        vocab_size=256,
+        pad_token_id=0,
+        bos_token_id=1,
+        eos_token_id=2,
+        hidden_size=256,
+        intermediate_size=512,
+        num_hidden_layers=8,
+        num_attention_heads=8,
+        num_key_value_heads=2,
+        head_dim=32,
+        no_rope_layer_interval=4,
+        max_position_embeddings=2048,
+        tie_word_embeddings=True,
+        use_sliding_window=False,
+    )
+
+
+def test_nope_indices_and_patch_selection():
+    cfg = SmolLM3Config(
+        num_hidden_layers=36,
+        no_rope_layer_interval=4,
+        hidden_size=2048,
+        num_attention_heads=16,
+        num_key_value_heads=4,
+    )
+    nope = get_nope_layer_indices(cfg)
+    assert nope == [3, 7, 11, 15, 19, 23, 27, 31, 35], f"Unexpected NoPE indices: {nope}"
+
+    tiny_cfg = _tiny_smollm3_config()
+    m = SmolLM3ForCausalLM(tiny_cfg)
+    patched = patch_smollm3_attention(m, mode="wstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=3.0)
+    assert patched == [3, 7]
+    for i in range(8):
+        attn = m.model.layers[i].self_attn
+        if i in (3, 7):
+            assert hasattr(attn, "_stieltjes_cfg")
+            assert attn.use_rope == 0
+        else:
+            assert not hasattr(attn, "_stieltjes_cfg")
+            assert attn.use_rope == 1
+    print("OK test_nope_indices_and_patch_selection")
+
+
+def test_chunked_lm_head_ce_parity():
+    torch.manual_seed(0)
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    cfg = _tiny_smollm3_config()
+    m1 = SmolLM3ForCausalLM(cfg).to(dev)
+    m2 = copy.deepcopy(m1)
+    ids = torch.randint(0, cfg.vocab_size, (2, 73), device=dev)
+
+    # Full forward + CE
+    out_full = m1(input_ids=ids[:, :-1], use_cache=False)
+    loss_full = F.cross_entropy(out_full.logits.float().reshape(-1, cfg.vocab_size), ids[:, 1:].reshape(-1))
+    loss_full.backward()
+
+    # Chunked forward + CE with small chunk_size=19 (tests non-divisible chunks + grad checkpointing)
+    loss_chunk = chunked_lm_head_ce(m2, ids, targets=None, chunk_size=19, return_per_token=False)
+    loss_chunk.backward()
+
+    assert abs(loss_full.item() - loss_chunk.item()) < 1e-5, (loss_full.item(), loss_chunk.item())
+    for (n1, p1), (n2, p2) in zip(m1.named_parameters(), m2.named_parameters()):
+        assert n1 == n2
+        diff = (p1.grad - p2.grad).abs().max().item()
+        assert diff < 1e-4, f"grad mismatch on {n1}: {diff}"
+
+    # Per-token eval path
+    with torch.no_grad():
+        mean_l, per_tok = chunked_lm_head_ce(m2, ids, targets=None, chunk_size=19, return_per_token=True)
+        assert per_tok.shape == (2, 72)
+        assert abs(mean_l.item() - loss_full.item()) < 1e-5
+    print("OK test_chunked_lm_head_ce_parity")
+
+
+def test_tiny_kv_cache_decode_parity():
+    """Verify KV-cached greedy decode matches full prefill for both wstieltjes and aswstieltjes."""
+    torch.manual_seed(1)
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    cfg = _tiny_smollm3_config()
+    cfg._attn_implementation = "sdpa"
+    for mode in ("wstieltjes", "aswstieltjes"):
+        m = SmolLM3ForCausalLM(cfg).to(dev).eval()
+        patch_smollm3_attention(m, mode=mode, layers="nope9", stieltjes_q=3.0, stieltjes_window=3.0, as_zero_init=0.05)
+        if mode == "aswstieltjes":
+            # Perturb AS scale weights so log(pos+2)**gamma is non-trivial across positions!
+            with torch.no_grad():
+                for idx in (3, 7):
+                    a = m.model.layers[idx].self_attn
+                    a.scale_beta.weight.normal_(0, 0.05)
+                    a.scale_gamma.weight.normal_(0, 0.05)
+        ids = torch.randint(0, cfg.vocab_size, (1, 48), device=dev)
+        # Check last-step logits directly
+        with torch.no_grad():
+            cache = DynamicCache()
+            o_pre = m.model(input_ids=ids[:, :-1], past_key_values=cache, use_cache=True)
+            pos = torch.tensor([47], device=dev, dtype=torch.long)
+            o_dec = m.model(
+                input_ids=ids[:, -1:],
+                past_key_values=cache,
+                cache_position=pos,
+                position_ids=pos.unsqueeze(0),
+                use_cache=True,
+            )
+            o_full = m.model(input_ids=ids, use_cache=False)
+            max_diff = (o_dec.last_hidden_state[:, -1] - o_full.last_hidden_state[:, -1]).abs().max().item()
+            assert max_diff < 5e-4, f"{mode}: KV decode vs full prefill hidden diff={max_diff}"
+
+            kv_toks = greedy_generate_kv(m, ids, max_new_tokens=10)
+            full_toks = greedy_generate_full_prefill(m, ids, max_new_tokens=10)
+            assert kv_toks == full_toks, f"{mode}: kv={kv_toks} != full={full_toks}"
+        print(f"OK test_tiny_kv_cache_decode_parity ({mode}, max_diff={max_diff:.2e})")
+
+
+def test_gqa_triton_vs_eager_cuda():
+    """Verify GQA (4 KV -> 16 Q, head_dim=128, bf16 & fp32) Triton vs eager forward + backward grads."""
+    if not torch.cuda.is_available():
+        print("SKIP test_gqa_triton_vs_eager_cuda (no CUDA)")
+        return
+    torch.manual_seed(42)
+    B, H_q, H_kv, D = 1, 16, 4, 128
+    n_rep = H_q // H_kv
+    sm_scale = D ** -0.5
+
+    for dtype in (torch.float32, torch.bfloat16):
+        for T in (256, 1024):
+            for window in (2.0, 4.0):
+                q = (torch.randn(B, H_q, T, D, device="cuda", dtype=dtype) * 1.5).requires_grad_(True)
+                k = (torch.randn(B, H_kv, T, D, device="cuda", dtype=dtype) * 1.5).requires_grad_(True)
+                v = torch.randn(B, H_kv, T, D, device="cuda", dtype=dtype).requires_grad_(True)
+                q2 = q.detach().clone().requires_grad_(True)
+                k2 = k.detach().clone().requires_grad_(True)
+                v2 = v.detach().clone().requires_grad_(True)
+
+                o_tri = stieltjes_attention(
+                    q.contiguous(),
+                    repeat_kv(k, n_rep).contiguous(),
+                    repeat_kv(v, n_rep).contiguous(),
+                    causal=True,
+                    sm_scale=sm_scale,
+                    stieltjes_q=3.0,
+                    num_iter=20,
+                    window=window,
+                )
+                o_eag = stieltjes_eager_attention(
+                    q2,
+                    repeat_kv(k2, n_rep),
+                    repeat_kv(v2, n_rep),
+                    attention_mask=None,
+                    sm_scale=sm_scale,
+                    stieltjes_q=3.0,
+                    stieltjes_window=window,
+                    num_iter=30,
+                )
+                g = torch.randn_like(o_tri)
+                o_tri.backward(g)
+                o_eag.backward(g)
+
+                def rel(a, b):
+                    return ((a.float() - b.float()).norm() / b.float().norm().clamp_min(1e-12)).item()
+
+                tol = 2e-3 if dtype == torch.float32 else 3e-2
+                eo, eq, ek, ev = rel(o_tri, o_eag), rel(q.grad, q2.grad), rel(k.grad, k2.grad), rel(v.grad, v2.grad)
+                assert eo < tol and eq < tol * 4 and ek < tol * 4 and ev < tol * 4, (
+                    f"Mismatch {dtype} T={T} d={window}: out={eo:.2e} dq={eq:.2e} dk={ek:.2e} dv={ev:.2e}"
+                )
+                print(
+                    f"OK GQA Triton vs eager {str(dtype)[6:]:8s} T={T:4d} d={window:.1f} "
+                    f"out={eo:.1e} dq={eq:.1e} dk={ek:.1e} dv={ev:.1e}"
+                )
+
+
+def test_real_smollm3_gen_check_and_data():
+    """Run real SmolLM3-3B-Base KV-cache gen_check (20/20) and uint32 data tokenizer verification."""
+    if not torch.cuda.is_available() or not os.environ.get("RUN_SMOLLM3_MODEL_TESTS"):
+        print("SKIP test_real_smollm3_gen_check_and_data (set RUN_SMOLLM3_MODEL_TESTS=1 on CUDA)")
+        return
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from smollm3.eval_niah import run_gen_check
+
+    model_id = os.environ.get("SMOLLM3_MODEL_ID", "HuggingFaceTB/SmolLM3-3B-Base")
+    data_dir = os.environ.get("SMOLLM3_DATA_DIR", "/fs/scratch/PAS2836/jacktaylor/smollm3_data")
+    tok = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
+
+    # Verify zero GPT-2/SmolLM3 tokenizer mismatch on prepared uint32 files
+    for fname in ("fineweb_val.bin", "arxiv_65536.bin", "pg19_65536.bin"):
+        fpath = os.path.join(data_dir, fname)
+        assert os.path.exists(fpath), f"Missing prepared data file: {fpath}"
+        arr = np.memmap(fpath, dtype=np.uint32, mode="r")
+        assert len(arr) > 65536
+        assert int(arr[:100000].max()) < 128256, f"Token ID out of SmolLM3 vocab in {fname}"
+        # Confirm decoded text looks like real UTF-8 English/LaTeX (not gibberish from GPT-2 IDs)
+        sample = tok.decode(arr[:200].tolist())
+        ascii_ratio = sum(32 <= ord(c) < 127 or c in "\n\t\r" for c in sample) / max(1, len(sample))
+        assert ascii_ratio > 0.85, f"Suspicious decoded text in {fname} (ascii_ratio={ascii_ratio:.2f}): {sample[:120]!r}"
+        print(f"OK data check {fname}: len={len(arr):,} max_id={int(arr[:100000].max())} ascii={ascii_ratio:.2f}")
+
+    # Load real SmolLM3-3B-Base, patch 9 NoPE layers with wstieltjes, run 20/20 gen_check
+    model = AutoModelForCausalLM.from_pretrained(
+        model_id, torch_dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True
+    ).cuda().eval()
+    patch_smollm3_attention(model, mode="wstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, stieltjes_num_iter=20)
+    haystack = np.memmap(os.path.join(data_dir, "pg19_65536.bin"), dtype=np.uint32, mode="r")
+    gc_res = run_gen_check(model, tok, haystack, n_checks=20, prompt_len=512, max_new_tokens=12, device="cuda")
+    assert gc_res["matches"] == 20, f"gen_check failed: {gc_res}"
+    print("OK real SmolLM3-3B-Base wstieltjes gen_check == 20/20")
+
+
+def test_score_gaps_and_padded_batch_parity():
+    """Verify native score-gap hook doesn't alter outputs and right-padded batch matches bs=1."""
+    torch.manual_seed(7)
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    cfg = _tiny_smollm3_config()
+    cfg._attn_implementation = "sdpa"
+    m = SmolLM3ForCausalLM(cfg).to(dev).eval()
+    ids = torch.randint(1, cfg.vocab_size, (1, 64), device=dev)
+    with torch.no_grad():
+        h_ref = m.model(input_ids=ids, use_cache=False).last_hidden_state
+        gaps = measure_native_nope_score_gaps(m, ids, layers="nope9", n_sample_q=16)
+        h_after = m.model(input_ids=ids, use_cache=False).last_hidden_state
+    assert set(gaps.keys()) == {3, 7}
+    assert "gap_top2_median" in gaps[3] and "softmax_entropy_mean" in gaps[3]
+    assert (h_ref - h_after).abs().max().item() == 0.0
+
+    # Patch wstieltjes and verify padded batch vs unpadded bs=1
+    patch_smollm3_attention(m, mode="wstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=3.0)
+    s1 = torch.randint(1, cfg.vocab_size, (1, 20), device=dev)
+    s2 = torch.randint(1, cfg.vocab_size, (1, 35), device=dev)
+    batch = torch.zeros((2, 35), dtype=torch.long, device=dev)
+    mask = torch.zeros((2, 35), dtype=torch.long, device=dev)
+    batch[0, :20] = s1[0]
+    mask[0, :20] = 1
+    batch[1, :35] = s2[0]
+    mask[1, :35] = 1
+    with torch.no_grad():
+        h1 = m.model(input_ids=s1, use_cache=False).last_hidden_state[0]
+        h2 = m.model(input_ids=s2, use_cache=False).last_hidden_state[0]
+        hb = m.model(input_ids=batch, attention_mask=mask, use_cache=False).last_hidden_state
+    d1 = (h1 - hb[0, :20]).abs().max().item()
+    d2 = (h2 - hb[1, :35]).abs().max().item()
+    assert d1 < 1e-4 and d2 < 1e-4, f"Padded batch mismatch: d1={d1}, d2={d2}"
+    print(f"OK test_score_gaps_and_padded_batch_parity (d1={d1:.1e}, d2={d2:.1e})")
+
+
+if __name__ == "__main__":
+    test_nope_indices_and_patch_selection()
+    test_chunked_lm_head_ce_parity()
+    test_tiny_kv_cache_decode_parity()
+    test_score_gaps_and_padded_batch_parity()
+    test_gqa_triton_vs_eager_cuda()
+    test_real_smollm3_gen_check_and_data()
+    print("ALL SMOLLM3 TESTS PASSED")
