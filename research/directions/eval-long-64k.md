@@ -1,0 +1,117 @@
+---
+slug: eval-long-64k
+title: "Does the sparse-attention long-document advantage hold at 32k, 64k, and 128k on ArXiv and PG-19? (clean 125M and 350M checkpoints)"
+project: nanogpt
+type: direction
+cluster: ascend
+status: active
+wake: on_jobs
+budget_gpu_hours: 25
+spent_gpu_hours: 0
+max_jobs_in_flight: 12
+jobs: []
+jobs_archived: []
+last_wake: null
+next_id: 1
+backend: null
+model: null
+effort: null
+timeout_minutes: 60
+---
+# Does the sparse-attention long-document advantage hold at 32k, 64k, and 128k on ArXiv and PG-19? (clean 125M and 350M checkpoints)
+
+Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
+direction on the next tick when `now`, otherwise only when a listed job finishes).
+`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
+they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop.
+
+## Goal
+All existing long-document LM evaluations stop at 16k tokens (`data/arxiv_long/arxiv_long.bin` and
+`data/pg19_long/pg19_long.bin` are truncated to `doc_len=16385`). At 16k on clean `125m_fw25_rng`, both sparse maps
+are still improving or flat while softmax degrades (`ArXiv 2k -> 16k`: `softmax_xs` 3.951 -> 4.269, `asentmax_zi_xs`
+3.901 -> 3.604, `wstieltjes_q3_d2_xs` 3.899 -> 3.652, `aswstieltjes_q3_d2_zi_xs` 3.922 -> 3.619).
+This direction extends validation to **32k, 64k, and 128k** (no training — read-only evaluation of existing clean
+`125m_fw25_rng` checkpoints, plus `350m_fw25_rng` once `lm350m-qdf e012` finishes) to answer:
+1. Do windowed Stieltjes and ASEntmax stay flat/improving at **32k, 64k, and 128k**, or does support growth eventually
+   cause a turnover?
+2. Does the ranking between `wstieltjes_q3_d2_xs`, `aswstieltjes_q3_d2_zi_xs`, and `asentmax_zi_xs` change past 16k
+   (especially where adaptive `log(n)` scaling keeps growing)?
+3. Does `stieltjes_num_iter=15` remain converged at 32k–128k, or do longer contexts require `num_iter=30`?
+
+## Theory
+- **Why >16k discriminates:** At 16k (`attn-viz` e007), NoPE support on `wstieltjes_q3_d2_xs` grew 1.78× from 2k to 16k
+  (to 45.1 keys) while `asentmax_zi_xs` grew 2.22× (to 114.8 keys) and `softmax_xs` dispersed to 5,610 effective keys
+  (`k90`). Extrapolating to 64k–128k (32×–64× train length `T=2048`):
+  - Softmax dispersion ($\propto \log n$ entropy growth) should continue worsening monotonically.
+  - Fixed-window Stieltjes (`d=2`) has a constant logit gap threshold, so noise keys entering the window grow slowly
+    with $n$ ($\sqrt{\log n}$ logit max drift, proposal §"Adaptive scaling is still required"): at 64k–128k this could
+    either stay harmless or begin eroding the gap relative to `aswstieltjes_q3_d2_zi_xs` and `asentmax_zi_xs`.
+- **Strongest counter-argument:** Both ArXiv LaTeX papers ≥64k (often long appendices/tables) and PG-19 books ≥64k–128k
+  may shift topic/style over long spans, so late-position loss could plateau or rise for *all* models due to topic drift
+  rather than attention failure; evaluating matched documents across all lengths `2k -> 64k` (and `2k -> 128k`) plus
+  position-bucket curves separates topic drift from attention collapse.
+
+## Hypothesis backlog
+1. **e001, build >16k eval sets + fix two OOM traps + solver-residual & throughput probe (~1.5 GPU-h).**
+   - **Data build** (run on Ascend login node or prep job; store `.bin` files under `$SCRATCH/nanogpt_data/long_eval/`,
+     never commit `.bin` files to git; commit only `data/long_eval/prepare_*.py` and `README.txt` with exact doc counts):
+     - `pg19_64k.bin` (target 64 docs × `65537` tokens, `skip_tokens=2048`, from `emozilla/pg19` test split + val split
+       if needed) and `pg19_128k.bin` (all available books ≥`131073 + 2048` tokens, target ≥32 docs).
+     - `arxiv_64k.bin` (scan `ArmelR/the-pile-splitted` ArXiv test shards `0-95` for up to 128 docs ≥`65537` tokens);
+       also record exact count ≥`131073` tokens and build `arxiv_128k.bin` if ≥32 docs exist.
+   - **Mandatory OOM fixes before any >16k run:**
+     1. **Softmax + NAPE $O(T)$ memory path:** `model.py:251` currently materializes `(1, H, T, T)` bf16 `nape_bias`
+        (25.8 GB at 32k, 103 GB at 64k -> OOM). Add an $O(T)$-memory inference path for `pos_emb=='nape'` + `attn_type=='softmax'`
+        using `torch.nn.attention.flex_attention` (ALiBi `score_mod` + causal `BlockMask`) or a fused Triton softmax-ALiBi
+        kernel, triggered automatically at `T > 16384` (or via flag). Verify max abs diff < `2e-3` and val loss diff < `1e-4`
+        vs the existing `nape_bias` SDPA path at `T=2048` and `T=16384`.
+     2. **Chunked `lm_head` + CE in `eval_lengths.py`:** `eval_lengths.py:92` materializes `(1, T, 50304)` fp32 logits
+        (12.9 GB at 64k, 25.8 GB at 128k). Add `--logits_chunk=4096` (default 4096) to project `lm_head` and compute CE
+        in chunks along `T` (<1 GB peak), and ensure `--stats_lengths=` disables eager `T×T` stats above 16k.
+     3. **Read-only eval support for `ssmax_xs` and `adatemp_xs`:** port the `attn_scale in ('ssmax', 'adatemp')`
+        forward branches (used by the clean `125m_fw25_rng` checkpoints from `lm350m-qdf e009/e010`) into `model.py`
+        with unit tests verifying they load and match existing `arxiv.json` at 2k–16k to < `1e-3`.
+   - **Tier-2 `debug-nextgen` probe (4 docs at 32k/64k/128k on `softmax_xs`, `asentmax_zi_xs`, `wstieltjes_q3_d2_xs`):**
+     measure peak VRAM (must fit A100-40GB `nextgen`), exact tok/s per length, and `stieltjes_solver_residual` at
+     `32k, 64k, 128k` for `num_iter=15` vs `num_iter=30`.
+   - **Prediction:** all 3 maps run through 64k and 128k on 40 GB A100 with < 30 GB peak VRAM (85%); softmax+NAPE $O(T)$
+     path matches SDPA within `1e-4` nats at 16k (95%); `num_iter=15` max solver residual stays `< 1e-3` at 64k (70%) and
+     `< 5e-3` at 128k (60%); PG-19 yields >= 50 docs at 64k and >= 25 docs at 128k (85%); ArXiv yields >= 64 docs at 64k (80%).
+2. **e002, full 125M >16k evaluation (~5–8 GPU-h).**
+   - Evaluate all 6 clean `125m_fw25_rng` checkpoints (`softmax_xs`, `asentmax_zi_xs`, `wstieltjes_q3_d2_xs`,
+     `aswstieltjes_q3_d2_zi_xs`, `ssmax_xs`, `adatemp_xs`, all `lr=1.2e-3`, seed `1337`):
+     - `arxiv_64k.bin` at `L = 2048, 4096, 8192, 16384, 32768, 65536` (`arxiv_64k.json`)
+     - `pg19_64k.bin` at `L = 2048, 4096, 8192, 16384, 32768, 65536` (`pg19_64k.json`)
+     - `pg19_128k.bin` at `L = 16384, 32768, 65536, 131072` (`pg19_128k.json`), plus `arxiv_128k.bin` if ≥32 docs exist.
+     - If e001 showed `num_iter=15` residual > `1e-3` at 64k/128k, also run `num_iter_override=30` on `wstieltjes_q3_d2_xs`.
+   - **Prediction:**
+     - `softmax_xs` degrades monotonically from 16k -> 32k -> 64k -> 128k on both ArXiv (+0.3–1.0 nats at 64k vs 16k)
+       and PG-19 (+0.2–0.8 nats at 128k vs 16k) (85%).
+     - `wstieltjes_q3_d2_xs`, `aswstieltjes_q3_d2_zi_xs`, and `asentmax_zi_xs` stay within ±0.08 nats of their 16k loss
+       at 64k on both datasets, beating `softmax_xs` by >= 0.7 nats on ArXiv 64k and >= 0.25 nats on PG-19 64k (75%).
+     - `aswstieltjes_q3_d2_zi_xs` and `asentmax_zi_xs` (adaptive `log(n)` scale) gain >= 0.02 nats on fixed `wstieltjes_q3_d2_xs`
+       between 16k and 64k/128k as context grows (55%).
+     - `ssmax_xs` stays better than `softmax_xs` at 64k but remains >= 0.30 nats worse than all 3 sparse maps on ArXiv 64k (80%).
+3. **e003, 350M >16k evaluation (gated on `lm350m-qdf e012` `TRAIN_DONE`, ~8–12 GPU-h).**
+   - Check `$LM_RESULTS/350m_fw25_rng/<row>/lr<lr>/TRAIN_DONE` for the 5 clean 350M checkpoints (`softmax_xs` 6e-4/1.2e-3,
+     `wstieltjes_q3_d2_xs` 6e-4/1.2e-3, `asentmax_zi_xs` 6e-4). If all 5 are ready, run the exact e002 64k/128k suite on
+     them; if `lm350m-qdf e012` is still running when e002 finishes, finalize e002 + figures and pause with a log note
+     to resume once `e012` completes.
+   - **Prediction:** at 350M, both sparse rows retain >= 0.50 nat advantage over `softmax_xs` at ArXiv 64k and >= 0.15 nat
+     advantage at PG-19 64k/128k (75%).
+
+## Constraints
+- **Files the agent may change:** `model.py` (only: $O(T)$-memory softmax+NAPE inference path + read-only `ssmax`/`adatemp`
+  eval support), `eval_lengths.py` (chunked `lm_head`/CE), `data/long_eval/prepare_*.py`, `tests/`, new `osc/eval_long_*.sbatch`,
+  `research/`.
+- **Files it may not change:** `train.py`, `stieltjes/*`, `config/*`, `osc/env.sh`, `osc/rows.sh`, `osc/run_lm.sh`,
+  existing `data/arxiv_long/arxiv_long.bin` and `data/pg19_long/pg19_long.bin`.
+- **Checkpoints are strictly read-only.** Write outputs to `$LM_RESULTS/<tag>/<row>/lr<lr>/{arxiv_64k,pg19_64k,pg19_128k}.json`
+  and copy the JSONs into `results/lm1012/<tag>/<row>/lr<lr>/` on this branch.
+- **Per-experiment ceiling:** 12 GPU-h per batch; single jobs on `debug-nextgen` (probes) or `nextgen` (≤3 h walltime, `--exclude=a0339`).
+- **Deliverables:** tables of all checkpoints × {2k, 4k, 8k, 16k, 32k, 64k, 128k} on ArXiv and PG-19; PNGs
+  `figures/arxiv_to_64k.png`, `figures/pg19_to_128k.png`, and `figures/bucket_loss_64k.png` (per-position bucket curves
+  at 64k/128k separating early vs tail positions).
+
+## Log
+- 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake eval-long-64k`.
