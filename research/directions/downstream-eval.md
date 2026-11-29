@@ -7,12 +7,13 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 50
-spent_gpu_hours: 7.42
+spent_gpu_hours: 12.06
 max_jobs_in_flight: 12
 jobs:
 - 8807673
 - 8808010
 - 8808011
+- 8808322
 jobs_archived:
 - 8369321
 - 8369150
@@ -30,8 +31,8 @@ jobs_archived:
 - 8603968
 - 8603969
 - 8807308
-last_wake: '2026-11-29T15:06:00-05:00'
-next_id: 11
+last_wake: '2026-11-29T15:45:00-05:00'
+next_id: 12
 model: null
 effort: null
 wakes: 5
@@ -151,3 +152,4 @@ retrieval even at 2k, in which case the task is uninformative at this size and b
 - 2026-11-29 wake 11: e007 planned and submitted at 4eab276 (Tier-1 desktop GPU smoke of eval_niah.py passed on all four attention configs including L=16384). Checked out 4eab276 on ascend worktree and submitted debug-nextgen smoke array 8807308 (0-3: softmax_xs, asentmax_zi_xs, wstieltjes_q3_d2_xs, aswstieltjes_q3_d2_zi_xs at 125m_fw25_rng lr1.2e-3, n=20/length, OUT_NAME=niah_v2_smoke.json, 0:45; note 0-indexed bash array in osc/eval_niah.sbatch). Est. ~0.4-0.65 GPU-h from e005 per-token throughput scaled to max_new_tokens=24 without early miss exit. Pending on QOSMaxJobsPerUserLimit behind attn_viz_e007. Next wake: inspect logs and niah_v2_smoke.json x4, verify gen_check >= 19/20, sample outputs, and per-length eval_s; score e007 predictions; then size walltime and submit full n=200 NIAH v2 (e008).
 - 2026-11-29 wake 12: e007 smoke 8807308 done (4/4 exit 0, 0.49 GPU-h; gen_check 20/20 all 4 rows; predictions 8/9). Smoke n=20 acc 2k/4k/8k/16k (acc==acc_direct==acc_space everywhere, max n_gen=4 on all 138 hits): softmax 75/10/0/0, ASEntmax 70/25/10/5, wStieltjes q3/d2 90/45/60/55 (middle bins 5-7 at 50-100% at 16k), AS-wStieltjes q3/d2 80/70/50/45. 16k Stieltjes speed 0.517/0.503 s/(s*tok) (4.09x vs e005, 1.64x faster than softmax 0.849). Submitted e008 full n=200 NIAH v2 array 8807673 (0-3, nextgen, --time=3:00:00, unchanged 4eab276, est. 4.41 GPU-h: softmax 83m, ASEntmax 117m, wSt 31m, AS-wSt 34m). Next wake: copy niah_v2.json x4 to results/lm1012/125m_fw25_rng/, draw figures/niah_v2_vs_length.png and figures/niah_v2_depth.png, score e008 predictions; then multi-seed/baseline sweep (e009) and distractor gate (>50% at 16k).
 - 2026-11-29 wake 13: e008 partial (8807673_2,3 COMPLETED exit 0 in 34.5m/34.9m = 0.58h each, gen_check 20/20; _0 softmax and _1 ASEntmax still running L=16k at ~59m elapsed). Full n=200 acc 2k/4k/8k/16k (SE <= 3.5 pt): wStieltjes q3/d2 88.0/53.0/51.0/47.0 (16k interior bins 1-8 mean 50.4%, peak bin 5 = 74%, logp -2.14 -> -3.60), AS-wStieltjes q3/d2 80.5/66.5/54.5/41.5 (16k interior 43.5%, peak bin 5 = 63%); in-flight 2k/4k/8k from logs: softmax 64.5/5.5/3.5 (0% bins 0-8 at 4k/8k), ASEntmax 69.5/15.0/10.0. Copied wSt/AS-wSt niah_v2.json locally; kept e008 submitted and 8807673 in jobs. Submitted 3-seed replication at unchanged 4eab276 (reusing e006_runs.txt, no checkout mutation; nextgen 3:00, est. 3.91 GPU-h each): e009 seed _s1 -> 8808010 (array 4,6,8) and e010 seed _s2 -> 8808011 (array 5,7,9); 5/6 tasks started immediately. Next wake: finalize e008 when 8807673_0,1 finish (copy jsons, score predictions, archive 8807673), collect e009/e010 as they complete, draw 3-seed figures/niah_v2_vs_length.png and figures/niah_v2_depth.png, then LR sweep / d=1.5 ablation (e011).
+- 2026-11-29 wake 14: e008 3/4 done: 8807673_0 (softmax_xs/lr1.2e-3) COMPLETED exit 0 in 1h22m41s (1.38 GPU-h; est. 82.7m), gen_check 20/20; acc 2k/4k/8k/16k = 64.5/5.5/3.5/1.5% (0% bins 0-8 past 2k, recency bin 9 only 55/35/15%, logp -3.41 -> -17.85; 16k s/(s*tok) 0.858 vs Stieltjes 0.519/0.499). Copied softmax niah_v2.json locally; 8807673_1 (asentmax_zi_xs) still running L=16k at 1h34m, so kept e008 submitted and 8807673 in jobs. In-flight e009/e010 (all 6 running ~35m) 2k/4k/8k logs: _s1 replicates strongly (wSt 83.0/37.5/33.5 vs ASE 80.5/12.0/5.0, sm 74.0/8.0/4.0), while _s2 drops sharply across all 3 maps (wSt 79.0/11.0/3.5, sm 21.5/4.5/2.0, ASE 18.5/2.0/2.0). Submitted e011 (lr6e-4 sweep: softmax_xs, asentmax_zi_xs, wstieltjes_q3_d2_xs at unchanged 4eab276, e006_runs.txt array 11,12,14, nextgen 3:00, est. 3.91-4.08 GPU-h, keeps <= 10 tasks in flight) -> 8808322. Next wake: finalize e008 (when 8807673_1 finishes) + e009/e010 as they complete, draw figures/niah_v2_vs_length.png and figures/niah_v2_depth.png, then submit e012 (lr2.4e-3 + wstieltjes_q3_d1.5_xs, array 10,13,15, est. 2.54 GPU-h) and check distractor-needle gate (>50% at 16k).
