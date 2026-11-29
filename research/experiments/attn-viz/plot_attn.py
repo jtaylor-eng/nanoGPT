@@ -20,7 +20,7 @@ os.makedirs(figs, exist_ok=True)
 COL = ['#1f77b4', '#d62728', '#2ca02c', '#9467bd', '#ff7f0e', '#8c564b', '#17becf', '#7f7f7f']
 LABEL = {'support': 'support (nonzero keys)', 'k90': 'keys holding 90 % of mass', 'entropy': 'entropy (nats)',
          'first64': 'mass on first 64 keys', 'local2k': 'mass within 2048 back', 'dist': 'E[i - j]',
-         'scale': 'AS scale s on q (window = d / s)'}
+         'scale': 'AS scale s on q'}
 
 
 def load(r):

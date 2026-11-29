@@ -32,7 +32,8 @@ rows_pos = '1024,4096,16384'      # 1-based query positions (query index pos-1)
 row_docs = 2
 check_L = 2048                    # >0: loss of doc 0 at check_L through the wrapped vs the stock forward
 table_pos = '512,2048,8192,16384'
-nope_sched_a = 0.0                # e004: NoPE heads' q *= 1 + a ln(max(i+1, T0) / T0)  (window d/s; 1 for i < T0)
+nope_sched_a = 0.0                # query temperature on NoPE heads: q *= 1 + a ln(max(i+1, T0) / T0) (NOT window d/s)
+nope_win_a = 0.0                  # true per-row Stieltjes window on NoPE heads: d(i) = d / (1 + a ln(max(i+1, T0) / T0))
 sched_T0 = 2048
 device = 'cuda'
 for arg in sys.argv[1:]:
@@ -41,11 +42,11 @@ for arg in sys.argv[1:]:
     globals()[k] = type(g)(v) if not isinstance(g, str) else v
 save_dir = save_dir or os.path.join(out_dir, 'attn_stats')
 os.makedirs(save_dir, exist_ok=True)
-STATS = ('support', 'k90', 'entropy', 'pmax', 'first64', 'local2k', 'dist', 'scale')   # scale: AS factor on q (1 = none)
+STATS = ('support', 'k90', 'entropy', 'pmax', 'first64', 'local2k', 'dist', 'scale')   # scale: AS/sched factor on q (1 = none)
 rows_pos = [int(x) for x in rows_pos.split(',') if int(x) <= L]
 table_pos = [int(x) for x in table_pos.split(',') if int(x) <= L]
 
-ckpt = torch.load(os.path.join(out_dir, 'ckpt.pt'), map_location=device)
+ckpt = torch.load(os.path.join(out_dir, 'ckpt.pt'), map_location=device, weights_only=False)
 args = dict(ckpt['model_args'])
 # checkpoints from other direction branches may carry config keys this branch lacks; only inert ones may be dropped
 extra = {k: args.pop(k) for k in list(args) if k not in GPTConfig.__dataclass_fields__}
@@ -66,11 +67,45 @@ n_docs = min(n_docs, len(data) // doc_len)
 assert L + 1 <= doc_len
 
 
-def prob_map(self, s):
+def _stieltjes_normalize_per_row(scores, q: float, d_row, num_iter: int = 30, eps: float = 1e-6):
+    """Row-wise windowed Stieltjes normalization with a per-row window d_row of shape (C, 1)."""
+    s = scores.to(torch.float32)
+    x = s - s.max(dim=-1, keepdim=True).values
+    valid = torch.isfinite(x) & (x > -1e30)
+    K = valid.sum(dim=-1, keepdim=True).clamp(min=1).to(x.dtype)
+    d = d_row.to(dtype=x.dtype, device=x.device)
+    c = d.pow(-q)
+    lo = (1.0 + c).pow(-1.0 / q)
+    hi = torch.minimum(K.pow(1.0 / q), d) + eps
+    lam = 0.5 * (lo + hi)
+    n_bisect = min(12, num_iter // 2)
+    for it in range(num_iter):
+        inv = (lam - x).clamp(min=eps).reciprocal()
+        w = inv.pow(q) - c
+        on = valid & (w > 0)
+        f = torch.where(on, w, torch.zeros_like(w)).sum(dim=-1, keepdim=True) - 1.0
+        lo = torch.where(f > 0, lam, lo)
+        hi = torch.where(f <= 0, lam, hi)
+        if it < n_bisect:
+            lam = 0.5 * (lo + hi)
+            continue
+        fp = -q * torch.where(on, (w + c) * inv, torch.zeros_like(w)).sum(dim=-1, keepdim=True)
+        newton = lam - f / fp.clamp(max=-1e-30)
+        inside = (newton > lo) & (newton < hi)
+        lam = torch.where(inside, newton, 0.5 * (lo + hi))
+    inv = (lam - x).clamp(min=eps).reciprocal()
+    w = inv.pow(q) - c
+    w = torch.where(valid & (w > 0), w, torch.zeros_like(w))
+    return w / w.sum(dim=-1, keepdim=True).clamp(min=eps)
+
+
+def prob_map(self, s, d_row=None):
     if self.attn_type == 'softmax':
         return F.softmax(s, dim=-1)
     if self.attn_type == 'entmax':
         return entmax_bisect(s, alpha=self.entmax_alpha, dim=-1, n_iter=50)
+    if d_row is not None:
+        return _stieltjes_normalize_per_row(s, q=self.stieltjes_q, d_row=d_row, num_iter=self.stieltjes_num_iter)
     return stieltjes_normalize(s, q=self.stieltjes_q, num_iter=self.stieltjes_num_iter, window=self.stieltjes_window)
 
 
@@ -82,15 +117,24 @@ def chunked_forward(self, x):
     st = self.acc                                                    # (n_stats, H, T) for this layer, this doc
     st[7] = 1.0
     if self.attn_scale == 'as':
-        q0 = q
         q = self._apply_scale(q, x)
-        st[7] = q[0].float().norm(dim=-1) / q0[0].float().norm(dim=-1).clamp_min(1e-12)   # scalar per (h, i)
+        log_pos = torch.log(torch.arange(2, T + 2, device=q.device, dtype=torch.float32)).view(1, 1, T, 1)
+        beta = F.softplus(self.scale_beta(x).float()).view(B, T, self.n_scaled, 1).transpose(1, 2)
+        gamma = 2.0 * torch.tanh(self.scale_gamma(x).float()).view(B, T, self.n_scaled, 1).transpose(1, 2)
+        scaler = 1.0 + beta * log_pos ** gamma
+        st[7, self.n_head - self.n_scaled:] = scaler[0, :, :, 0]
+    hm = (self.nape_slopes.float() == 0.0).to(x.device) if self.pos_emb == 'nape' else torch.ones(self.n_head, dtype=torch.bool, device=x.device)
     if nope_sched_a != 0.0:
         pos = torch.arange(1, T + 1, device=x.device, dtype=torch.float32).clamp(min=sched_T0)
-        sch = 1.0 + nope_sched_a * torch.log(pos / sched_T0)                                  # (T,)
-        hm = (self.nape_slopes.float() == 0.0).to(x.device) if self.pos_emb == 'nape' else torch.ones(self.n_head, dtype=torch.bool, device=x.device)
-        mult = torch.where(hm[:, None], sch[None, :], torch.ones_like(sch)[None, :])        # (H, T)
+        sch = (1.0 + nope_sched_a * torch.log(pos / sched_T0)).clamp(min=0.1)                 # (T,)
+        mult = torch.where(hm[:, None], sch[None, :], torch.ones_like(sch)[None, :])          # (H, T)
         st[7] = st[7] * mult
+    win_per_pos = None
+    if nope_win_a != 0.0:
+        assert self.attn_type == 'stieltjes' and self.stieltjes_window, 'nope_win_a requires windowed stieltjes'
+        pos = torch.arange(1, T + 1, device=x.device, dtype=torch.float32).clamp(min=sched_T0)
+        denom = (1.0 + nope_win_a * torch.log(pos / sched_T0)).clamp(min=0.1)                 # (T,)
+        win_per_pos = float(self.stieltjes_window) / denom                                    # (T,)
     qf, kf = q[0].float(), k[0].float()                              # (H, T, D)
     if nope_sched_a != 0.0:
         qf = qf * mult[:, :, None]                                   # fp32, no extra bf16 rounding
@@ -110,7 +154,8 @@ def chunked_forward(self, x):
             if self.pos_emb == 'nape' and float(self.nape_slopes[h]) != 0.0:
                 s = s + float(self.nape_slopes[h]) * bias
             s = s.masked_fill(~causal, fill)
-            p = prob_map(self, s)
+            d_row = win_per_pos[c0:c1, None] if (win_per_pos is not None and bool(hm[h])) else None
+            p = prob_map(self, s, d_row=d_row)
             y[h, c0:c1] = p.to(v.dtype) @ v[0, h, :c1]
             ps = torch.sort(p, dim=-1, descending=True)[0].cumsum(-1)
             st[0, h, c0:c1] = (p > 0).sum(-1).float()
@@ -142,7 +187,8 @@ def doc(i, n):
     return w[None, :-1], w[None, 1:]
 
 res = {'out_dir': out_dir, 'model_args': args, 'stats': STATS, 'nope_heads': nope, 'slopes': slopes.tolist(),
-       'L': L, 'n_docs': n_docs, 'chunk': chunk}
+       'L': L, 'n_docs': n_docs, 'chunk': chunk, 'data_file': data_file, 'doc_len': doc_len,
+       'nope_sched_a': nope_sched_a, 'nope_win_a': nope_win_a, 'sched_T0': sched_T0}
 with torch.no_grad():
     if check_L > 0:
         x, y = doc(0, check_L)
