@@ -4,12 +4,15 @@ title: Where does attention mass go at 16k? Support size and entropy per head vs
   and NoPE attention rows, per map (existing 125M checkpoints)
 project: nanogpt
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 30
-spent_gpu_hours: 1.04
+spent_gpu_hours: 1.06
 max_jobs_in_flight: 8
-jobs: []
+jobs:
+- 8807296
+- 8807297
+- 8807298
 jobs_archived:
 - 8367344
 - 8367420
@@ -25,8 +28,8 @@ jobs_archived:
 - 8460034
 - 8496002
 - 8496003
-last_wake: '2026-11-09T21:40:02-05:00'
-next_id: 7
+last_wake: '2026-11-29T13:16:00-05:00'
+next_id: 8
 model: null
 effort: null
 wakes: 1
@@ -115,3 +118,5 @@ summarise; the head-group means in (a) guard against cherry-picking in (b).
   Audit note (2026-11-29): e001-e005 125M checkpoints had fineweb10B + RNG replay contamination, and e003-e005 relied on
   the false identity q*s == window d/s (s^q != 1 in sum w = 1); rerun on clean 125m_fw25_rng before citing 125M figures.
 - 2026-11-10 (interactive, synced 2026-11-29): e006 done (jobs 8496002, 8496003; 0.22 GPU-h, total 1.04 / 30): 51M clean (0-resume) attention stats; softmax & Stieltjes match 125M picture, ASEntmax ~10x wider at 51M. AUDIT NOTE (2026-11-29): e001-e005 125M checkpoints had fineweb10B + 2-5.9x RNG replay, and e003-e005 conflated q*s with window d/s (s^q != 1 in root eq); rerun on clean 125m_fw25_rng with true per-row window d(i).
+2026-11-29 13:06  user decision: Clean rerun on 125m_fw25_rng (RNG-restored FineWeb 2.5B checkpoints) using pushed HEAD efc4e20 (which merges stieltjes_lm and adds true per-row nope_win_a, exact fp32 AS scaler, weights_only=False, parameterized DATA_FILE/DOC_LEN). Step 1 (e007): run viz_attention.sbatch on debug-nextgen (or nextgen, ~0.5 GPU-h total) with TAG=125m_fw25_rng and ROWS='softmax_xs/lr1.2e-3 asentmax_zi_xs/lr1.2e-3 wstieltjes_q3_d2_xs/lr1.2e-3 aswstieltjes_q3_d2_zi_xs/lr1.2e-3' on ArXiv 16k (STATS_DIR=attn_stats_clean), plus a 2-job debug-nextgen test of true per-row window shrinking nope_win_a=0.1 and nope_win_a=0.2 on wstieltjes_q3_d2_xs/lr1.2e-3 (STATS_DIR=attn_stats_win_a0.1 and attn_stats_win_a0.2) to compare true d/s against query scaling q*s. Write e007.md with predictions before submitting, pull efc4e20 on ascend worktree, submit, and record job IDs.
+- 2026-11-29 13:16 wake 4 (manual, after user decision): audited all four `125m_fw25_rng` checkpoints (`fineweb25B`, every resume restored RNG state, val-train +0.021..+0.029; ArXiv 16k: softmax 4.269, asentmax 3.604, q3d2 3.652, as-q3d2 3.619); hardened `osc/viz_attention.sbatch` exit-code propagation and env overrides (sha `c663b2c` atop `efc4e20`); Tier-1 `gpu-run` smoke of `osc/viz_attention.sbatch` from empty dir passed for softmax, entmax+AS, and aswstieltjes+`--nope_win_a=0.1` (`check L=256 diff <= 0.0005`), plus throughput probe of eager per-row solver (~3.5-4.0 min/job). Wrote `e007.md` with pre-registered predictions; checked out `c663b2c` on ascend and submitted on `debug-nextgen` (~0.37 GPU-h est): array `8807296` (1-4, `attn_stats_clean`), `8807297` (`nope_win_a=0.1`), `8807298` (`nope_win_a=0.2`).
