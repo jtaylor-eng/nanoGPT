@@ -25,6 +25,7 @@ def load_model(out_dir, device='cuda'):
 
 def hidden(model, idx):
     """GPT.forward up to ln_f (so the caller can apply lm_head to only the positions it needs)."""
+    assert model.config.pos_emb == 'nape', f"hidden() skips wpe and requires pos_emb='nape', got {model.config.pos_emb!r}"
     x = model.transformer.drop(model.transformer.wte(idx))
     for block in model.transformer.h:
         x = block(x)
@@ -56,7 +57,8 @@ def main():
 
         def _loglikelihood_tokens(self, requests, disable_tqdm=False, **kw):
             out = [None] * len(requests)
-            items = sorted(((i, (c + d)[-(cfg['max_len'] + 1):], len(d)) for i, (_, c, d) in enumerate(requests)),
+            items = sorted(((i, (c + d)[-(cfg['max_len'] + 1):], min(len(d), cfg['max_len']))
+                            for i, (_, c, d) in enumerate(requests)),
                            key=lambda t: -len(t[1]))
             bs = cfg['batch_size']
             for s in range(0, len(items), bs):
