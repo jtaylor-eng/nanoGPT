@@ -7,10 +7,10 @@
 #SBATCH --mem=64G
 #SBATCH --time=3:30:00
 #SBATCH --output=%x_%A_%a.log
+# array over lines of $MANIFEST: "[VAR=value ...] <row> <lr> [seed]"
 export SCRATCH=/fs/scratch/PAS2836/$USER
+[ -n "${DATA_SRC_OVERRIDE:-}" ] && export DATA_SRC=$DATA_SRC_OVERRIDE   # backward compat; env.sh keeps DATA_SRC
 source ${REPO:-$SCRATCH/nanoGPT}/osc/env.sh
-# array over lines of $MANIFEST: "[VAR=value ...] <row> <lr> [seed]"; leading VAR=value words (CONFIG, RESULTS_TAG)
-# are exported per line, so one chain can mix configs. DATA_SRC comes from --export (env.sh keeps it).
 set -- $(sed -n "$((SLURM_ARRAY_TASK_ID+1))p" $MANIFEST)
 while [[ ${1:-} == *=* ]]; do export "$1"; shift; done
 bash $REPO/osc/run_lm.sh "$@"

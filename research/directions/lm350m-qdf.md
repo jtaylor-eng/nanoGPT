@@ -9,7 +9,8 @@ wake: on_jobs
 budget_gpu_hours: 900
 spent_gpu_hours: 736.24
 max_jobs_in_flight: 16
-model: claude-fable-5-2
+backend: agy
+model: gemini-4-neon-high
 effort: high
 max_turns: 120
 timeout_minutes: 60

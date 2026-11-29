@@ -20,6 +20,7 @@ import os
 import time
 import math
 import pickle
+import random
 from contextlib import nullcontext
 
 import numpy as np
@@ -123,6 +124,8 @@ print(f"tokens per iteration will be: {tokens_per_iter:,}")
 if master_process:
     os.makedirs(out_dir, exist_ok=True)
 torch.manual_seed(seed + seed_offset)
+random.seed(seed + seed_offset)
+np.random.seed(seed + seed_offset)
 torch.backends.cuda.matmul.allow_tf32 = True # allow tf32 on matmul
 torch.backends.cudnn.allow_tf32 = True # allow tf32 on cudnn
 device_type = 'cuda' if 'cuda' in device else 'cpu' # for later use in torch.autocast
@@ -187,7 +190,7 @@ elif init_from == 'resume':
     print(f"Resuming training from {out_dir}")
     # resume training from a checkpoint.
     ckpt_path = os.path.join(out_dir, 'ckpt.pt')
-    checkpoint = torch.load(ckpt_path, map_location=device)
+    checkpoint = torch.load(ckpt_path, map_location=device, weights_only=False)
     checkpoint_model_args = checkpoint['model_args']
     # force these config attributes to be equal otherwise we can't even resume training
     # the rest of the attributes (e.g. dropout) can stay as desired from command line
@@ -281,11 +284,18 @@ def log_metrics(**kw):
         with open(os.path.join(out_dir, 'metrics.jsonl'), 'a') as f:
             f.write(json.dumps({k: (float(v) if torch.is_tensor(v) else v) for k, v in kw.items()}) + '\n')
 
-def save_ckpt(tag='ckpt.pt'):
+def collect_rng():
+    if not ddp:
+        return prefetch_rng
+    rank_rngs = [None] * ddp_world_size if master_process else None
+    torch.distributed.gather_object(prefetch_rng, rank_rngs, dst=0)
+    return {'per_rank': rank_rngs} if master_process else None
+
+def save_ckpt(rng_state, tag='ckpt.pt'):
     # atomic: write to a temp name, then rename, so a stalled/killed write never leaves a truncated ckpt.pt
     path = os.path.join(out_dir, tag); tmp = path + '.tmp'
     torch.save({'model': raw_model.state_dict(), 'optimizer': optimizer.state_dict(), 'model_args': model_args,
-                'iter_num': iter_num, 'best_val_loss': best_val_loss, 'config': config, 'rng': prefetch_rng}, tmp)
+                'iter_num': iter_num, 'best_val_loss': best_val_loss, 'config': config, 'rng': rng_state}, tmp)
     os.replace(tmp, path)
 
 # logging
@@ -297,18 +307,53 @@ if wandb_log and master_process:
 # uninterrupted run would have used next (without it, every resume reseeds and replays segment 1's batches).
 def next_train_batch():
     global prefetch_rng
-    prefetch_rng = {'cpu': torch.get_rng_state(),
-                    'cuda': torch.cuda.get_rng_state() if device_type == 'cuda' else None}
+    np_st = np.random.get_state()
+    prefetch_rng = {
+        'cpu': torch.get_rng_state(),
+        'cuda': torch.cuda.get_rng_state() if device_type == 'cuda' else None,
+        'py': random.getstate(),
+        'np': (np_st[0], np_st[1].tolist(), int(np_st[2]), int(np_st[3]), float(np_st[4])),
+    }
     return get_batch('train')
+
+def _restore_rng_state(st):
+    torch.set_rng_state(st['cpu'].cpu())
+    if st.get('cuda') is not None and device_type == 'cuda':
+        torch.cuda.set_rng_state(st['cuda'].cpu())
+    if st.get('py') is not None:
+        random.setstate(st['py'])
+    if st.get('np') is not None:
+        ns = st['np']
+        np.random.set_state((ns[0], np.asarray(ns[1], dtype=np.uint32), ns[2], ns[3], ns[4]))
+
 if resume_rng is not None:
-    assert not ddp, "rng restore is single-process only (per-rank states are not saved)"
-    torch.set_rng_state(resume_rng['cpu'].cpu())
-    if resume_rng['cuda'] is not None and device_type == 'cuda':
-        torch.cuda.set_rng_state(resume_rng['cuda'].cpu())
-    print(f"restored RNG state from checkpoint at iter {iter_num}")
+    if isinstance(resume_rng, dict) and 'per_rank' in resume_rng:
+        rank_rngs = resume_rng['per_rank']
+        if ddp and len(rank_rngs) == ddp_world_size:
+            _restore_rng_state(rank_rngs[ddp_rank])
+            if master_process:
+                print(f"restored per-rank RNG state ({ddp_world_size} ranks) from checkpoint at iter {iter_num}")
+        elif not ddp and len(rank_rngs) >= 1:
+            _restore_rng_state(rank_rngs[0])
+            print(f"restored rank-0 RNG state from DDP checkpoint at iter {iter_num}")
+        else:
+            reseed = seed + seed_offset + 1000003 * iter_num
+            torch.manual_seed(reseed); random.seed(reseed); np.random.seed(reseed)
+            if master_process:
+                print(f"WARNING: DDP world_size mismatch ({len(rank_rngs)} vs {ddp_world_size}); reseeded at iter {iter_num}")
+    elif ddp:
+        reseed = seed + seed_offset + 1000003 * iter_num
+        torch.manual_seed(reseed); random.seed(reseed); np.random.seed(reseed)
+        if master_process:
+            print(f"WARNING: resuming DDP from single-GPU checkpoint; reseeded per-rank at iter {iter_num}")
+    else:
+        _restore_rng_state(resume_rng)
+        print(f"restored RNG state from checkpoint at iter {iter_num}")
 elif init_from == 'resume':
-    torch.manual_seed(seed + seed_offset + 1000003 * iter_num)  # old ckpt without rng: at least do not replay
-    print(f"WARNING: checkpoint has no RNG state; reseeded with seed + 1000003*iter_num ({iter_num})")
+    reseed = seed + seed_offset + 1000003 * iter_num  # old ckpt without rng: at least do not replay
+    torch.manual_seed(reseed); random.seed(reseed); np.random.seed(reseed)
+    if master_process:
+        print(f"WARNING: checkpoint has no RNG state; reseeded with seed + 1000003*iter_num ({iter_num})")
 
 # training loop
 X, Y = next_train_batch() # fetch the very first batch
@@ -324,37 +369,40 @@ while True:
         param_group['lr'] = lr
 
     # evaluate the loss on train/val sets and write checkpoints
-    if iter_num % eval_interval == 0 and master_process:
-        losses = estimate_loss()
-        print(f"step {iter_num}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
-        log_metrics(kind='eval', iter=iter_num, train_loss=losses['train'], val_loss=losses['val'], lr=lr,
-                    elapsed_s=time.time() - _t_start)
-        if wandb_log:
-            wandb.log({
-                "iter": iter_num,
-                "train/loss": losses['train'],
-                "val/loss": losses['val'],
-                "lr": lr,
-                "mfu": running_mfu*100, # convert to percentage
-            })
-        if losses['val'] < best_val_loss or always_save_checkpoint:
-            best_val_loss = losses['val']
-            if iter_num > 0:
-                checkpoint = {
-                    'model': raw_model.state_dict(),
-                    'optimizer': optimizer.state_dict(),
-                    'model_args': model_args,
-                    'iter_num': iter_num,
-                    'best_val_loss': best_val_loss,
-                    'config': config,
-                }
+    if iter_num % eval_interval == 0:
+        should_save = False
+        if master_process:
+            losses = estimate_loss()
+            print(f"step {iter_num}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
+            log_metrics(kind='eval', iter=iter_num, train_loss=losses['train'], val_loss=losses['val'], lr=lr,
+                        elapsed_s=time.time() - _t_start)
+            if wandb_log:
+                wandb.log({
+                    "iter": iter_num,
+                    "train/loss": losses['train'],
+                    "val/loss": losses['val'],
+                    "lr": lr,
+                    "mfu": running_mfu*100, # convert to percentage
+                })
+            if losses['val'] < best_val_loss or always_save_checkpoint:
+                best_val_loss = losses['val']
+                if iter_num > 0:
+                    should_save = True
+        if ddp:
+            flag = torch.tensor([int(should_save)], device=device)
+            torch.distributed.broadcast(flag, src=0)
+            should_save = bool(flag.item())
+        if should_save:
+            rng_state = collect_rng()
+            if master_process:
                 print(f"saving checkpoint to {out_dir}")
-                save_ckpt()
+                save_ckpt(rng_state)
     if iter_num == 0 and eval_only:
         break
 
     # forward backward update, with optional gradient accumulation to simulate larger batch size
     # and using the GradScaler if data type is float16
+    step_loss = torch.zeros((), device=device, dtype=torch.float32)
     for micro_step in range(gradient_accumulation_steps):
         if ddp:
             # in DDP training we only need to sync gradients at the last micro step.
@@ -365,56 +413,73 @@ while True:
         with ctx:
             logits, loss = model(X, Y)
             loss = loss / gradient_accumulation_steps # scale the loss to account for gradient accumulation
+        step_loss += loss.detach().float()
         # immediately async prefetch next batch while model is doing the forward pass on the GPU
         X, Y = next_train_batch()
         # backward pass, with gradient scaling if training in fp16
         scaler.scale(loss).backward()
     # clip the gradient
+    grad_norm = None
     if grad_clip != 0.0:
         scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
     # step the optimizer and scaler if training in fp16
     scaler.step(optimizer)
     scaler.update()
     # flush the gradients as soon as we can, no need for this memory anymore
     optimizer.zero_grad(set_to_none=True)
 
-    # timing and logging
+    # timing, divergence check (every step), and logging
     t1 = time.time()
     dt = t1 - t0
     t0 = t1
+    lossf = step_loss.item()
+    gnormf = float(grad_norm) if grad_norm is not None else float('nan')
+    if not math.isfinite(lossf):
+        if master_process:
+            print(f"iter {iter_num}: non-finite loss ({lossf}), grad_norm {gnormf:.4f}: diverged")
+            log_metrics(kind='diverged', iter=iter_num, loss=lossf, grad_norm=gnormf, lr=lr)
+            open(os.path.join(out_dir, 'DIVERGED'), 'w').close()
+        if ddp:
+            destroy_process_group()
+        raise SystemExit(3)
     if iter_num % log_interval == 0 and master_process:
-        # get loss as float. note: this is a CPU-GPU sync point
-        # scale up to undo the division above, approximating the true total loss (exact would have been a sum)
-        lossf = loss.item() * gradient_accumulation_steps
         if local_iter_num >= 5: # let the training loop settle a bit
             mfu = raw_model.estimate_mfu(batch_size * gradient_accumulation_steps, dt)
             running_mfu = mfu if running_mfu == -1.0 else 0.9*running_mfu + 0.1*mfu
-        print(f"iter {iter_num}: loss {lossf:.4f}, time {dt*1000:.2f}ms, mfu {running_mfu*100:.2f}%")
+        gn_str = f", gnorm {gnormf:.3f}" if grad_norm is not None else ""
+        print(f"iter {iter_num}: loss {lossf:.4f}{gn_str}, time {dt*1000:.2f}ms, mfu {running_mfu*100:.2f}%")
         mem_gb = torch.cuda.max_memory_allocated() / 2**30 if device_type == 'cuda' else 0.0
-        log_metrics(kind='train', iter=iter_num, loss=lossf, dt_ms=dt * 1000, tok_per_s=tokens_per_iter / dt, lr=lr, mem_gb=mem_gb)
-        if not math.isfinite(lossf):
-            print("non-finite loss: diverged")
-            log_metrics(kind='diverged', iter=iter_num)
-            open(os.path.join(out_dir, 'DIVERGED'), 'w').close()
-            if ddp:
-                destroy_process_group()
-            raise SystemExit(3)
+        log_kw = dict(kind='train', iter=iter_num, loss=lossf, dt_ms=dt * 1000, tok_per_s=tokens_per_iter / dt, lr=lr, mem_gb=mem_gb)
+        if grad_norm is not None:
+            log_kw['grad_norm'] = gnormf
+        log_metrics(**log_kw)
     iter_num += 1
     local_iter_num += 1
 
     # termination conditions
     if iter_num > max_iters:
         break
-    if wall_limit_s > 0 and master_process and time.time() - _t_start > wall_limit_s:
-        print(f"wall limit reached at iter {iter_num}; checkpointing for resume")
-        save_ckpt()
-        log_metrics(kind='wall_stop', iter=iter_num)
-        raise SystemExit(4)
+    if wall_limit_s > 0:
+        wall_hit = master_process and (time.time() - _t_start > wall_limit_s)
+        if ddp:
+            flag = torch.tensor([int(wall_hit)], device=device)
+            torch.distributed.broadcast(flag, src=0)
+            wall_hit = bool(flag.item())
+        if wall_hit:
+            rng_state = collect_rng()
+            if master_process:
+                print(f"wall limit reached at iter {iter_num}; checkpointing for resume")
+                save_ckpt(rng_state)
+                log_metrics(kind='wall_stop', iter=iter_num)
+            if ddp:
+                destroy_process_group()
+            raise SystemExit(4)
 
 # final: checkpoint + a larger val-loss estimate at the training length
+rng_state = collect_rng()
 if master_process:
-    save_ckpt()
+    save_ckpt(rng_state)
     if final_eval_iters > 0:
         eval_iters = final_eval_iters
         losses = estimate_loss()
