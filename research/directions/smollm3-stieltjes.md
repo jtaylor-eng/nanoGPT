@@ -1,0 +1,130 @@
+---
+slug: smollm3-stieltjes
+title: "Does swapping windowed Stieltjes into SmolLM3-3B-Base's global NoPE layers beat native softmax on long contexts after LoRA adaptation?"
+project: nanogpt
+type: direction
+cluster: ascend
+status: active
+wake: on_jobs
+budget_gpu_hours: 80
+spent_gpu_hours: 0
+max_jobs_in_flight: 8
+jobs: []
+jobs_archived: []
+last_wake: null
+next_id: 1
+backend: null
+model: null
+effort: null
+timeout_minutes: 60
+---
+# Does swapping windowed Stieltjes into SmolLM3-3B-Base's global NoPE layers beat native softmax on long contexts after LoRA adaptation?
+
+Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
+direction on the next tick when `now`, otherwise only when a listed job finishes).
+`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
+they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop.
+
+## Goal
+All Stieltjes LM evidence so far comes from 51M–350M GPT-2 models trained from scratch. This direction tests whether
+windowed Stieltjes can be **swapped into a modern, strong, pretrained multi-billion-parameter base LLM** and beat
+native softmax on long-context perplexity and retrieval after lightweight LoRA adaptation:
+- **Base model:** `HuggingFaceTB/SmolLM3-3B-Base` (3B params, Apache 2.0 ungated, 36 layers, `hidden_size=2048`,
+  `num_attention_heads=16`, `num_key_value_heads=4` [4:1 GQA], `head_dim=128`, `max_position_embeddings=65536` native /
+  128k YaRN, `no_rope_layers` = 3:1 RoPE:NoPE -> **9 global NoPE layers** at indices `3, 7, 11, 15, 19, 23, 27, 31, 35`).
+- **Why SmolLM3-3B-Base over Gemma 7B:**
+  1. **Zero RoPE confound on global layers** — its 9 global layers are natively NoPE (the exact pretrained analogue of
+     our NAPE NoPE heads and Mistral Large 4's global NoPE layers), and its 27 RoPE layers are natively trained to 64k.
+  2. **Proven `head_dim=128`** — already validated and fast in `stieltjes/triton_stieltjes.py` (unlike Gemma 7B's
+     untested `head_dim=256`).
+  3. **Ungated true base model & fits 40 GB `nextgen`** — 3B bf16 weights are 6 GB, leaving ample room for LoRA +
+     activations up to `T=8k` training and `T=64k` eval on single A100-40GB GPUs.
+- **Settled by:** head-to-head comparison of (1) untouched `native_softmax_zero_shot`, (2) `native_softmax_lora` (same
+  LoRA + same data control), (3) `wstieltjes_nope9_lora` (windowed Stieltjes swapped into the 9 global NoPE layers),
+  and (4) `aswstieltjes_nope9_lora` (zero-init AS scale + windowed Stieltjes on the 9 NoPE layers) on:
+  - **Long-doc perplexity:** ArXiv + PG-19 at `4k, 8k, 16k, 32k, 64k` (SmolLM3 tokenizer, identical docs across all runs)
+  - **Long-context retrieval:** NIAH v2 (RULER S-NIAH-1 style, `n=100–200/length`) at `4k, 8k, 16k, 32k` (+ `64k` if fast)
+  - **Short-context sanity:** `lambada_openai` (verify no >1 pt regression vs `native_softmax_lora`).
+
+## Theory
+- **Why swapping only the 9 global NoPE layers should work:** In SmolLM3-3B-Base, 75% of layers are local/medium-range
+  RoPE layers and every 4th layer is a global NoPE layer carrying long-range content-addressed retrieval. Under native
+  softmax, those 9 NoPE layers still suffer from softmax dispersion as $n$ grows to 32k–64k+ (and 128k YaRN). Replacing
+  softmax with windowed Stieltjes on *only* those 9 layers preserves 75% of pretrained attention exactly, keeps the
+  adaptation perturbation small enough for LoRA (`r=32`), and targets the exact layers where dispersion occurs.
+- **Strongest counter-argument:** Pretrained Q/K projections in SmolLM3 were co-adapted to softmax's exponential tail
+  and logit scale (`d` mismatch at step 0). Even with LoRA on Q/K/V/O + MLP over 50–100M tokens, a dropped-in sparse
+  map may lose short-context calibration or fail to beat a strong 64k-pretrained softmax baseline within its native
+  context window (gains might only emerge at 64k–128k OOD, or require full-parameter CPT rather than LoRA).
+
+## Hypothesis backlog
+1. **e001, environment + prefetch + GQA/decode verification + zero-shot `(q, d)` & throughput probe (~2 GPU-h).**
+   - Build a dedicated scratch venv `$SCRATCH/venvs/smollm3` (never modify `$SCRATCH/venvs/nanogpt`!): `torch 2.5.1+cu121`,
+     `triton 3.1.0`, `transformers` (version supporting `smollm3`, >= 4.53), `peft`, `accelerate`, `datasets`, `sentencepiece`.
+   - Prefetch `HuggingFaceTB/SmolLM3-3B-Base` on the Ascend login node into `$SCRATCH/hf` (all compute jobs run with
+     `HF_HUB_OFFLINE=1 HF_HOME=$SCRATCH/hf`).
+   - Implement clean, self-contained `smollm3/` inside this worktree (`smollm3/patch_attn.py`, `smollm3/train_lora.py`,
+     `smollm3/eval_long.py`, `smollm3/eval_niah.py`, `tests/test_smollm3_attn.py`):
+     - Monkey-patch / replace attention on the 9 NoPE layers (`no_rope_layers[i] == 0`, or configurable `all36`) to call
+       `stieltjes/triton_stieltjes.py` (repeating 4 KV heads -> 16 Q heads for GQA; verify memory and exact agreement vs
+       eager Stieltjes at `D=128`, bf16).
+     - Add a pure-PyTorch decode-step Stieltjes helper (`N_q=1, N_k=T` with KV cache) for NIAH generation; verify
+       KV-cached greedy decode matches full-sequence prefill (`gen_check == 20/20`).
+     - Use **chunked `lm_head` + CE** (4k-token chunks along `T`; SmolLM3 vocab 128k -> avoids 4+ GB fp32 logits OOM).
+   - **Zero-shot diagnostic (`debug-nextgen`):**
+     - Measure untouched `native_softmax_zero_shot` baseline on ArXiv + PG-19 (`4k..64k`, 32–64 docs) and NIAH (`4k..32k`).
+     - Measure SmolLM3's 9 NoPE layers' actual score-gap distribution and zero-shot perplexity for `q=3` across
+       `d in {1.5, 2.0, 3.0, 4.0, 6.0}` (with optional learnable/calibrated per-head logit scale `s_0`) to pick a
+       well-conditioned starting `(q, d)` before training.
+     - Run a 50-step `debug-nextgen` LoRA throughput & peak-VRAM probe (`r=32`, Q/K/V/O + MLP, bf16 + grad ckpt,
+       `T=4096` and `T=8192`) for `native_softmax_lora` and `wstieltjes_nope9_lora` to size exact GPU-h for e002.
+   - **Prediction:** GQA `triton_stieltjes` (`D=128`) passes bit/eager equivalence and fits 40 GB A100 at `T=4096` and
+     `T=8192` with LoRA + grad ckpt (85%); zero-shot `wstieltjes` at `d=2` spikes perplexity by > 0.5 nats vs softmax,
+     while a wider initial `d in [3, 6]` keeps zero-shot penalty < 0.3 nats (75%); LoRA throughput is 3k–6k tok/s
+     (`wstieltjes_nope9` within 1.25× of softmax since only 9/36 layers use Triton Stieltjes) (75%).
+2. **e002, primary LoRA adaptation — 9 NoPE layers swapped (~25–40 GPU-h).**
+   - Short 200-step LR probe (`debug-nextgen`, ~0.8 GPU-h) over `{5e-5, 1e-4, 2e-4}` on `wstieltjes_nope9_lora` to pick
+     a stable LR; use identical LR/schedule/seed/data across all 3 LoRA runs.
+   - Train 3 matched LoRA runs on FineWeb (token budget sized from e001 probe: target **50M–100M tokens** at `T=4096`
+     or `T=8192`, `r=32, alpha=64` on Q/K/V/O + MLP, cosine decay, RNG-restored ≤4 h `nextgen` segments):
+     1. `native_softmax_lora` (control)
+     2. `wstieltjes_nope9_lora` (`q=3`, e001-selected `d` — or both `d=2` and calibrated `d` if cheap)
+     3. `aswstieltjes_nope9_lora` (zero-init AS scale `eps=0.05` + windowed Stieltjes on the 9 NoPE layers)
+   - Full evaluation of all 3 LoRA runs + `native_softmax_zero_shot`:
+     - ArXiv & PG-19 perplexity at `4k, 8k, 16k, 32k, 64k` (and `128k` with YaRN if fits 40 GB)
+     - NIAH v2 (`n=100–200/length`) at `4k, 8k, 16k, 32k` (+ `64k` if fast)
+     - `lambada_openai` short-context sanity check.
+   - **Prediction:**
+     - `wstieltjes_nope9_lora` recovers within `<= 0.05` nats of `native_softmax_lora` at 4k–8k (70%) and stays within
+       `±1.5` pt on `lambada_openai` (70%).
+     - At 32k–64k (and 128k YaRN), `wstieltjes_nope9_lora` or `aswstieltjes_nope9_lora` matches or beats
+       `native_softmax_lora` on ArXiv/PG-19 loss (55%) and beats `native_softmax_lora` by >= 5 pt on NIAH at 32k/64k (50%).
+     - `aswstieltjes_nope9_lora` outperforms fixed `wstieltjes_nope9_lora` at 64k (60%).
+3. **e003, gated follow-up (~20–30 GPU-h, only if e002 is positive or inconclusive within remaining 80 GPU-h budget).**
+   - **If a 9-NoPE Stieltjes run matches or beats `native_softmax_lora` at >= 32k without losing > 1.5 pt on LAMBADA:**
+     add `asentmax_nope9_lora` (same 9 NoPE layers, AdaSplash entmax + zero-init AS scale) and/or `wstieltjes_all36_lora`
+     (all 36 layers swapped) to compare against ASEntmax and isolate whether keeping the 27 RoPE layers softmax matters.
+   - **If both 9-NoPE Stieltjes runs lose cleanly at all lengths (e.g. > 0.10 nats worse at 4k and worse on 32k/64k NIAH):**
+     run a cheap (~0.5 GPU-h) NoPE attention-support diagnostic to record why LoRA didn't adapt the logit distribution,
+     write the closing report, and set `status: done` without spending further compute.
+
+## Constraints
+- **Files the agent may change:** new `smollm3/` directory, `tests/test_smollm3_*.py`, new `osc/smollm3_*.sbatch` /
+  `osc/submit_smollm3_*.sh`, `research/`.
+- **Files it may not change:** `model.py`, `train.py`, `eval_lengths.py`, `config/*`, `osc/env.sh`, `osc/rows.sh`,
+  `osc/run_lm.sh`, `stieltjes/*` (read-only import; if `triton_stieltjes.py` needs any change, add a thin wrapper in
+  `smollm3/` rather than editing shared kernel files).
+- **Environment:** never modify `$SCRATCH/venvs/nanogpt`; install HuggingFace/PEFT deps into `$SCRATCH/venvs/smollm3`.
+  Prefetch `HuggingFaceTB/SmolLM3-3B-Base` on login node; all Slurm jobs run with `HF_HUB_OFFLINE=1`.
+- **Training data:** tokenize FineWeb chunks from existing `$SCRATCH/nanogpt_data/` (or prefetch a clean FineWeb shard
+  on the login node into `$SCRATCH/smollm3_data/` using SmolLM3's tokenizer — do NOT feed GPT-2 token IDs directly into
+  SmolLM3!). Verify zero token-ID/tokenizer mismatch in `e001` tests.
+- **Per-experiment ceiling:** 40 GPU-h per batch (`budget_gpu_hours: 80` total); `nextgen` (A100 40 GB) ≤4:15 segments
+  chained with `--dependency=afterany` and `--exclude=a0339` (or `quad` ≤4 h segments only if `T=8k` or `64k` eval
+  exceeds 40 GB).
+- **Deliverables:** tables of all models × {LAMBADA, ArXiv 4k–64k, PG-19 4k–64k, NIAH 4k–32k/64k}; PNGs
+  `figures/smollm3_ppl_vs_length.png` and `figures/smollm3_niah_vs_length.png`; copy eval JSONs (never checkpoints)
+  into `research/experiments/smollm3-stieltjes/results/` on this branch.
+
+## Log
+- 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake smollm3-stieltjes`.
