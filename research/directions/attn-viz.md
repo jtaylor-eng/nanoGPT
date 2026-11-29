@@ -7,7 +7,7 @@ cluster: ascend
 status: paused
 wake: on_jobs
 budget_gpu_hours: 30
-spent_gpu_hours: 0.84
+spent_gpu_hours: 1.04
 max_jobs_in_flight: 8
 jobs: []
 jobs_archived:
@@ -23,10 +23,13 @@ jobs_archived:
 - 8460032
 - 8460033
 - 8460034
-last_wake: '2026-11-09T22:15:00-05:00'
-next_id: 6
+- 8496002
+- 8496003
+last_wake: '2026-11-09T21:40:02-05:00'
+next_id: 7
 model: null
 effort: null
+wakes: 1
 ---
 # Where does attention mass go at 16k?
 
@@ -107,3 +110,8 @@ summarise; the head-group means in (a) guard against cherry-picking in (b).
   `sched_support_loss.png`; e001 position plots now include the AS row. PAUSED: "NoPE support flat in n" is the wrong
   target at 125M, and nothing here justifies a trained n-dependent window run (~19 GPU-h at 125M); that call is the
   user's. Code: `viz_attention.py` gained `scale` stat, `--nope_sched_a`, per-position loss.
+- 2026-11-10 interactive (synced 2026-11-29 audit): e006 done (jobs 8496002, 8496003, 0.22 GPU-h; spent 1.04 / 30):
+  clean 51M (0 resumes) attention stats match 125M softmax/Stieltjes qualitatively; ASEntmax 51M NoPE support ~10x wider.
+  Audit note (2026-11-29): e001-e005 125M checkpoints had fineweb10B + RNG replay contamination, and e003-e005 relied on
+  the false identity q*s == window d/s (s^q != 1 in sum w = 1); rerun on clean 125m_fw25_rng before citing 125M figures.
+- 2026-11-10 (interactive, synced 2026-11-29): e006 done (jobs 8496002, 8496003; 0.22 GPU-h, total 1.04 / 30): 51M clean (0-resume) attention stats; softmax & Stieltjes match 125M picture, ASEntmax ~10x wider at 51M. AUDIT NOTE (2026-11-29): e001-e005 125M checkpoints had fineweb10B + 2-5.9x RNG replay, and e003-e005 conflated q*s with window d/s (s^q != 1 in root eq); rerun on clean 125m_fw25_rng with true per-row window d(i).
