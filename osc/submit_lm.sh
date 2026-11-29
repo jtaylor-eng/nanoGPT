@@ -3,7 +3,7 @@
 # the array falls back to num_iter=30 if the probe failed to write NUM_ITER).
 set -euo pipefail
 export SCRATCH=/fs/scratch/PAS2836/$USER
-source $SCRATCH/nanoGPT/osc/env.sh
+source ${REPO:-$SCRATCH/nanoGPT}/osc/env.sh
 cd $REPO; [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "dirty tree"; exit 1; }
 mkdir -p $LM_RESULTS/slurm; cd $LM_RESULTS/slurm
 M=$LM_RESULTS/manifest.txt; : > $M

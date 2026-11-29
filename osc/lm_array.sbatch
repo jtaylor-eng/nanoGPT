@@ -7,9 +7,10 @@
 #SBATCH --mem=64G
 #SBATCH --time=3:30:00
 #SBATCH --output=%x_%A_%a.log
-# array over lines of $MANIFEST: "<row> <lr> [seed]"
+# array over lines of $MANIFEST: "[VAR=value ...] <row> <lr> [seed]"
 export SCRATCH=/fs/scratch/PAS2836/$USER
-source $SCRATCH/nanoGPT/osc/env.sh
-[ -n "${DATA_SRC_OVERRIDE:-}" ] && export DATA_SRC=$DATA_SRC_OVERRIDE   # e.g. fineweb25B for the 125M runs
-line=$(sed -n "$((SLURM_ARRAY_TASK_ID+1))p" $MANIFEST)
-bash $REPO/osc/run_lm.sh $line
+[ -n "${DATA_SRC_OVERRIDE:-}" ] && export DATA_SRC=$DATA_SRC_OVERRIDE   # backward compat; env.sh keeps DATA_SRC
+source ${REPO:-$SCRATCH/nanoGPT}/osc/env.sh
+set -- $(sed -n "$((SLURM_ARRAY_TASK_ID+1))p" $MANIFEST)
+while [[ ${1:-} == *=* ]]; do export "$1"; shift; done
+bash $REPO/osc/run_lm.sh "$@"
