@@ -1,0 +1,121 @@
+---
+slug: pe-rope-lerope
+title: "Does windowed Stieltjes' long-context advantage hold under RoPE and LeRoPE, and how does it vary with the NoPE head ratio? (125M, 2.5B tokens)"
+project: nanogpt
+type: direction
+cluster: ascend
+status: active
+wake: on_jobs
+budget_gpu_hours: 220
+spent_gpu_hours: 0
+max_jobs_in_flight: 18
+jobs: []
+jobs_archived: []
+last_wake: null
+next_id: 1
+backend: null
+model: null
+effort: null
+timeout_minutes: 60
+---
+# Does windowed Stieltjes' long-context advantage hold under RoPE and LeRoPE, and how does it vary with the NoPE head ratio? (125M, 2.5B tokens)
+
+Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
+direction on the next tick when `now`, otherwise only when a listed job finishes).
+`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
+they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop.
+
+## Goal
+All clean LM runs so far (`125m_fw25_rng`, `350m_fw25_rng`) use NAPE (6 ALiBi + 6 NoPE heads at 125M). That leaves
+two open questions about generality:
+1. **Positional encoding generality:** Does windowed Stieltjes (`wstieltjes_q3_d2`) still match softmax at train length
+   (`T=2048`) and beat softmax at long context (`4k–16k` on FineWeb, ArXiv, PG-19) when ALiBi is replaced by **RoPE**
+   or **LeRoPE** (Learnable RoPE frequencies, arXiv `2607.10134` / Mistral Large 4)?
+2. **NoPE head ratio:** How does the gap between softmax, ASEntmax, and windowed Stieltjes change across **0% NoPE**
+   (`12/0` PE/NoPE), **50% NoPE** (`6/6`), and **75% NoPE** (`3/9`) for both RoPE and LeRoPE, evaluated both with
+   vanilla RoPE frequencies and with inference-time **ABF** ($\theta = 500{,}000$, matching ASEntmax App. G.3)?
+
+Settled by: complete `2 PE (RoPE, LeRoPE) × 3 NoPE ratios (0%, 50%, 75%) × 3 maps (softmax, wstieltjes_q3_d2, asentmax_zi)`
+comparison at 125M (`T=2048`, 2.5B unique FineWeb tokens, seed 1337, `lr=1.2e-3`), reporting `val@2048`, `FineWeb 16k`,
+`ArXiv 2k -> 16k`, and `PG-19 16k` (both vanilla and ABF eval) next to the existing clean 6/6 NAPE `125m_fw25_rng`
+baselines (`softmax_xs`: val 3.403 / ArXiv 16k 4.269 / PG-19 16k 3.843; `asentmax_zi_xs`: 3.405 / 3.604 / 3.712;
+`wstieltjes_q3_d2_xs`: 3.396 / 3.652 / 3.756).
+
+## Theory
+- **Why RoPE/LeRoPE + NoPE ratios matter (proposal §"Positional encodings"):** Under vanilla RoPE (0% NoPE), unseen
+  rotation angles beyond `T=2048` cause phase wraparound that breaks *every* attention map unless ABF/YaRN is applied
+  at inference or some heads are left NoPE. With 50% or 75% NoPE heads, long-range retrieval can route through the
+  NoPE heads while PE heads handle local order — analogous to NAPE and Mistral Large 4's hybrid LeRoPE/NoPE layers.
+- **LeRoPE (arXiv `2607.10134`):** Parameterizing $\hat{\theta}_m = \theta_m \cdot \exp(\alpha_m)$ with one shared
+  vector $\alpha \in \mathbb{R}^{d_h/2}$ across all layers and heads (32 params at 125M, init 0, no weight decay) lets
+  the model suppress slow interfering bands and form a dominant positional band (~2.2× train length), improving
+  in-distribution perplexity by ~3.4% compute equivalent over static RoPE.
+- **Strongest counter-argument:** Under 0% NoPE vanilla RoPE, phase collapse past 2k may overwhelm attention-map
+  differences so all three maps fail together; under ABF or 50%–75% NoPE, RoPE/LeRoPE may already carry sharper
+  positional localization than ALiBi, narrowing or erasing the sparse-attention gain over softmax. Also, `pe-ssmax-headsplit`
+  (pre-RNG-fix NAPE splits) showed ASEntmax was flat across NAPE splits while softmax improved from 6/6 to 2/10 on ArXiv
+  but degraded on FineWeb 16k — a similar split-dependent tradeoff may appear under RoPE/LeRoPE.
+
+## Hypothesis backlog
+1. **e001, implementation + unit tests + Tier-2 probe (~0.8 GPU-h).**
+   - Extend `model.py` (`GPTConfig`, `CausalSelfAttention`, `GPT`):
+     - `pos_emb` adds `'rope'` and `'lerope'` (no `wpe` table, `alibi_slopes=None` everywhere).
+     - `pe_n_heads: int = -1` (`-1` means all `n_head` for `rope`/`lerope`, and `n_head // 2` for `nape`). For `rope`/`lerope`,
+       rotate only `q[:, :n_pe]` and `k[:, :n_pe]` in fp32 (cast back to input dtype); heads `n_pe:` are pure NoPE.
+     - `rope_base: float = 10000.0`. For `'lerope'`, register one shared `nn.Parameter` `lerope_alpha` of shape
+       `(head_dim // 2,)` on `GPT` (initialized to zeros; 1D -> automatically excluded from weight decay in `configure_optimizers`),
+       and compute `inv_freq = base_inv_freq * torch.exp(lerope_alpha)` (clamped/fp32 safe). Pass `cos, sin` into blocks.
+     - For `attn_scale == 'as'`: when `pos_emb in ('rope', 'lerope')`, scale the NoPE heads (`n_scaled = n_head - n_pe`)
+       if `n_pe < n_head`, and scale **all heads** (`n_scaled = n_head`) when `n_pe == n_head` (0% NoPE) so 0%-NoPE
+       `asentmax_zi` does not degenerate to plain `entmax`.
+   - Extend `osc/rows.sh`: support optional PE/ratio suffix `_rope_r<N>` and `_lerope_r<N>` (e.g. `softmax_rope_r12`,
+     `wstieltjes_q3_d2_lerope_r6`, `asentmax_zi_rope_r3`), while keeping every existing NAPE row name bit-identical.
+   - Extend `eval_lengths.py`: add `--rope_base_override=0.0` (when `> 0`, recomputes RoPE base `inv_freq` using that
+     base; for LeRoPE multiplies the scaled base `inv_freq` by the trained `exp(lerope_alpha)` so ABF applies cleanly
+     to both RoPE and LeRoPE).
+   - Add `tests/test_pe_rope.py`: verify (a) relative-position invariance of RoPE dot products, (b) LeRoPE at `alpha=0`
+     is bit-identical to RoPE, (c) `lerope_alpha` gets nonzero gradient and zero weight decay, (d) `_r12`/`_r6`/`_r3`
+     rotate exact head slices and set `n_scaled` as specified, (e) existing NAPE rows (`softmax_xs`, `asentmax_zi_xs`,
+     `wstieltjes_q3_d2_xs`) are bit-identical, (f) RNG save/restore reproduces exact batches.
+   - Tier-2 `debug-nextgen` 40-step probe at 125M (`T=2048`, `fineweb25B`) for `{softmax, wstieltjes_q3_d2, asentmax_zi}`
+     on `rope_r12` and `lerope_r6` (6 short runs).
+   - **Prediction:** all tests pass (95%); step times within ±5% of `stieltjes-kernel-speed` e009 (`softmax` ~6.1–6.4 s,
+     `wstieltjes_q3_d2` ~6.2–7.0 s, `asentmax_zi` ~9.6–10.2 s) -> full 125M run ~8.5 / 9.0 / 13.5 GPU-h (85%); no NaN (90%).
+2. **e002, Batch 1 — 0% and 50% NoPE across RoPE & LeRoPE (12 runs, ~126 GPU-h).**
+   - Grid: `{softmax, wstieltjes_q3_d2, asentmax_zi} × {rope, lerope} × {_r12 (0% NoPE), _r6 (50% NoPE)}` at `lr=1.2e-3`,
+     seed `1337`, `CONFIG=lm_stieltjes_125m.py`, `DATA_SRC=$SCRATCH/nanogpt_data/fineweb25B`, `MIN_TRAIN_TOKENS=2490000000`,
+     `RESULTS_TAG=125m_pe_rng`, `NUM_ITER=15`, `WALL_LIMIT_S=13800`, `--time=4:15:00`, `--exclude=a0339`.
+   - After training + standard 4 evals (`lengths`, `lengths_16k`, `arxiv`, `pg19`), run inference-only ABF (`--rope_base_override=500000`)
+     evals (`lengths_16k_abf.json`, `arxiv_abf.json`, `pg19_abf.json`) on all 12 checkpoints (~2 GPU-h on `debug-nextgen`/`nextgen`).
+   - **Prediction:**
+     - At `val@2048`, RoPE and LeRoPE (`_r12`) beat NAPE 6/6 (`3.40`) by 0.03–0.08 nats across all 3 maps (75%), and
+       LeRoPE beats RoPE by 0.005–0.02 nats (60%).
+     - Under vanilla `_r12` (0% NoPE), all 3 maps degrade sharply at ArXiv 16k (> 5.0 nats) due to RoPE wraparound (80%);
+       ABF (`theta=500k`) rescues ArXiv 16k below 4.5 for all 3 maps (75%).
+     - At `_r6` (50% NoPE), sparse maps (`wstieltjes_q3_d2`, `asentmax_zi`) beat `softmax` at ArXiv 16k by >= 0.25 nats
+       even under vanilla RoPE/LeRoPE (65%) and under ABF (70%).
+     - `wstieltjes_q3_d2` stays within ±0.03 nats of `softmax` at `val@2048` in every `(PE, ratio)` cell (70%).
+3. **e003, Batch 2 — 75% NoPE (`_r3`) across RoPE & LeRoPE (6 runs, ~64 GPU-h).**
+   - Same protocol + ABF evals for `{softmax, wstieltjes_q3_d2, asentmax_zi} × {rope, lerope} × {_r3 (75% NoPE)}`.
+   - **Prediction:** moving from 50% to 75% NoPE raises `val@2048` by 0.01–0.04 nats for all maps (70%), worsens
+     `softmax` on FineWeb 16k while keeping `wstieltjes_q3_d2` and `asentmax_zi` flat/improving on ArXiv 16k (65%);
+     the sparse-vs-softmax ArXiv 16k gap is at least as wide at `_r3` as at `_r6` (60%).
+4. **e004, LR sanity follow-up (only if any e002/e003 row diverges at `1.2e-3` or trails softmax by >0.05 at `val@2048`, ~18–25 GPU-h).**
+   - Rerun only diverged/anomalous rows at `lr=6e-4` inside remaining budget; else skip and close with full figures & report.
+
+## Constraints
+- **Files the agent may change:** `model.py`, `eval_lengths.py`, `osc/rows.sh`, `tests/`, new `osc/submit_pe_*.sh` /
+  `osc/eval_abf.sbatch` scripts, `research/`.
+- **Files it may not change:** `train.py` (keep RNG save/restore and `eval_iters` parity untouched), `config/*`, `stieltjes/*`,
+  `osc/env.sh`, `osc/run_lm.sh` (pass `DATA_SRC_OVERRIDE`, `RESULTS_TAG`, `WALL_LIMIT_S`, `TRAIN_EXTRA` via env vars).
+- **Fixed protocol:** `config/lm_stieltjes_125m.py`, `fineweb25B` (verify `train_tokens=2500000000` and `val_loss - train_loss <= 0.08`
+  on every run), `T=2048`, 2.5B tokens, 4770 steps, seed 1337, `lr=1.2e-3`, `NUM_ITER=15`, `eval_iters` parity (mb16 for
+  softmax, mb8 for sparse via `run_lm.sh`), `--exclude=a0339`, segments `4:15` (`WALL_LIMIT_S=13800`) chained with `--dependency=afterany`.
+- **Per-experiment ceiling:** 135 GPU-h per batch (respecting total `budget_gpu_hours: 220`); never run Tier 3 without
+  passing Tier-1/Tier-2 wrapper smoke via `osc/run_lm.sh`.
+- **Deliverables:** copy finished json/jsonl/run.log files into `results/lm1012/125m_pe_rng/<row>/lr<lr>/` on this branch;
+  generate `figures/pe_arxiv_vs_length.png` (vanilla + ABF panels), `figures/pe_nope_ratio.png` (`val@2048` and `ArXiv 16k`
+  vs NoPE ratio for RoPE, LeRoPE, and clean NAPE 6/6), and `figures/lerope_freqs.png` (learned $\exp(\alpha_m)$ vs band index $m$).
+
+## Log
+- 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake pe-rope-lerope`.
