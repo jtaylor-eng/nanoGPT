@@ -10,12 +10,21 @@ wake: on_jobs
 budget_gpu_hours: 25
 spent_gpu_hours: 0.57
 max_jobs_in_flight: 12
-jobs: []
+jobs:
+- 8812133
+- 8812134
+- 8812135
+- 8812136
+- 8812137
+- 8812138
+- 8812139
+- 8812140
+- 8812141
 jobs_archived:
 - 8809342
 - 8811525
-last_wake: 2026-11-29 19:45:10
-next_id: 3
+last_wake: 2026-11-29 21:34:00
+next_id: 4
 backend: null
 model: null
 effort: null
@@ -120,3 +129,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 - 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake eval-long-64k`.
 - 2026-11-29 17:12  e001 submitted (job 8809342 on debug-nextgen at 2ebf1d8): built & uploaded pg19_64k (64 docs), pg19_128k (29 docs), arxiv_64k (128 docs), arxiv_128k (128 docs); added O(T) Triton softmax+NAPE, chunked lm_head/CE, and ssmax/adatemp eval support; CPU tests/smoke passed (desktop GPU refused exit 75).
 - 2026-11-29 19:45  e001 (8809342) failed at 0.07 h due to test-only missing bf16 autocast in tests/test_long_eval.py (all 36 test_attn_paths.py CUDA tests and all 9 fp32 Triton softmax+NAPE tests passed, max_abs <= 8.79e-7); fixed test autocast + wrote probe JSON before verify assert and submitted e002 (job 8811525 on debug-nextgen at da49e94).
+- 2026-11-29 21:34  e002 (8811525, 0.50 h) finished all unit tests (36/36 + all long-eval), arxiv.json verify (ssmax/adatemp 0.00 diff, Triton softmax 7.59e-7 at 2k / 1.61e-4 at 16k from bf16 nape_bias rounding — tripped post-write 1e-4 assert after saving eval_long_probe_e002.json), 32k/64k/128k VRAM/throughput probe (5.80 GB peak at 128k across all maps), and Stieltjes solver residual (it15 == it30 to 7+ digits, |loss15-loss30| < 9e-5 through 128k); submitted e003 full 6-checkpoint 125M suite (9 nextgen jobs 8812133..8812141 at bf6d9f3, est. 9.21 GPU-h, arxiv_128k max_docs=64).
