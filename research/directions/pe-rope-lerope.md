@@ -8,15 +8,16 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 220
-spent_gpu_hours: 115.07
+spent_gpu_hours: 124.11
 max_jobs_in_flight: 18
 jobs:
 - 8811544
 - 8811545
-- 8813881
 - 8813883
 - 8813884
 - 8813885
+- 8815635
+- 8815636
 jobs_archived:
 - 8809475
 - 8809476
@@ -25,9 +26,10 @@ jobs_archived:
 - 8811542
 - 8811543
 - 8813880
+- 8813881
 - 8813882
 - 8814623
-last_wake: 2026-11-30 06:35:00
+last_wake: 2026-11-30 07:12:00
 next_id: 4
 backend: null
 model: null
@@ -144,3 +146,4 @@ baselines (`softmax_xs`: val 3.403 / ArXiv 16k 4.269 / PG-19 16k 3.843; `asentma
 - 2026-11-30 05:06  e002 sparse seg 2 update (`8811543_5..6`, +7.70 GPU-h -> 26.91 GPU-h across tasks 0..6, exit `4:0` at `WALL_LIMIT_S=13800`): audited `asentmax_zi_rope_r6` (task 5, step `2908`, step-2750 val `3.5395`, gap `+0.0525`) and `asentmax_zi_lerope_r12` (task 6, step `2868`, step-2750 val `3.4645`, gap `-0.0275`), both clean (`fineweb25B`, `restored RNG state`, zero NaN). `8811543_7` (`asentmax_zi_lerope_r6`, 3:43 elapsed, step `2850+`, gap `+0.0563`) ~7 min from wall limit and e003 seg 1 (`8813880` steps `2890–3010`, `8813882` steps `950–1380`, `val-train <= +0.041`) running cleanly; kept `8811543` in `jobs`, nothing new submitted.
 - 2026-11-30 05:28  e002 sparse seg 2 complete (`8811543_0..7`, total `30.75 GPU-h`, exit `4:0` at `WALL_LIMIT_S=13800`): audited final task 7 (`asentmax_zi_lerope_r6`, resumed iter `1455` -> checkpointed iter `2895`, step-2750 val `3.5394`, gap `+0.0563`, `fineweb25B`, `restored RNG state`, zero NaN) and archived `8811543`. Seg 3 (`8811544_0..7`) launched at `05:11` (`fineweb25B` verified on all 8 tasks; `wstieltjes_q3_d2` at steps `3990–4040`, ~1.5 h to finish + evals; `asentmax_zi` at `2960–3000`); e003 seg 1 (`8813880` steps `3260–3400`, `8813882` steps `1090–1590`) running cleanly; nothing new submitted.
 - 2026-11-30 06:35  e003 seg 1 complete (`8813880_0..1` `7.68 GPU-h` + `8813882_0..3` `15.36 GPU-h` = `23.03 GPU-h`, all 6 tasks exit `4:0` at `WALL_LIMIT_S=13800`): audited all 6 `run.log` files (`fineweb25B`, `train_tokens=2500000000`, `eval_iters` parity, zero NaN, periodic `val-train` in `[-0.0710, +0.0486]`; checkpointed at steps `3825`/`3699` softmax, `1955`/`1915` wstieltjes, `1448`/`1449` asentmax) and archived `8813880`, `8813882`. Seg 2 (`8813881` softmax at steps `4310–4450`, `8813883` sparse at steps `1490–2020`) and e002 sparse seg 3 (`8811544` wstieltjes at steps `4550–4610`, asentmax at `3370–3420`) running cleanly; nothing new submitted.
+- 2026-11-30 07:12  e003 softmax seg 2 (`8813881_0..1`, `2.18 GPU-h`, total `9.86 GPU-h`, exit `0:0`) and e002 `wstieltjes_q3_d2` seg 3 (`8811544_0..3`, `7.57 GPU-h`, total `38.30 GPU-h`, exit `0:0`) completed and audited clean (`fineweb25B`, `restored RNG state`, `val-train` +0.0185..+0.0217, exact `n_seqs` parity). At `val@2048`, `wstieltjes_q3_d2` beats softmax under 0% NoPE (`3.3748` RoPE / `3.3703` LeRoPE vs `3.3896`/`3.3869`) and matches within `+0.002` at 50% NoPE (`3.4070`/`3.4016`), while vanilla LeRoPE `wstieltjes_q3_d2` improves monotonically `2k->4k` across FW/ArXiv/PG-19 (beating softmax by `-0.28` to `-0.51` at 4k and `-1.28/-1.45` at 8k) before collapsing at vanilla 16k (`6.35–7.40`); `softmax_*_r3` reaches `3.4114`/`3.4152` val@2048 and degrades on FW 16k (`6.03`/`5.89`). Copied all 6 finished runs locally, regenerated figures (`10` runs), archived `8813881`, and submitted Tier-2 `debug-nextgen` ABF (`theta=500k`) evals `8815635` (4 `wstieltjes_q3_d2` e002) and `8815636` (2 `softmax_*_r3` e003) from `.sha/74d8027`.
