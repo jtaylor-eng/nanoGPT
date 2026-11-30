@@ -20,6 +20,9 @@ source "$REPO/osc/env.sh"
 source "$VENV/bin/activate"
 
 TMPDIR=${TMPDIR:-$(mktemp -d)}
+if [ ! -d "$SCRATCH" ]; then
+  export TRITON_CACHE_DIR="$TMPDIR/.triton-cache" TORCHINDUCTOR_CACHE_DIR="$TMPDIR/.inductor-cache"
+fi
 cd "$TMPDIR"
 
 if [ -n "$(git -C "$REPO" status --porcelain)" ]; then
