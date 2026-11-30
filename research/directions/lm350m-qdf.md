@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 777.92
+spent_gpu_hours: 794.33
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -15,7 +15,6 @@ effort: high
 max_turns: 120
 timeout_minutes: 60
 jobs:
-- 8807911
 - 8807912
 - 8807913
 - 8807914
@@ -89,7 +88,8 @@ jobs_archived:
 - 8807340
 - 8807909
 - 8807910
-last_wake: '2026-11-29T23:23:00-05:00'
+- 8807911
+last_wake: '2026-11-30T02:42:00-05:00'
 next_id: 13
 wakes: 44
 ---
@@ -210,3 +210,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 14:26  e011 done (8807340 exit 0, 0.39 GPU-h, prediction 6/8; test_stieltjes_kernel ALL OK on OSC A100, fineweb25B 2.5B tok verified): 350M bs=8 tok/s softmax_xs 31.9k (21.80 h, 31.0 GB) / asentmax_zi_xs 20.7k (33.61 h, 31.0 GB) / wstieltjes_q3_d2_xs 30.6k (22.69 h, 28.1 GB; 2.04x over e001 15.0k, within 3.9% of SDPA softmax); 5-run 350M grid = 122.6 train / 127.5 GPU-h (+4% ovh), fits remaining 163.36 GPU-h with 35.9 h margin | e012 submitted 8807909-8807919 (5-run 350M grid: softmax_xs & wstieltjes_q3_d2_xs lr 6e-4/1.2e-3, asentmax_zi_xs lr 6e-4; fineweb25B 1 epoch, seed 1337, RNG restore, RESULTS_TAG=350m_fw25_rng; 11 chained 4:15 nextgen arrays, 7/8/11 segs, afterany) at 63f607f; dry-run + empty-dir run_lm.sh wrapper smoke + MIN_TRAIN_TOKENS guard ALL OK (tier 1 gpu-run exit 75) | 8807340 archived; next: verify seg 1 fineweb25B + seg 2 RNG restore, then score e012 and plot 350M length curves
 2026-11-29 19:27  e012 segment 1 (8807909_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.25 GPU-h, ckpt.pt written, fineweb25B (2.5B tok) + num_iter=15 (stieltjes) confirmed, no NaN/OOM; stop iters softmax 842/839 (32.1k tok/s), wstieltjes 6e-4 840 (32.7k), wstieltjes 1.2e-3 938 (accelerated to 40.2k->41.3k tok/s in seg 2, +28% faster than softmax), asentmax 6e-4 541 (20.7k); all segment allotments suffice; early val@750 softmax 1.2e-3 3.970 / wstieltjes 1.2e-3 4.049 / wstieltjes 6e-4 4.057 / softmax 6e-4 4.070 (val-train -0.04..+0.03) | 8807909 archived | segment 2 (8807910_0-4) running (~36 min, iter continuity verified; RNG-restore line buffered in run.log, to verify at seg 2 end); 8807911-8807919 pending | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-29 23:23  e012 segment 2 (8807910_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.22 GPU-h (38.47 total), ckpt.pt written, fineweb25B (2.5B tok) + `restored RNG state` confirmed in all 5 run.logs (paired-window val-train identical across aligned runs through @1750: -0.001..+0.000), no NaN/OOM; stop iters softmax 1687/1683 (32.2k tok/s), wstieltjes 6e-4 1717 (34.7k->35.1k), wstieltjes 1.2e-3 2032 (41.8k, +30% faster than softmax, +1094 iters/seg), asentmax 6e-4 1084 (20.7k); projected total ~118-121 GPU-h; val@1750 softmax 1.2e-3 3.534 / softmax 6e-4 3.572 / wstieltjes 1.2e-3 3.580 / wstieltjes 6e-4 3.586 (val-train <= 0.071 everywhere) | 8807910 archived | segment 3 (8807911_0-4) running (~35 min, iter continuity verified); 8807912-8807919 pending | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
+2026-11-30 02:42  e012 segment 3 (8807911_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.23 GPU-h (57.70 total), ckpt.pt written, fineweb25B (2.5B tok) + `restored RNG state` confirmed in all 5 run.logs (paired-window val-train lockstep through @2500: +0.069..+0.072; all gaps <= 0.074), no NaN/OOM; stop iters softmax 2528/2520 (31.9k tok/s), wstieltjes 6e-4 2646 (35.7k, +12% vs softmax), wstieltjes 1.2e-3 3113 (41.2k, +29% vs softmax, +1081 iters/seg), asentmax 6e-4 1627 (20.8k); val@2500 softmax 1.2e-3 3.464 / softmax 6e-4 3.493 / wstieltjes 1.2e-3 3.496 (+0.032 vs softmax, narrowed from +0.045 @1750; @3000 3.404) / wstieltjes 6e-4 3.504 (+0.011); asentmax 6e-4 val@1500 3.675; projected total ~117-120 GPU-h (fits remaining 105.67 GPU-h) | 8807911 archived | segment 4 (8807912_0-4) PENDING (Priority, ETA 03:59), 8807913-8807919 PENDING (Dependency) | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
