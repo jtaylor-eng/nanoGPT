@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 220
-spent_gpu_hours: 95.42
+spent_gpu_hours: 98.26
 max_jobs_in_flight: 18
 jobs:
 - 8811543
@@ -27,7 +27,7 @@ jobs_archived:
 - 8811541
 - 8811542
 - 8814623
-last_wake: 2026-11-30 04:42:00
+last_wake: 2026-11-30 05:06:00
 next_id: 4
 backend: null
 model: null
@@ -141,3 +141,4 @@ baselines (`softmax_xs`: val 3.403 / ArXiv 16k 4.269 / PG-19 16k 3.843; `asentma
 - 2026-11-30 02:25  e002 softmax seg 2 (`8811541`, 4.47 GPU-h; total 19.84 GPU-h across 4 softmax runs) completed cleanly (exit 0:0); full audit passed (`fineweb25B`, `restored RNG state`, `val-train` +0.019, equal eval tokens). Vanilla softmax results: `val@2048` 3.3869–3.4051 (LeRoPE beats RoPE in both ratios and cuts 4k loss by -0.67/-0.69 nats via damped slow bands `exp(alpha)~0.20-0.41`), while 16k ArXiv collapses to 6.45–7.01 even at 50% NoPE (`_r6`). Copied results locally, generated preliminary figures (`plot_pe.py`), archived `8811541`, and submitted Tier-2 `debug-nextgen` ABF (`theta=500k`) eval `8814623` on the 4 finished softmax checkpoints from immutable `.sha/74d8027`.
 - 2026-11-30 03:45  e002 softmax ABF (`8814623`, 0.15 GPU-h, exit 0:0) completed cleanly with verified `rope_base=500000` and exact `n_seqs` parity. ABF rescues ArXiv 16k by -1.80 to -2.46 nats (`softmax_lerope_r12` 4.5549, `softmax_lerope_r6` 4.6587, `softmax_rope_r12` 4.8236, `softmax_rope_r6` 4.9960 — short of `<4.5` prediction and still behind NAPE 6/6 4.2687, with +0.53–0.82 short-context cost at FW 2k); LeRoPE beats RoPE by -0.27 to -0.50 nats across all 16k benchmarks, and `_r12` beats `_r6` for softmax under ABF. Copied ABF JSONs/logs locally, regenerated figures with ABF panels, archived `8814623`; awaiting e002 sparse (`8811543–8811545`) and e003 (`8813880–8813885`).
 - 2026-11-30 04:42  e002 sparse seg 2 partial (`8811543_0..4`, 19.21 GPU-h, exit `4:0` at `WALL_LIMIT_S=13800`) audited clean: all 8 tasks verified `fineweb25B` (`train_tokens=2500000000`, `eval_iters` parity); tasks 0–4 verified `restored RNG state`, zero NaNs, and `val-train <= +0.039` (`wstieltjes_q3_d2` × 4 at steps `3855–3902`, step-3750 val `3.401–3.438`, finishing in seg 3 `8811544`; `asentmax_zi_rope_r12` at step `2897`). `8811543_5..7` (3:21–3:42 elapsed) and e003 seg 1 (`8813880`, `8813882`, verified `fineweb25B`) still running; kept `8811543` in `jobs`, nothing new submitted.
+- 2026-11-30 05:06  e002 sparse seg 2 update (`8811543_5..6`, +7.70 GPU-h -> 26.91 GPU-h across tasks 0..6, exit `4:0` at `WALL_LIMIT_S=13800`): audited `asentmax_zi_rope_r6` (task 5, step `2908`, step-2750 val `3.5395`, gap `+0.0525`) and `asentmax_zi_lerope_r12` (task 6, step `2868`, step-2750 val `3.4645`, gap `-0.0275`), both clean (`fineweb25B`, `restored RNG state`, zero NaN). `8811543_7` (`asentmax_zi_lerope_r6`, 3:43 elapsed, step `2850+`, gap `+0.0563`) ~7 min from wall limit and e003 seg 1 (`8813880` steps `2890–3010`, `8813882` steps `950–1380`, `val-train <= +0.041`) running cleanly; kept `8811543` in `jobs`, nothing new submitted.
