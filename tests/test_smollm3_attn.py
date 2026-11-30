@@ -374,12 +374,128 @@ def test_extras_roundtrip_and_mk_niah_prompt():
     print("OK test_extras_roundtrip_and_mk_niah_prompt")
 
 
+def test_lora_resume_parity_and_diag_nope():
+    """Verify LoRA+aswstieltjes checkpoint/resume produces exact optimizer & loss parity, and diag_nope works."""
+    import tempfile
+    import numpy as np
+    from smollm3.diag_nope import run_nope_diag
+
+    cfg = _tiny_smollm3_config()
+    cfg._attn_implementation = "sdpa"
+    data = np.random.default_rng(123).integers(1, cfg.vocab_size, size=2048, dtype=np.uint32)
+
+    # Always test diag_nope for softmax & aswstieltjes (no peft needed)
+    with tempfile.TemporaryDirectory() as tmp:
+        bin_path = os.path.join(tmp, "tiny.bin")
+        data.tofile(bin_path)
+        m_sm = SmolLM3ForCausalLM(cfg).eval()
+        d_sm = run_nope_diag(m_sm, {"mode": "softmax"}, bin_path, doc_len=65, lengths=[32], n_docs=2, device="cpu")
+        assert d_sm["lengths"]["32"]["mean_across_nope9"]["softmax_eff_support"] > 0
+        patch_smollm3_attention(m_sm, mode="aswstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0)
+        d_as = run_nope_diag(m_sm, m_sm._stieltjes_patch_meta, bin_path, doc_len=65, lengths=[32], n_docs=2, device="cpu")
+        assert d_as["lengths"]["32"]["mean_across_nope9"]["support_tail_mean"] > 0
+        assert d_as["lengths"]["32"]["as_scaler_summary"]["scaler_4096_mean"] > 0.5
+
+    try:
+        from peft import LoraConfig, PeftModel, get_peft_model
+        from smollm3.patch_attn import get_stieltjes_extra_params, load_stieltjes_extras
+        from smollm3.train_lora import LORA_TARGETS, get_batch, save_checkpoint, set_rng_state, set_seed
+    except ImportError:
+        print("SKIP LoRA resume parity (peft not installed in this venv)")
+        return
+
+    for mode in ("wstieltjes", "aswstieltjes"):
+        # Reference 4-step uninterrupted run
+        set_seed(42)
+        base_ref = SmolLM3ForCausalLM(cfg)
+        base_init_sd = {k: v.clone() for k, v in base_ref.state_dict().items()}
+        patch_smollm3_attention(base_ref, mode=mode, layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, as_zero_init=0.05)
+        lora_cfg = LoraConfig(r=4, lora_alpha=8, lora_dropout=0.0, target_modules=LORA_TARGETS, bias="none", task_type="CAUSAL_LM")
+        m_ref = get_peft_model(base_ref, lora_cfg)
+        for p_ex in get_stieltjes_extra_params(m_ref):
+            p_ex.requires_grad_(True)
+        params_ref = [p for p in m_ref.parameters() if p.requires_grad]
+        opt_ref = torch.optim.AdamW(params_ref, lr=1e-3, betas=(0.9, 0.95), weight_decay=0.01)
+
+        losses_ref = []
+        cursor = 0
+        for step in range(4):
+            opt_ref.zero_grad(set_to_none=True)
+            x, y, cursor = get_batch(data, 32, 1, "cpu", cursor=cursor)
+            loss = chunked_lm_head_ce(m_ref, x, targets=y, chunk_size=16)
+            loss.backward()
+            opt_ref.step()
+            losses_ref.append(float(loss.item()))
+
+        # 2-step -> checkpoint -> resume -> 2-step run
+        set_seed(42)
+        base_a = SmolLM3ForCausalLM(cfg)
+        base_a.load_state_dict(base_init_sd)
+        patch_smollm3_attention(base_a, mode=mode, layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, as_zero_init=0.05)
+        m_a = get_peft_model(base_a, lora_cfg)
+        for p_ex in get_stieltjes_extra_params(m_a):
+            p_ex.requires_grad_(True)
+        params_a = [p for p in m_a.parameters() if p.requires_grad]
+        opt_a = torch.optim.AdamW(params_a, lr=1e-3, betas=(0.9, 0.95), weight_decay=0.01)
+
+        losses_res = []
+        cursor_a = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            for step in range(2):
+                opt_a.zero_grad(set_to_none=True)
+                x, y, cursor_a = get_batch(data, 32, 1, "cpu", cursor=cursor_a)
+                loss = chunked_lm_head_ce(m_a, x, targets=y, chunk_size=16)
+                loss.backward()
+                opt_a.step()
+                losses_res.append(float(loss.item()))
+            save_checkpoint(m_a, opt_a, 2, cursor_a, 64, {"mode": mode}, tmp)
+
+            # Reload from scratch into fresh base model
+            base_b = SmolLM3ForCausalLM(cfg)
+            base_b.load_state_dict(base_init_sd)
+            load_stieltjes_extras(base_b, tmp)
+            m_b = PeftModel.from_pretrained(base_b, tmp, is_trainable=True)
+            for p_ex in get_stieltjes_extra_params(m_b):
+                p_ex.requires_grad_(True)
+            params_b = [p for p in m_b.parameters() if p.requires_grad]
+            assert [tuple(p.shape) for p in params_b] == [tuple(p.shape) for p in params_a], (
+                f"Trainable param order/shape mismatch on resume for {mode}"
+            )
+            opt_b = torch.optim.AdamW(params_b, lr=1e-3, betas=(0.9, 0.95), weight_decay=0.01)
+            st = torch.load(os.path.join(tmp, "trainer_state.pt"), map_location="cpu", weights_only=False)
+            opt_b.load_state_dict(st["optimizer"])
+            set_rng_state(st["rng"])
+            cursor_b = int(st["cursor"])
+            for step in range(2, 4):
+                opt_b.zero_grad(set_to_none=True)
+                x, y, cursor_b = get_batch(data, 32, 1, "cpu", cursor=cursor_b)
+                loss = chunked_lm_head_ce(m_b, x, targets=y, chunk_size=16)
+                loss.backward()
+                opt_b.step()
+                losses_res.append(float(loss.item()))
+
+            # Also verify run_nope_diag on the resumed model
+            bin_path = os.path.join(tmp, "tiny.bin")
+            data.tofile(bin_path)
+            m_b.eval()
+            diag = run_nope_diag(m_b, base_b._stieltjes_patch_meta, bin_path, doc_len=65, lengths=[32], n_docs=2, device="cpu")
+            assert "32" in diag["lengths"] and diag["lengths"]["32"]["mean_across_nope9"]["support_tail_mean"] > 0
+            if mode == "aswstieltjes":
+                assert "as_scaler_summary" in diag["lengths"]["32"]
+                assert diag["lengths"]["32"]["as_scaler_summary"]["scaler_4096_mean"] > 0.5
+
+        max_diff = max(abs(a - b) for a, b in zip(losses_ref, losses_res))
+        assert max_diff < 1e-5, f"Resume loss mismatch for {mode}: ref={losses_ref} res={losses_res} diff={max_diff}"
+    print("OK test_lora_resume_parity_and_diag_nope")
+
+
 if __name__ == "__main__":
     test_nope_indices_and_patch_selection()
     test_chunked_lm_head_ce_parity()
     test_tiny_kv_cache_decode_parity()
     test_score_gaps_and_padded_batch_parity()
     test_extras_roundtrip_and_mk_niah_prompt()
+    test_lora_resume_parity_and_diag_nope()
     test_gqa_triton_vs_eager_cuda()
     test_real_smollm3_gen_check_and_data()
     print("ALL SMOLLM3 TESTS PASSED")

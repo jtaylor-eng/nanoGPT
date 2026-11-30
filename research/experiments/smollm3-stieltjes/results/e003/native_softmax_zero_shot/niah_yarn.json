@@ -1,0 +1,55 @@
+{
+  "model_id": "HuggingFaceTB/SmolLM3-3B-Base",
+  "adapter_dir": "",
+  "patch_meta": {
+    "mode": "softmax",
+    "patched_indices": []
+  },
+  "yarn_factor": 2.0,
+  "haystack_bin": "/fs/scratch/PAS2836/jacktaylor/smollm3_data/pg19_131072.bin",
+  "n_trials": 40,
+  "n_distractors": 0,
+  "seed": 42,
+  "lengths": {
+    "98304": {
+      "acc_pct": 100.0,
+      "correct": 40,
+      "n_trials": 40,
+      "n_distractors": 0,
+      "eval_s": 542.36,
+      "peak_vram_gb": 20.19,
+      "by_depth_acc": {
+        "0.05": 100.0,
+        "0.15": 100.0,
+        "0.25": 100.0,
+        "0.35": 100.0,
+        "0.45": 100.0,
+        "0.55": 100.0,
+        "0.65": 100.0,
+        "0.75": 100.0,
+        "0.85": 100.0,
+        "0.95": 100.0
+      }
+    },
+    "131072": {
+      "acc_pct": 100.0,
+      "correct": 40,
+      "n_trials": 40,
+      "n_distractors": 0,
+      "eval_s": 905.97,
+      "peak_vram_gb": 24.97,
+      "by_depth_acc": {
+        "0.05": 100.0,
+        "0.15": 100.0,
+        "0.25": 100.0,
+        "0.35": 100.0,
+        "0.45": 100.0,
+        "0.55": 100.0,
+        "0.65": 100.0,
+        "0.75": 100.0,
+        "0.85": 100.0,
+        "0.95": 100.0
+      }
+    }
+  }
+}

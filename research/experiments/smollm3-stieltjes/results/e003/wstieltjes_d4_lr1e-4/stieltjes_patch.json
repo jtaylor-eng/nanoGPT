@@ -1,0 +1,20 @@
+{
+  "mode": "wstieltjes",
+  "layers": "nope9",
+  "patched_indices": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35
+  ],
+  "stieltjes_q": 3.0,
+  "stieltjes_window": 4.0,
+  "stieltjes_num_iter": 15,
+  "logit_scale": 1.0,
+  "as_zero_init": 0.05
+}

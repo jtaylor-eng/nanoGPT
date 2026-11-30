@@ -1,0 +1,24 @@
+{
+  "model_id": "HuggingFaceTB/SmolLM3-3B-Base",
+  "adapter_dir": "/fs/scratch/PAS2836/jacktaylor/smollm3_results/e003/softmax_lr1e-4",
+  "patch_meta": {
+    "mode": "softmax",
+    "layers": "nope9",
+    "patched_indices": [],
+    "stieltjes_q": 3.0,
+    "stieltjes_window": 8.0,
+    "stieltjes_num_iter": 15,
+    "logit_scale": 1.0,
+    "as_zero_init": 0.05
+  },
+  "lambada_openai": {
+    "n_examples": 5153,
+    "correct": 3598,
+    "acc_pct": 69.823,
+    "word_nll": 1.38928,
+    "word_ppl": 4.012,
+    "tok_ppl": 3.011,
+    "total_cont_tokens": 6494,
+    "eval_s": 36.57
+  }
+}

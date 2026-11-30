@@ -450,12 +450,15 @@ def get_stieltjes_extra_params(model) -> list[nn.Parameter]:
 
 
 def save_stieltjes_extras(model, out_dir: str) -> None:
-    """Save patch metadata and any extra Stieltjes parameters (AS scale) into `out_dir`."""
+    """Save patch metadata and any extra Stieltjes parameters (AS scale) atomically into `out_dir`."""
     os.makedirs(out_dir, exist_ok=True)
     base = _unwrap_smollm3_for_causal_lm(model)
     meta = getattr(base, "_stieltjes_patch_meta", {"mode": "softmax", "patched_indices": []})
-    with open(os.path.join(out_dir, "stieltjes_patch.json"), "w") as f:
+    meta_tmp = os.path.join(out_dir, "stieltjes_patch.json.tmp")
+    meta_dst = os.path.join(out_dir, "stieltjes_patch.json")
+    with open(meta_tmp, "w") as f:
         json.dump(meta, f, indent=2)
+    os.replace(meta_tmp, meta_dst)
     sd = {}
     for idx in meta.get("patched_indices", []):
         attn = base.model.layers[idx].self_attn
@@ -465,7 +468,10 @@ def save_stieltjes_extras(model, out_dir: str) -> None:
                 for k, v in mod.state_dict().items():
                     sd[f"layer_{idx}.{name}.{k}"] = v.detach().cpu()
     if sd:
-        torch.save(sd, os.path.join(out_dir, "stieltjes_extras.pt"))
+        pt_tmp = os.path.join(out_dir, "stieltjes_extras.pt.tmp")
+        pt_dst = os.path.join(out_dir, "stieltjes_extras.pt")
+        torch.save(sd, pt_tmp)
+        os.replace(pt_tmp, pt_dst)
 
 
 def load_stieltjes_extras(model, out_dir: str) -> dict:

@@ -1,0 +1,34 @@
+{
+  "model_id": "HuggingFaceTB/SmolLM3-3B-Base",
+  "adapter_dir": "/fs/scratch/PAS2836/jacktaylor/smollm3_results/e003/wstieltjes_d8_lr5e-5",
+  "patch_meta": {
+    "mode": "wstieltjes",
+    "layers": "nope9",
+    "patched_indices": [
+      3,
+      7,
+      11,
+      15,
+      19,
+      23,
+      27,
+      31,
+      35
+    ],
+    "stieltjes_q": 3.0,
+    "stieltjes_window": 8.0,
+    "stieltjes_num_iter": 15,
+    "logit_scale": 1.0,
+    "as_zero_init": 0.05
+  },
+  "lambada_openai": {
+    "n_examples": 5153,
+    "correct": 3566,
+    "acc_pct": 69.202,
+    "word_nll": 1.40749,
+    "word_ppl": 4.086,
+    "tok_ppl": 3.055,
+    "total_cont_tokens": 6494,
+    "eval_s": 55.97
+  }
+}

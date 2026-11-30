@@ -71,21 +71,101 @@ def plot_qd_sweep(probe_path: Path, out_path: Path) -> bool:
     return True
 
 
-def _discover_model_dirs(results_root: Path) -> list[tuple[str, Path]]:
-    """Find all evaluated model directories containing arxiv_64k.json / pg19_64k.json / niah.json."""
-    found: dict[str, Path] = {}
+def _discover_model_dirs(results_root: Path) -> list[tuple[str, list[Path]]]:
+    """Find all evaluated model directories containing full-suite eval JSONs, merging by model label."""
+    found: dict[str, list[Path]] = {}
     for p in sorted(results_root.rglob("*.json")):
-        if p.name in ("arxiv_64k.json", "pg19_64k.json", "niah.json", "mk_niah.json"):
+        if p.name in ("arxiv_64k.json", "pg19_64k.json", "pg19_128k_yarn.json", "niah.json", "mk_niah.json", "niah_yarn.json"):
             d = p.parent
             label = d.name
-            found[label] = d
-    # Put native_softmax_zero_shot first
+            dirs = found.setdefault(label, [])
+            if d not in dirs:
+                dirs.append(d)
+    # Put native_softmax_zero_shot first, then native_softmax_lora, then Stieltjes rows
     ordered = []
-    if "native_softmax_zero_shot" in found:
-        ordered.append(("native_softmax_zero_shot", found.pop("native_softmax_zero_shot")))
+    for priority in ("native_softmax_zero_shot", "native_softmax_lora"):
+        if priority in found:
+            ordered.append((priority, found.pop(priority)))
     for k in sorted(found):
         ordered.append((k, found[k]))
     return ordered
+
+
+def _load_merged_json(dirs: list[Path], filename: str) -> dict | None:
+    for d in reversed(dirs):
+        data = _load_json(d / filename)
+        if data is not None:
+            return data
+    return None
+
+
+def plot_e003_probe(results_root: Path, out_path: Path) -> bool:
+    e003_dir = results_root / "e003"
+    if not e003_dir.exists():
+        return False
+    rows = [
+        ("softmax_lr1e-4", "#2b5c8f", "--", "o"),
+        ("wstieltjes_d8_lr5e-5", "#74a9cf", "-", "v"),
+        ("wstieltjes_d8_lr1e-4", "#2a9d8f", "-", "s"),
+        ("wstieltjes_d8_lr2e-4", "#52796f", ":", "D"),
+        ("wstieltjes_d4_lr1e-4", "#e09f3e", "-", "^"),
+        ("wstieltjes_d2_lr1e-4", "#c84b31", "-", "P"),
+    ]
+    available = [(r, c, ls, m) for r, c, ls, m in rows if (e003_dir / r / "metrics.jsonl").exists()]
+    if len(available) < 2:
+        return False
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 4.5), dpi=160)
+
+    # Panel A: FineWeb val@8k learning curves (steps 0..200)
+    for r, c, ls, m in available:
+        steps, vals = [], []
+        with open(e003_dir / r / "metrics.jsonl") as f:
+            for line in f:
+                rec = json.loads(line)
+                if rec.get("event") == "eval":
+                    steps.append(rec["step"])
+                    vals.append(rec["val_loss"])
+        ax1.plot(steps, vals, color=c, linestyle=ls, marker=m, linewidth=2.0, markersize=5, label=r)
+    ax1.set_xlabel("LoRA Step (32,768 tok/step, T=8192)")
+    ax1.set_ylabel("FineWeb Val Loss @ 8k (nats/tok)")
+    ax1.set_title("e003 Probe: FineWeb Val@8k Convergence (6.55M tok)")
+    ax1.grid(True, alpha=0.3)
+    ax1.legend(frameon=True, fontsize=8)
+
+    # Panel B: Per-position bucket delta vs softmax_lr1e-4 at L=32768 (ArXiv solid, PG-19 dashed)
+    sm_arx = _load_json(e003_dir / "softmax_lr1e-4" / "arxiv_4k_32k.json")
+    sm_pg = _load_json(e003_dir / "softmax_lr1e-4" / "pg19_4k_32k.json")
+    if sm_arx and sm_pg:
+        sm_arx_b = np.array(sm_arx["lengths"]["32768"]["bucket_loss"])
+        sm_pg_b = np.array(sm_pg["lengths"]["32768"]["bucket_loss"])
+        pos_k = (np.arange(len(sm_arx_b)) + 0.5) * (32.0 / len(sm_arx_b))
+        ax2.axhline(0.0, color="#2b5c8f", linestyle="--", linewidth=1.2, alpha=0.8)
+        for r, c, _, m in [
+            ("wstieltjes_d8_lr1e-4", "#2a9d8f", "-", "s"),
+            ("wstieltjes_d4_lr1e-4", "#e09f3e", "-", "^"),
+            ("wstieltjes_d2_lr1e-4", "#c84b31", "-", "P"),
+        ]:
+            arx = _load_json(e003_dir / r / "arxiv_4k_32k.json")
+            pg = _load_json(e003_dir / r / "pg19_4k_32k.json")
+            if arx:
+                b = np.array(arx["lengths"]["32768"]["bucket_loss"])
+                ax2.plot(pos_k, b - sm_arx_b, color=c, linestyle="-", marker=m, markersize=4, linewidth=1.8, label=f"{r} (ArXiv)")
+            if pg:
+                b = np.array(pg["lengths"]["32768"]["bucket_loss"])
+                ax2.plot(pos_k, b - sm_pg_b, color=c, linestyle="--", linewidth=1.6, alpha=0.85, label=f"{r} (PG-19)")
+        ax2.axvline(8.0, color="#666666", linestyle=":", linewidth=1.2, label="Train length (8k)")
+        ax2.set_xlabel("Token Position in 32k Document (k tokens)")
+        ax2.set_ylabel("NLL Delta vs softmax_lr1e-4 (nats/tok)")
+        ax2.set_title("e003 Probe: Per-Position Loss Delta @ L=32k (16 docs)")
+        ax2.grid(True, alpha=0.3)
+        ax2.legend(frameon=True, fontsize=7.5, ncol=2)
+
+    fig.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path)
+    plt.close(fig)
+    return True
 
 
 def plot_ppl_vs_length(results_root: Path, out_path: Path) -> bool:
@@ -99,24 +179,26 @@ def plot_ppl_vs_length(results_root: Path, out_path: Path) -> bool:
     colors = ["#2b5c8f", "#52796f", "#c84b31", "#e09f3e", "#7b2cbf", "#d90429"]
     markers = ["o", "s", "^", "D", "v", "P"]
 
-    for i, (label, mdir) in enumerate(models):
+    for i, (label, mdirs) in enumerate(models):
         c = colors[i % len(colors)]
         m = markers[i % len(markers)]
         ls = "--" if "zero_shot" in label else "-"
 
-        ax_data = _load_json(mdir / "arxiv_64k.json")
+        ax_data = _load_merged_json(mdirs, "arxiv_64k.json")
         if ax_data and "lengths" in ax_data:
             lens = sorted(int(k) for k in ax_data["lengths"])
             vals = [ax_data["lengths"][str(L)]["val_loss"] for L in lens]
             ax1.plot([L / 1024 for L in lens], vals, marker=m, linestyle=ls, linewidth=2.0, color=c, label=label)
             plotted_any = True
 
-        pg_data = _load_json(mdir / "pg19_64k.json")
-        pg_128 = _load_json(mdir / "pg19_128k_yarn.json")
+        pg_data = _load_merged_json(mdirs, "pg19_64k.json")
+        pg_128 = _load_merged_json(mdirs, "pg19_128k_yarn.json")
         if pg_data and "lengths" in pg_data:
             merged = dict(pg_data["lengths"])
             if pg_128 and "lengths" in pg_128:
-                merged.update(pg_128["lengths"])
+                # Keep native 64k (32 docs) and append 128k YaRN (18 docs)
+                if "131072" in pg_128["lengths"]:
+                    merged["131072"] = pg_128["lengths"]["131072"]
             lens = sorted(int(k) for k in merged)
             vals = [merged[str(L)]["val_loss"] for L in lens]
             ax2.plot([L / 1024 for L in lens], vals, marker=m, linestyle=ls, linewidth=2.0, color=c, label=label)
@@ -126,7 +208,7 @@ def plot_ppl_vs_length(results_root: Path, out_path: Path) -> bool:
         plt.close(fig)
         return False
 
-    for ax, title in ((ax1, "ArXiv Long-Doc Loss (32 docs)"), (ax2, "PG-19 Long-Doc Loss (32 docs / 18 @128k)")):
+    for ax, title in ((ax1, "ArXiv Long-Doc Loss (32 docs)"), (ax2, "PG-19 Long-Doc Loss (32 docs / 18 @128k YaRN)")):
         ax.set_xscale("log", base=2)
         ax.set_xlabel("Sequence Length (k tokens)")
         ax.set_ylabel("NLL Loss (nats/tok)")
@@ -146,7 +228,7 @@ def plot_niah_vs_length(results_root: Path, out_path: Path) -> bool:
     if not models:
         return False
 
-    has_mk = any((mdir / "mk_niah.json").exists() for _, mdir in models)
+    has_mk = any(_load_merged_json(mdirs, "mk_niah.json") is not None for _, mdirs in models)
     ncols = 2 if has_mk else 1
     fig, axes = plt.subplots(1, ncols, figsize=(6.2 * ncols, 4.4), dpi=160)
     if ncols == 1:
@@ -156,13 +238,13 @@ def plot_niah_vs_length(results_root: Path, out_path: Path) -> bool:
     markers = ["o", "s", "^", "D", "v", "P"]
     plotted = False
 
-    for i, (label, mdir) in enumerate(models):
+    for i, (label, mdirs) in enumerate(models):
         c = colors[i % len(colors)]
         m = markers[i % len(markers)]
         ls = "--" if "zero_shot" in label else "-"
 
-        s_data = _load_json(mdir / "niah.json")
-        s_yarn = _load_json(mdir / "niah_yarn.json")
+        s_data = _load_merged_json(mdirs, "niah.json")
+        s_yarn = _load_merged_json(mdirs, "niah_yarn.json")
         if s_data and "lengths" in s_data:
             merged = dict(s_data["lengths"])
             if s_yarn and "lengths" in s_yarn:
@@ -173,7 +255,7 @@ def plot_niah_vs_length(results_root: Path, out_path: Path) -> bool:
             plotted = True
 
         if has_mk:
-            mk_data = _load_json(mdir / "mk_niah.json")
+            mk_data = _load_merged_json(mdirs, "mk_niah.json")
             if mk_data and "lengths" in mk_data:
                 lens = sorted(int(k) for k in mk_data["lengths"])
                 accs = [mk_data["lengths"][str(L)]["acc_pct"] for L in lens]
@@ -188,7 +270,7 @@ def plot_niah_vs_length(results_root: Path, out_path: Path) -> bool:
     axes[0].set_ylim(-5, 105)
     axes[0].set_xlabel("Context Length (k tokens)")
     axes[0].set_ylabel("Passkey Retrieval Accuracy (%)")
-    axes[0].set_title("SmolLM3-3B-Base: Single-Needle NIAH")
+    axes[0].set_title("SmolLM3-3B-Base: Single-Needle NIAH (4k-128k)")
     axes[0].grid(True, alpha=0.3)
     axes[0].legend(frameon=True, fontsize=8.5)
 
@@ -197,7 +279,7 @@ def plot_niah_vs_length(results_root: Path, out_path: Path) -> bool:
         axes[1].set_ylim(-5, 105)
         axes[1].set_xlabel("Context Length (k tokens)")
         axes[1].set_ylabel("Passkey Retrieval Accuracy (%)")
-        axes[1].set_title("SmolLM3-3B-Base: Multi-Key Distractor NIAH")
+        axes[1].set_title("SmolLM3-3B-Base: MK-NIAH (8 distractors, 4k-64k)")
         axes[1].grid(True, alpha=0.3)
         axes[1].legend(frameon=True, fontsize=8.5)
 
@@ -221,6 +303,8 @@ def main():
     if probes:
         if plot_qd_sweep(probes[-1], fig_dir / "smollm3_qd_sweep.png"):
             print(f"Wrote {fig_dir / 'smollm3_qd_sweep.png'}")
+    if plot_e003_probe(res_dir, fig_dir / "smollm3_e003_probe.png"):
+        print(f"Wrote {fig_dir / 'smollm3_e003_probe.png'}")
     if plot_ppl_vs_length(res_dir, fig_dir / "smollm3_ppl_vs_length.png"):
         print(f"Wrote {fig_dir / 'smollm3_ppl_vs_length.png'}")
     if plot_niah_vs_length(res_dir, fig_dir / "smollm3_niah_vs_length.png"):
