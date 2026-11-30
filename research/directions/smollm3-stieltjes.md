@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 6.43
+spent_gpu_hours: 19.41
 max_jobs_in_flight: 8
 jobs:
 - 8813677
@@ -23,7 +23,7 @@ jobs_archived:
 - 8811884
 - 8812211
 - 8812212
-last_wake: 2026-11-30 00:15:00
+last_wake: 2026-11-30 05:03:00
 next_id: 5
 backend: null
 model: null
@@ -144,3 +144,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-11-29 20:18  e001 failed (8809557 0.07h, 8809558 cancelled): data prep + GQA Triton parity (fp32<=3.2e-7, bf16<=3.3e-3) passed, hard bf16 gen_check==20/20 hit 18/20 on post-passkey free-text ties; upgraded gen_check to logit cos/margin + native softmax baseline, submitted e002 (8811883 probe, 8811884 afterok:8811883 baseline on debug-nextgen) @6cbfa14.
 - 2026-11-29 22:05  e002 done (8811883 0.44h, 8811884 0.59h; 1.03 GPU-h): gen_check passkey=20/20 cos_min=0.99997, zero-shot q=3 d=8.0 only +0.0180 nats on ArXiv 4k (d=4 +0.118, d=2 +0.272), residuals<=3.1e-6 @num_iter=15, T=8k LoRA fits 10.94 GB (2795 vs 3360 tok/s, 1.20x), native baseline LAMBADA=69.75%, ArXiv 4k->64k 1.590->0.939, PG-19 2.395->2.305, NIAH 4k..64k=100%; submitted e003 (8812211 array[0-5] 200-step T=8k LR+d probes, 8812212 OOD 128k YaRN + MK-NIAH baseline on nextgen) @33c7f49.
 - 2026-11-30 00:15  e003 done (8812211_0..5 + 8812212; 5.33 GPU-h; total 6.43/80): wstieltjes_d8_lr1e-4 closed val@8k gap to +0.0061 (2.3452 vs 2.3391), LAMBADA 69.51% (-0.31 pt), flat ArXiv 32k delta (+0.010->+0.012); d=4 closed 79% (+0.0257 val@8k, 67.94% LAMBADA); d=2 too tight (+0.0684, 64.95%); native softmax saturated MK-NIAH-8 4k..64k (100%) and YaRN S-NIAH 96k/128k (100%), PG-19 128k YaRN=2.3235; submitted e004 primary 65.5M-tok T=8k LoRA (4 rows: softmax, wstieltjes_d8, aswstieltjes_d8, aswstieltjes_d4; 8813677->8813678->8813679 train + 8813680 ppl/diag + 8813681 niah, ~34.9 GPU-h) @5a0ed65.
+- 2026-11-30 05:03  e004 seg-1 audit (8813677_0 softmax step 1228 val@1200=2.3354 3.34h, 8813677_1 wstieltjes_d8 step 1022 val@1000=2.3408 [+0.0048] 3.34h both cleanly checkpointed exit 0:0; 8813677_2 aswstieltjes_d8 val@800=2.3415 [+0.0050] & 8813677_3 aswstieltjes_d4 val@1000=2.3492 [+0.0132] finishing seg 1): verified DATA_SRC, train_tokens=65.54M, stieltjes_extra=590,112 on AS rows, val-train_avg=-0.11, VRAM 10.95GB; chain 8813678->8813679->8813680/8813681 queued and healthy, no new jobs needed.
