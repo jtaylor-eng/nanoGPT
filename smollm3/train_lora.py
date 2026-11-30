@@ -276,7 +276,9 @@ def main():
     model.train()
     torch.cuda.reset_peak_memory_stats(device)
     last_train_loss = None
+    last_train_loss_avg = None
     last_val_loss = None
+    train_loss_window: list[float] = []
 
     for step in range(start_step, args.max_steps):
         if args.wall_limit_s > 0 and (time.time() - t_wall_start) >= args.wall_limit_s:
@@ -306,6 +308,7 @@ def main():
         tokens_seen += tokens_per_step
         tok_per_s = tokens_per_step / max(dt_ms / 1000.0, 1e-6)
         last_train_loss = loss_accum
+        train_loss_window.append(loss_accum)
 
         step_done = step + 1
         if step_done % args.log_interval == 0 or step_done == 1 or step_done == args.max_steps:
@@ -334,20 +337,24 @@ def main():
         ):
             vloss = eval_val_loss(model, val_data, args.seq_len, args.eval_seqs, args.chunk_size, device)
             last_val_loss = vloss
-            gap = vloss - loss_accum
+            t_avg = float(np.mean(train_loss_window)) if train_loss_window else loss_accum
+            last_train_loss_avg = t_avg
+            train_loss_window = []
+            gap = vloss - t_avg
             rec = {
                 "event": "eval",
                 "step": step_done,
                 "tokens_seen": tokens_seen,
                 "val_loss": round(vloss, 5),
                 "train_loss": round(loss_accum, 5),
+                "train_loss_avg": round(t_avg, 5),
                 "val_minus_train": round(gap, 5),
             }
             mf.write(json.dumps(rec) + "\n")
             mf.flush()
             print(
-                f"eval step {step_done:5d}: val_loss={vloss:.4f} train_loss={loss_accum:.4f} "
-                f"val-train={gap:+.4f}",
+                f"eval step {step_done:5d}: val_loss={vloss:.4f} train_avg={t_avg:.4f} "
+                f"train_last={loss_accum:.4f} val-train_avg={gap:+.4f}",
                 flush=True,
             )
 
@@ -360,6 +367,7 @@ def main():
             "step": args.max_steps,
             "tokens_seen": tokens_seen,
             "train_loss": last_train_loss,
+            "train_loss_avg": last_train_loss_avg,
             "val_loss": last_val_loss,
             "peak_vram_gb": round(torch.cuda.max_memory_allocated(device) / (1024 ** 3), 2),
             "args": vars(args),

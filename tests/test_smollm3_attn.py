@@ -326,11 +326,60 @@ def test_score_gaps_and_padded_batch_parity():
     print(f"OK test_score_gaps_and_padded_batch_parity (d1={d1:.1e}, d2={d2:.1e})")
 
 
+def test_extras_roundtrip_and_mk_niah_prompt():
+    """Verify save/load_stieltjes_extras preserves aswstieltjes weights and MK-NIAH prompt builder."""
+    import random
+    import tempfile
+    import numpy as np
+    from smollm3.eval_niah import build_niah_prompt
+    from smollm3.patch_attn import load_stieltjes_extras, save_stieltjes_extras
+
+    torch.manual_seed(11)
+    cfg = _tiny_smollm3_config()
+    cfg._attn_implementation = "sdpa"
+    m1 = SmolLM3ForCausalLM(cfg).eval()
+    patch_smollm3_attention(m1, mode="aswstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=8.0)
+    with torch.no_grad():
+        for idx in (3, 7):
+            m1.model.layers[idx].self_attn.scale_beta.weight.normal_(0, 0.1)
+            m1.model.layers[idx].self_attn.scale_gamma.weight.normal_(0, 0.1)
+
+    m2 = SmolLM3ForCausalLM(cfg).eval()
+    m2.load_state_dict(m1.state_dict(), strict=False)
+    with tempfile.TemporaryDirectory() as tmp:
+        save_stieltjes_extras(m1, tmp)
+        meta = load_stieltjes_extras(m2, tmp)
+    assert meta["mode"] == "aswstieltjes" and meta["stieltjes_window"] == 8.0
+    ids = torch.randint(1, cfg.vocab_size, (1, 32))
+    with torch.no_grad():
+        y1 = m1(input_ids=ids).logits
+        y2 = m2(input_ids=ids).logits
+    assert (y1 - y2).abs().max().item() < 1e-6
+
+    # Fake char-level tokenizer for CPU test of MK-NIAH prompt construction
+    class _DummyTok:
+        def encode(self, s, add_special_tokens=False):
+            return [ord(c) for c in s]
+        def decode(self, toks, skip_special_tokens=True):
+            return "".join(chr(t) for t in toks)
+
+    tok = _DummyTok()
+    hay = np.full(10000, ord("a"), dtype=np.uint32)
+    p0, pk0 = build_niah_prompt(hay, tok, target_len=2000, depth=0.5, trial_idx=3, rng=random.Random(7), n_distractors=0)
+    assert len(p0) == 2000 and pk0 in tok.decode(p0)
+    p8, pk8 = build_niah_prompt(hay, tok, target_len=2000, depth=0.5, trial_idx=3, rng=random.Random(7), n_distractors=8)
+    dec8 = tok.decode(p8)
+    assert len(p8) == 2000 and pk8 in dec8
+    assert dec8.count("The special magic number for ") == 10  # 1 target + 8 distractors + 1 Answer prefix
+    print("OK test_extras_roundtrip_and_mk_niah_prompt")
+
+
 if __name__ == "__main__":
     test_nope_indices_and_patch_selection()
     test_chunked_lm_head_ce_parity()
     test_tiny_kv_cache_decode_parity()
     test_score_gaps_and_padded_batch_parity()
+    test_extras_roundtrip_and_mk_niah_prompt()
     test_gqa_triton_vs_eager_cuda()
     test_real_smollm3_gen_check_and_data()
     print("ALL SMOLLM3 TESTS PASSED")

@@ -95,6 +95,7 @@ def build_niah_prompt(
     depth: float,
     trial_idx: int,
     rng: random.Random,
+    n_distractors: int = 0,
 ) -> tuple[list[int], str]:
     key = f"{WORDS[trial_idx % len(WORDS)]}-{100 + (trial_idx * 37) % 899}"
     passkey = f"{rng.randint(1000000, 9999999)}"
@@ -108,8 +109,32 @@ def build_niah_prompt(
     h_ids = tokenizer.encode(header, add_special_tokens=False)
     n_ids = tokenizer.encode(needle, add_special_tokens=False)
     q_ids = tokenizer.encode(query, add_special_tokens=False)
-    filler_budget = target_len - len(h_ids) - len(n_ids) - len(q_ids)
-    assert filler_budget > 64, f"target_len={target_len} too small for NIAH prompt"
+
+    distractor_items: list[tuple[float, list[int]]] = []
+    used_keys = {key}
+    used_passkeys = {passkey}
+    for j in range(n_distractors):
+        w_idx = (trial_idx + 1 + j) % len(WORDS)
+        num = 100 + ((trial_idx * 37) + (j + 1) * 97) % 899
+        d_key = f"{WORDS[w_idx]}-{num}"
+        while d_key in used_keys:
+            num = 100 + (num + 13) % 899
+            d_key = f"{WORDS[w_idx]}-{num}"
+        used_keys.add(d_key)
+        d_pk = f"{rng.randint(1000000, 9999999)}"
+        while d_pk in used_passkeys:
+            d_pk = f"{rng.randint(1000000, 9999999)}"
+        used_passkeys.add(d_pk)
+        d_text = f"\n\nThe special magic number for {d_key} is: {d_pk}.\n\n"
+        d_ids = tokenizer.encode(d_text, add_special_tokens=False)
+        d_depth = (j + 0.5) / n_distractors
+        if abs(d_depth - depth) < 0.02:
+            d_depth = min(0.98, max(0.02, d_depth + 0.03))
+        distractor_items.append((d_depth, d_ids))
+
+    total_distractor_toks = sum(len(ids) for _, ids in distractor_items)
+    filler_budget = target_len - len(h_ids) - len(n_ids) - total_distractor_toks - len(q_ids)
+    assert filler_budget > 64, f"target_len={target_len} too small for NIAH prompt (n_distractors={n_distractors})"
 
     # Deterministic slice of haystack per trial so trials don't repeat identical text
     max_start = len(haystack_tokens) - filler_budget - 1
@@ -117,8 +142,24 @@ def build_niah_prompt(
     start = rng.randint(0, max_start)
     filler = haystack_tokens[start : start + filler_budget].astype(np.int64).tolist()
 
-    split = int(round(depth * filler_budget))
-    prompt_ids = h_ids + filler[:split] + n_ids + filler[split:] + q_ids
+    if n_distractors == 0:
+        split = int(round(depth * filler_budget))
+        prompt_ids = h_ids + filler[:split] + n_ids + filler[split:] + q_ids
+        return prompt_ids, passkey
+
+    inserts = [(int(round(depth * filler_budget)), n_ids)] + [
+        (int(round(d_dep * filler_budget)), d_ids) for d_dep, d_ids in distractor_items
+    ]
+    inserts.sort(key=lambda x: x[0])
+    prompt_ids = list(h_ids)
+    prev = 0
+    for pos, seg_ids in inserts:
+        pos = max(prev, min(filler_budget, pos))
+        prompt_ids.extend(filler[prev:pos])
+        prompt_ids.extend(seg_ids)
+        prev = pos
+    prompt_ids.extend(filler[prev:])
+    prompt_ids.extend(q_ids)
     return prompt_ids, passkey
 
 
@@ -200,6 +241,7 @@ def eval_niah(
     n_depths: int = 10,
     max_new_tokens: int = 16,
     seed: int = 42,
+    n_distractors: int = 0,
     device: str = "cuda",
 ) -> dict:
     depths = [(d + 0.5) / n_depths for d in range(n_depths)]
@@ -212,9 +254,12 @@ def eval_niah(
         torch.cuda.reset_peak_memory_stats(device)
         for i in range(n_trials):
             d = depths[i % n_depths]
-            prompt_ids, passkey = build_niah_prompt(haystack_tokens, tokenizer, L, d, i, rng)
+            prompt_ids, passkey = build_niah_prompt(
+                haystack_tokens, tokenizer, L, d, i, rng, n_distractors=n_distractors
+            )
             inp = torch.tensor([prompt_ids], dtype=torch.long, device=device)
             gen_ids = greedy_generate_kv(model, inp, max_new_tokens=max_new_tokens)
+            del inp
             pred = tokenizer.decode(gen_ids, skip_special_tokens=True)
             hit = passkey in pred
             correct += int(hit)
@@ -229,12 +274,14 @@ def eval_niah(
             "acc_pct": round(acc, 2),
             "correct": int(correct),
             "n_trials": int(n_trials),
+            "n_distractors": int(n_distractors),
             "eval_s": round(elapsed, 2),
             "peak_vram_gb": round(peak_gb, 2),
             "by_depth_acc": {k: round(100.0 * v[0] / max(1, v[1]), 1) for k, v in by_depth.items()},
         }
+        tag = f"MK-NIAH(d={n_distractors})" if n_distractors > 0 else "NIAH"
         print(
-            f"[NIAH] L={L:6d}: acc={acc:5.1f}% ({correct}/{n_trials}) "
+            f"[{tag}] L={L:6d}: acc={acc:5.1f}% ({correct}/{n_trials}) "
             f"({elapsed:.1f}s, peak={peak_gb:.2f}GB)",
             flush=True,
         )
@@ -255,6 +302,7 @@ def main():
     p.add_argument("--haystack_bin", required=True, help="uint32 SmolLM3 token file (e.g. pg19_65536.bin)")
     p.add_argument("--lengths", default="4096,8192,16384,32768")
     p.add_argument("--n_trials", type=int, default=100)
+    p.add_argument("--n_distractors", type=int, default=0)
     p.add_argument("--gen_check", type=int, default=0)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--out_json", required=True)
@@ -278,8 +326,10 @@ def main():
         "model_id": args.model_id,
         "adapter_dir": args.adapter_dir,
         "patch_meta": patch_meta,
+        "yarn_factor": args.yarn_factor,
         "haystack_bin": args.haystack_bin,
         "n_trials": args.n_trials,
+        "n_distractors": args.n_distractors,
         "seed": args.seed,
     }
     if args.gen_check > 0:
@@ -287,7 +337,13 @@ def main():
     lengths = [int(x) for x in args.lengths.split(",") if x.strip()]
     if lengths:
         out["lengths"] = eval_niah(
-            model, tokenizer, haystack, lengths=lengths, n_trials=args.n_trials, seed=args.seed
+            model,
+            tokenizer,
+            haystack,
+            lengths=lengths,
+            n_trials=args.n_trials,
+            seed=args.seed,
+            n_distractors=args.n_distractors,
         )
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out_json)), exist_ok=True)

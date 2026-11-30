@@ -45,11 +45,13 @@ def load_model_for_eval(
     )
     model = AutoModelForCausalLM.from_pretrained(model_id, **load_kwargs)
     if yarn_factor and yarn_factor > 1.0:
+        orig_max = int(getattr(model.config, "max_position_embeddings", 65536))
         model.config.rope_scaling = {
             "rope_type": "yarn",
             "factor": float(yarn_factor),
-            "original_max_position_embeddings": 65536,
+            "original_max_position_embeddings": orig_max,
         }
+        model.config.max_position_embeddings = int(round(orig_max * float(yarn_factor)))
         # Re-init rotary_emb with updated rope_scaling
         from transformers.models.smollm3.modeling_smollm3 import SmolLM3RotaryEmbedding
         model.model.rotary_emb = SmolLM3RotaryEmbedding(config=model.config)
@@ -183,6 +185,7 @@ def main():
         "model_id": args.model_id,
         "adapter_dir": args.adapter_dir,
         "patch_meta": patch_meta,
+        "yarn_factor": args.yarn_factor,
         "data_file": args.data_file,
         "doc_len": args.doc_len,
         "max_docs": args.max_docs,
