@@ -41,6 +41,7 @@ def greedy_generate_kv(
     cache = DynamicCache()
     out = base.model(input_ids=input_ids, past_key_values=cache, use_cache=True)
     logits = base.lm_head(out.last_hidden_state[:, -1:, :])
+    del out
     step_logits = [logits[0, -1, :].float().cpu()] if return_step_logits else None
     next_tok = logits[:, -1, :].argmax(dim=-1, keepdim=True)
     gen = [int(next_tok.item())]
@@ -56,11 +57,13 @@ def greedy_generate_kv(
             use_cache=True,
         )
         logits = base.lm_head(out.last_hidden_state[:, -1:, :])
+        del out
         if return_step_logits:
             step_logits.append(logits[0, -1, :].float().cpu())
         next_tok = logits[:, -1, :].argmax(dim=-1, keepdim=True)
         gen.append(int(next_tok.item()))
         cur_pos += 1
+    del cache
     if return_step_logits:
         return gen, step_logits
     return gen
@@ -285,6 +288,8 @@ def eval_niah(
             f"({elapsed:.1f}s, peak={peak_gb:.2f}GB)",
             flush=True,
         )
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
     return results
 
 

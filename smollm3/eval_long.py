@@ -59,6 +59,10 @@ def load_model_for_eval(
 
     patch_meta = {"mode": mode, "patched_indices": []}
     if adapter_dir:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, adapter_dir, is_trainable=False)
+        model = model.merge_and_unload()
+        model.to(device)
         patch_json = os.path.join(adapter_dir, "stieltjes_patch.json")
         if os.path.exists(patch_json):
             patch_meta = load_stieltjes_extras(model, adapter_dir)
@@ -73,9 +77,6 @@ def load_model_for_eval(
                 logit_scale=logit_scale,
             )
             patch_meta = model._stieltjes_patch_meta
-        from peft import PeftModel
-        model = PeftModel.from_pretrained(model, adapter_dir, is_trainable=False)
-        model.to(device)
     elif mode != "softmax":
         patch_smollm3_attention(
             model,

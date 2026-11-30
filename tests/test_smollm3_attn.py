@@ -489,6 +489,62 @@ def test_lora_resume_parity_and_diag_nope():
     print("OK test_lora_resume_parity_and_diag_nope")
 
 
+def test_merged_lora_eval_parity():
+    """Verify merge_and_unload() + load_stieltjes_extras() matches unmerged PEFT for softmax & aswstieltjes."""
+    try:
+        from peft import LoraConfig, PeftModel, get_peft_model
+        from smollm3.patch_attn import load_stieltjes_extras, save_stieltjes_extras
+        from smollm3.train_lora import LORA_TARGETS
+    except ImportError:
+        print("SKIP test_merged_lora_eval_parity (peft not installed in this venv)")
+        return
+    import tempfile
+
+    torch.manual_seed(17)
+    cfg = _tiny_smollm3_config()
+    cfg._attn_implementation = "sdpa"
+    ids = torch.randint(1, cfg.vocab_size, (1, 32))
+    lora_cfg = LoraConfig(r=4, lora_alpha=8, lora_dropout=0.0, target_modules=LORA_TARGETS, bias="none", task_type="CAUSAL_LM")
+
+    for mode in ("softmax", "aswstieltjes"):
+        base = SmolLM3ForCausalLM(cfg).eval()
+        init_sd = {k: v.clone() for k, v in base.state_dict().items()}
+        if mode != "softmax":
+            patch_smollm3_attention(base, mode=mode, layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, as_zero_init=0.05)
+        m_unmerged = get_peft_model(base, lora_cfg).eval()
+        with torch.no_grad():
+            for n, p in m_unmerged.named_parameters():
+                if "lora_A" in n or "lora_B" in n:
+                    p.normal_(0, 0.02)
+            if mode == "aswstieltjes":
+                for idx in (3, 7):
+                    a = m_unmerged.base_model.model.model.layers[idx].self_attn
+                    a.scale_beta.weight.normal_(0, 0.05)
+                    a.scale_gamma.weight.normal_(0, 0.05)
+            y_unmerged = m_unmerged(input_ids=ids).logits
+            kv_unmerged = greedy_generate_kv(m_unmerged, ids, max_new_tokens=6)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            m_unmerged.save_pretrained(tmp)
+            save_stieltjes_extras(m_unmerged, tmp)
+
+            # Replicate load_model_for_eval order: PeftModel -> merge_and_unload() -> load_stieltjes_extras()
+            base2 = SmolLM3ForCausalLM(cfg).eval()
+            base2.load_state_dict(init_sd)
+            m_merged = PeftModel.from_pretrained(base2, tmp, is_trainable=False)
+            m_merged = m_merged.merge_and_unload().eval()
+            meta = load_stieltjes_extras(m_merged, tmp)
+            assert meta["mode"] == mode
+            with torch.no_grad():
+                y_merged = m_merged(input_ids=ids).logits
+                kv_merged = greedy_generate_kv(m_merged, ids, max_new_tokens=6)
+
+        diff = (y_unmerged - y_merged).abs().max().item()
+        assert diff < 1e-4, f"Merged vs unmerged logit mismatch for {mode}: {diff}"
+        assert kv_unmerged == kv_merged, f"Merged vs unmerged KV decode mismatch for {mode}: {kv_unmerged} != {kv_merged}"
+    print("OK test_merged_lora_eval_parity")
+
+
 if __name__ == "__main__":
     test_nope_indices_and_patch_selection()
     test_chunked_lm_head_ce_parity()
@@ -496,6 +552,7 @@ if __name__ == "__main__":
     test_score_gaps_and_padded_batch_parity()
     test_extras_roundtrip_and_mk_niah_prompt()
     test_lora_resume_parity_and_diag_nope()
+    test_merged_lora_eval_parity()
     test_gqa_triton_vs_eager_cuda()
     test_real_smollm3_gen_check_and_data()
     print("ALL SMOLLM3 TESTS PASSED")

@@ -290,6 +290,56 @@ def plot_niah_vs_length(results_root: Path, out_path: Path) -> bool:
     return True
 
 
+def plot_e004_deltas(results_root: Path, out_path: Path) -> bool:
+    e004_dir = results_root / "e004"
+    sm_dir = e004_dir / "native_softmax_lora"
+    if not sm_dir.exists():
+        return False
+
+    panels = [
+        ("arxiv_64k.json", "65536", 64.0, "ArXiv 64k (32 docs)"),
+        ("pg19_64k.json", "65536", 64.0, "PG-19 64k (32 docs)"),
+        ("pg19_128k_yarn.json", "131072", 128.0, "PG-19 128k YaRN=2 (18 docs)"),
+    ]
+    rows = [
+        ("wstieltjes_d8_nope9_lora", "#2a9d8f", "-", "s"),
+        ("aswstieltjes_d8_nope9_lora", "#7b2cbf", "-", "D"),
+        ("aswstieltjes_d4_nope9_lora", "#e09f3e", "-", "^"),
+    ]
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), dpi=160)
+    plotted = False
+    for ax, (fname, Lkey, L_k, title) in zip(axes, panels):
+        sm = _load_json(sm_dir / fname)
+        if not sm or Lkey not in sm.get("lengths", {}):
+            continue
+        sm_b = np.array(sm["lengths"][Lkey]["bucket_loss"])
+        pos_k = (np.arange(len(sm_b)) + 0.5) * (L_k / len(sm_b))
+        ax.axhline(0.0, color="#2b5c8f", linestyle="--", linewidth=1.3, label="native_softmax_lora (0.0)")
+        for r, c, ls, m in rows:
+            d = _load_json(e004_dir / r / fname)
+            if d and Lkey in d.get("lengths", {}):
+                b = np.array(d["lengths"][Lkey]["bucket_loss"])
+                ax.plot(pos_k, b - sm_b, color=c, linestyle=ls, marker=m, markersize=4, linewidth=1.8, label=r)
+                plotted = True
+        ax.axvline(8.0, color="#666666", linestyle=":", linewidth=1.2, label="Train length (8k)")
+        ax.set_xlabel("Token Position (k tokens)")
+        ax.set_ylabel("NLL Delta vs native_softmax_lora")
+        ax.set_title(title)
+        ax.grid(True, alpha=0.3)
+        ax.legend(frameon=True, fontsize=7.5)
+
+    if not plotted:
+        plt.close(fig)
+        return False
+
+    fig.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path)
+    plt.close(fig)
+    return True
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--exp_dir", default="research/experiments/smollm3-stieltjes")
@@ -305,6 +355,8 @@ def main():
             print(f"Wrote {fig_dir / 'smollm3_qd_sweep.png'}")
     if plot_e003_probe(res_dir, fig_dir / "smollm3_e003_probe.png"):
         print(f"Wrote {fig_dir / 'smollm3_e003_probe.png'}")
+    if plot_e004_deltas(res_dir, fig_dir / "smollm3_e004_deltas.png"):
+        print(f"Wrote {fig_dir / 'smollm3_e004_deltas.png'}")
     if plot_ppl_vs_length(res_dir, fig_dir / "smollm3_ppl_vs_length.png"):
         print(f"Wrote {fig_dir / 'smollm3_ppl_vs_length.png'}")
     if plot_niah_vs_length(res_dir, fig_dir / "smollm3_niah_vs_length.png"):
