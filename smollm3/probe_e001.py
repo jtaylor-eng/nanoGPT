@@ -373,6 +373,10 @@ def main():
         )
         if args.d_override <= 0:
             best_d = out["gaps_qd"]["best_d_q3"]
+        os.makedirs(os.path.dirname(os.path.abspath(args.out_json)), exist_ok=True)
+        with open(args.out_json, "w") as f:
+            json.dump(out, f, indent=2)
+        print(f"Checkpoint-wrote Stage 1 to {args.out_json}", flush=True)
 
     if args.stage in ("all", "throughput"):
         out["throughput"] = run_throughput_probe(

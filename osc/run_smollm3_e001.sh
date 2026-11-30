@@ -69,7 +69,7 @@ case "$MODE" in
       --out_json "$OUT/probe_e001.json" \
       --stage all \
       --n_docs_sweep 16 \
-      --n_probe_steps 20 \
+      --n_probe_steps 15 \
       --num_iter 20
     echo "PREP_PROBE_DONE sha=$SHA"
     ;;
@@ -77,45 +77,61 @@ case "$MODE" in
   baseline)
     OUT="$RES_DIR/e001/native_softmax_zero_shot"
     mkdir -p "$OUT"
-    echo "--- Baseline 1/4: LAMBADA OpenAI ---"
-    "$PYTHON" "$REPO/smollm3/eval_lambada.py" \
-      --model_id "$MODEL_ID" \
-      --mode softmax \
-      --batch_size 16 \
-      --out_json "$OUT/lambada.json"
+    if [ ! -f "$OUT/lambada.json" ]; then
+      echo "--- Baseline 1/4: LAMBADA OpenAI ---"
+      "$PYTHON" "$REPO/smollm3/eval_lambada.py" \
+        --model_id "$MODEL_ID" \
+        --mode softmax \
+        --batch_size 16 \
+        --out_json "$OUT/lambada.json"
+    else
+      echo "--- Baseline 1/4: $OUT/lambada.json exists, skipping ---"
+    fi
 
-    echo "--- Baseline 2/4: ArXiv 4k..64k (32 docs) ---"
-    "$PYTHON" "$REPO/smollm3/eval_long.py" \
-      --model_id "$MODEL_ID" \
-      --mode softmax \
-      --data_file "$DATA_DIR/arxiv_65536.bin" \
-      --doc_len 65537 \
-      --lengths 4096,8192,16384,32768,65536 \
-      --max_docs 32 \
-      --chunk_size 2048 \
-      --out_json "$OUT/arxiv_64k.json"
+    if [ ! -f "$OUT/arxiv_64k.json" ]; then
+      echo "--- Baseline 2/4: ArXiv 4k..64k (32 docs) ---"
+      "$PYTHON" "$REPO/smollm3/eval_long.py" \
+        --model_id "$MODEL_ID" \
+        --mode softmax \
+        --data_file "$DATA_DIR/arxiv_65536.bin" \
+        --doc_len 65537 \
+        --lengths 4096,8192,16384,32768,65536 \
+        --max_docs 32 \
+        --chunk_size 2048 \
+        --out_json "$OUT/arxiv_64k.json"
+    else
+      echo "--- Baseline 2/4: $OUT/arxiv_64k.json exists, skipping ---"
+    fi
 
-    echo "--- Baseline 3/4: PG-19 4k..64k (32 docs) ---"
-    "$PYTHON" "$REPO/smollm3/eval_long.py" \
-      --model_id "$MODEL_ID" \
-      --mode softmax \
-      --data_file "$DATA_DIR/pg19_65536.bin" \
-      --doc_len 65537 \
-      --lengths 4096,8192,16384,32768,65536 \
-      --max_docs 32 \
-      --chunk_size 2048 \
-      --out_json "$OUT/pg19_64k.json"
+    if [ ! -f "$OUT/pg19_64k.json" ]; then
+      echo "--- Baseline 3/4: PG-19 4k..64k (32 docs) ---"
+      "$PYTHON" "$REPO/smollm3/eval_long.py" \
+        --model_id "$MODEL_ID" \
+        --mode softmax \
+        --data_file "$DATA_DIR/pg19_65536.bin" \
+        --doc_len 65537 \
+        --lengths 4096,8192,16384,32768,65536 \
+        --max_docs 32 \
+        --chunk_size 2048 \
+        --out_json "$OUT/pg19_64k.json"
+    else
+      echo "--- Baseline 3/4: $OUT/pg19_64k.json exists, skipping ---"
+    fi
 
-    echo "--- Baseline 4/4: NIAH v2 4k..64k (100 trials/length) ---"
-    "$PYTHON" "$REPO/smollm3/eval_niah.py" \
-      --model_id "$MODEL_ID" \
-      --mode softmax \
-      --haystack_bin "$DATA_DIR/pg19_65536.bin" \
-      --lengths 4096,8192,16384,32768,65536 \
-      --n_trials 100 \
-      --gen_check 20 \
-      --seed 42 \
-      --out_json "$OUT/niah.json"
+    if [ ! -f "$OUT/niah.json" ]; then
+      echo "--- Baseline 4/4: NIAH v2 4k..64k (100 trials/length) ---"
+      "$PYTHON" "$REPO/smollm3/eval_niah.py" \
+        --model_id "$MODEL_ID" \
+        --mode softmax \
+        --haystack_bin "$DATA_DIR/pg19_65536.bin" \
+        --lengths 4096,8192,16384,32768,65536 \
+        --n_trials 100 \
+        --gen_check 20 \
+        --seed 42 \
+        --out_json "$OUT/niah.json"
+    else
+      echo "--- Baseline 4/4: $OUT/niah.json exists, skipping ---"
+    fi
     echo "BASELINE_DONE sha=$SHA"
     ;;
 

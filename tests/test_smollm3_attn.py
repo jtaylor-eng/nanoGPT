@@ -138,10 +138,12 @@ def test_tiny_kv_cache_decode_parity():
             max_diff = (o_dec.last_hidden_state[:, -1] - o_full.last_hidden_state[:, -1]).abs().max().item()
             assert max_diff < 5e-4, f"{mode}: KV decode vs full prefill hidden diff={max_diff}"
 
-            kv_toks = greedy_generate_kv(m, ids, max_new_tokens=10)
-            full_toks = greedy_generate_full_prefill(m, ids, max_new_tokens=10)
+            kv_toks, kv_logits = greedy_generate_kv(m, ids, max_new_tokens=10, return_step_logits=True)
+            full_toks, full_logits = greedy_generate_full_prefill(m, ids, max_new_tokens=10, return_step_logits=True)
             assert kv_toks == full_toks, f"{mode}: kv={kv_toks} != full={full_toks}"
-        print(f"OK test_tiny_kv_cache_decode_parity ({mode}, max_diff={max_diff:.2e})")
+            s1_diff = (kv_logits[1] - full_logits[1]).abs().max().item()
+            assert s1_diff < 5e-4, f"{mode}: step1 logit diff={s1_diff}"
+        print(f"OK test_tiny_kv_cache_decode_parity ({mode}, max_diff={max_diff:.2e}, s1_logit_diff={s1_diff:.2e})")
 
 
 def test_gqa_triton_vs_eager_cuda():
@@ -227,15 +229,65 @@ def test_real_smollm3_gen_check_and_data():
         assert ascii_ratio > 0.85, f"Suspicious decoded text in {fname} (ascii_ratio={ascii_ratio:.2f}): {sample[:120]!r}"
         print(f"OK data check {fname}: len={len(arr):,} max_id={int(arr[:100000].max())} ascii={ascii_ratio:.2f}")
 
-    # Load real SmolLM3-3B-Base, patch 9 NoPE layers with wstieltjes, run 20/20 gen_check
+    # Load real SmolLM3-3B-Base in bf16; measure native softmax bf16 SDPA baseline first,
+    # then verify wstieltjes (eager + Triton) and aswstieltjes KV-cache decode parity.
     model = AutoModelForCausalLM.from_pretrained(
         model_id, torch_dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True
     ).cuda().eval()
-    patch_smollm3_attention(model, mode="wstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, stieltjes_num_iter=20)
     haystack = np.memmap(os.path.join(data_dir, "pg19_65536.bin"), dtype=np.uint32, mode="r")
-    gc_res = run_gen_check(model, tok, haystack, n_checks=20, prompt_len=512, max_new_tokens=12, device="cuda")
-    assert gc_res["matches"] == 20, f"gen_check failed: {gc_res}"
-    print("OK real SmolLM3-3B-Base wstieltjes gen_check == 20/20")
+
+    gc_sm = run_gen_check(
+        model, tok, haystack, n_checks=20, prompt_len=512, max_new_tokens=12, device="cuda", label="native_softmax_bf16"
+    )
+    assert gc_sm["passkey_matches"] == 20, f"native softmax passkey mismatch: {gc_sm}"
+    assert gc_sm["step1_cos_sim_min"] is not None and gc_sm["step1_cos_sim_min"] > 0.999, f"softmax logit drift: {gc_sm}"
+
+    patched = patch_smollm3_attention(
+        model, mode="wstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, stieltjes_num_iter=20
+    )
+    # (a) Force eager on both prefill & decode (isolates KV-cache wiring from Triton-vs-eager bf16 rounding)
+    for idx in patched:
+        model.model.layers[idx].self_attn.force_eager = True
+    gc_eag = run_gen_check(
+        model, tok, haystack, n_checks=4, prompt_len=512, max_new_tokens=12, device="cuda", label="wstieltjes_eager_bf16"
+    )
+    assert gc_eag["passkey_matches"] == 4, f"wstieltjes eager passkey mismatch: {gc_eag}"
+    assert gc_eag["step1_cos_sim_min"] is not None and gc_eag["step1_cos_sim_min"] > 0.9995, f"eager logit drift: {gc_eag}"
+
+    # (b) Production path: Triton prefill + fp32 eager decode (20 trials)
+    for idx in patched:
+        model.model.layers[idx].self_attn.force_eager = False
+    gc_res = run_gen_check(
+        model, tok, haystack, n_checks=20, prompt_len=512, max_new_tokens=12, device="cuda", label="wstieltjes_triton_bf16"
+    )
+    assert gc_res["passkey_matches"] == 20, f"wstieltjes passkey agreement failed: {gc_res}"
+    assert gc_res["step1_cos_sim_min"] is not None and gc_res["step1_cos_sim_min"] > 0.999, f"logit drift: {gc_res}"
+    assert gc_res["matches"] >= 15, f"too many bf16 tie flips: {gc_res}"
+    for m in gc_res["mismatches"]:
+        assert m["margin_full"] < 0.5 and m["cos_at_div"] > 0.999, (
+            f"Non-tie divergence detected (possible KV-cache bug): {m}"
+        )
+
+    # (c) Verify aswstieltjes (with non-trivial AS scale weights) KV-cache position awareness on real 3B bf16
+    patch_smollm3_attention(
+        model, mode="aswstieltjes", layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, stieltjes_num_iter=20, as_zero_init=0.05
+    )
+    torch.manual_seed(99)
+    with torch.no_grad():
+        for idx in patched:
+            a = model.model.layers[idx].self_attn
+            a.scale_beta.weight.normal_(0, 0.01)
+            a.scale_gamma.weight.normal_(0, 0.01)
+    gc_as = run_gen_check(
+        model, tok, haystack, n_checks=4, prompt_len=512, max_new_tokens=12, device="cuda", label="aswstieltjes_triton_bf16"
+    )
+    assert gc_as["passkey_matches"] == 4, f"aswstieltjes passkey mismatch: {gc_as}"
+    assert gc_as["step1_cos_sim_min"] is not None and gc_as["step1_cos_sim_min"] > 0.999, f"aswstieltjes logit drift: {gc_as}"
+    print(
+        f"OK real SmolLM3-3B-Base gen_check: softmax={gc_sm['matches']}/20 "
+        f"wstieltjes={gc_res['matches']}/20 (passkey=20/20, cos_min={gc_res['step1_cos_sim_min']}) "
+        f"aswstieltjes={gc_as['matches']}/4"
+    )
 
 
 def test_score_gaps_and_padded_batch_parity():

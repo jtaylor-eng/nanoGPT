@@ -33,12 +33,15 @@ WORDS = [
 
 
 @torch.no_grad()
-def greedy_generate_kv(model, input_ids: torch.Tensor, max_new_tokens: int = 16) -> list[int]:
+def greedy_generate_kv(
+    model, input_ids: torch.Tensor, max_new_tokens: int = 16, return_step_logits: bool = False
+) -> list[int] | tuple[list[int], list[torch.Tensor]]:
     """Minimal deterministic greedy decoder using DynamicCache (computes only last-token logits)."""
     base = _unwrap_smollm3_for_causal_lm(model)
     cache = DynamicCache()
     out = base.model(input_ids=input_ids, past_key_values=cache, use_cache=True)
     logits = base.lm_head(out.last_hidden_state[:, -1:, :])
+    step_logits = [logits[0, -1, :].float().cpu()] if return_step_logits else None
     next_tok = logits[:, -1, :].argmax(dim=-1, keepdim=True)
     gen = [int(next_tok.item())]
     cur_pos = input_ids.shape[1]
@@ -53,24 +56,35 @@ def greedy_generate_kv(model, input_ids: torch.Tensor, max_new_tokens: int = 16)
             use_cache=True,
         )
         logits = base.lm_head(out.last_hidden_state[:, -1:, :])
+        if return_step_logits:
+            step_logits.append(logits[0, -1, :].float().cpu())
         next_tok = logits[:, -1, :].argmax(dim=-1, keepdim=True)
         gen.append(int(next_tok.item()))
         cur_pos += 1
+    if return_step_logits:
+        return gen, step_logits
     return gen
 
 
 @torch.no_grad()
-def greedy_generate_full_prefill(model, input_ids: torch.Tensor, max_new_tokens: int = 16) -> list[int]:
+def greedy_generate_full_prefill(
+    model, input_ids: torch.Tensor, max_new_tokens: int = 16, return_step_logits: bool = False
+) -> list[int] | tuple[list[int], list[torch.Tensor]]:
     """Reference greedy decoder with NO KV cache (re-runs full prefill at every token)."""
     base = _unwrap_smollm3_for_causal_lm(model)
     seq = input_ids.clone()
     gen = []
+    step_logits = [] if return_step_logits else None
     for _ in range(max_new_tokens):
         out = base.model(input_ids=seq, use_cache=False)
         logits = base.lm_head(out.last_hidden_state[:, -1:, :])
+        if return_step_logits:
+            step_logits.append(logits[0, -1, :].float().cpu())
         next_tok = logits[:, -1, :].argmax(dim=-1, keepdim=True)
         gen.append(int(next_tok.item()))
         seq = torch.cat([seq, next_tok], dim=1)
+    if return_step_logits:
+        return gen, step_logits
     return gen
 
 
@@ -109,22 +123,72 @@ def build_niah_prompt(
 
 
 def run_gen_check(model, tokenizer, haystack_tokens: np.ndarray, n_checks: int = 20,
-                  prompt_len: int = 512, max_new_tokens: int = 12, device: str = "cuda") -> dict:
+                  prompt_len: int = 512, max_new_tokens: int = 12, device: str = "cuda",
+                  label: str = "") -> dict:
     rng = random.Random(12345)
     matches = 0
+    passkey_matches = 0
+    step1_max_diffs = []
+    step1_cos_sims = []
     details = []
     for i in range(n_checks):
         depth = (i + 0.5) / n_checks
         prompt_ids, passkey = build_niah_prompt(haystack_tokens, tokenizer, prompt_len, depth, i, rng)
         inp = torch.tensor([prompt_ids], dtype=torch.long, device=device)
-        kv_toks = greedy_generate_kv(model, inp, max_new_tokens=max_new_tokens)
-        full_toks = greedy_generate_full_prefill(model, inp, max_new_tokens=max_new_tokens)
+        kv_toks, kv_logits = greedy_generate_kv(model, inp, max_new_tokens=max_new_tokens, return_step_logits=True)
+        full_toks, full_logits = greedy_generate_full_prefill(
+            model, inp, max_new_tokens=max_new_tokens, return_step_logits=True
+        )
+        # Step 1 is the first KV-cached decode step (T_q=1 vs T_q=prompt_len+1) on identical prefix when step 0 matches.
+        if max_new_tokens >= 2 and kv_toks[0] == full_toks[0]:
+            d1 = float((kv_logits[1] - full_logits[1]).abs().max().item())
+            c1 = float(torch.nn.functional.cosine_similarity(kv_logits[1].unsqueeze(0), full_logits[1].unsqueeze(0)).item())
+            step1_max_diffs.append(d1)
+            step1_cos_sims.append(c1)
+
+        kv_hit = passkey in tokenizer.decode(kv_toks, skip_special_tokens=True)
+        full_hit = passkey in tokenizer.decode(full_toks, skip_special_tokens=True)
+        passkey_matches += int(kv_hit == full_hit)
+
         eq = kv_toks == full_toks
         matches += int(eq)
         if not eq:
-            details.append({"trial": i, "kv": kv_toks, "full": full_toks})
-    print(f"[gen_check] KV-cached vs full-prefill exact match: {matches}/{n_checks}", flush=True)
-    return {"matches": matches, "total": n_checks, "mismatches": details[:5]}
+            t_div = next(t for t in range(max_new_tokens) if kv_toks[t] != full_toks[t])
+            fl = full_logits[t_div]
+            kl = kv_logits[t_div]
+            margin_full = float((fl[full_toks[t_div]] - fl[kv_toks[t_div]]).item())
+            diff_div = float((kl - fl).abs().max().item())
+            cos_div = float(torch.nn.functional.cosine_similarity(kl.unsqueeze(0), fl.unsqueeze(0)).item())
+            details.append({
+                "trial": i,
+                "div_step": t_div,
+                "margin_full": round(margin_full, 4),
+                "max_logit_diff_at_div": round(diff_div, 4),
+                "cos_at_div": round(cos_div, 6),
+                "kv_hit": kv_hit,
+                "full_hit": full_hit,
+                "kv": kv_toks,
+                "full": full_toks,
+            })
+    s1_mean = round(float(np.mean(step1_max_diffs)), 4) if step1_max_diffs else None
+    s1_max = round(float(np.max(step1_max_diffs)), 4) if step1_max_diffs else None
+    s1_cos_min = round(float(np.min(step1_cos_sims)), 6) if step1_cos_sims else None
+    tag = f" ({label})" if label else ""
+    print(
+        f"[gen_check{tag}] exact={matches}/{n_checks} passkey_agree={passkey_matches}/{n_checks} "
+        f"step1_max_logit_diff(mean/max)={s1_mean}/{s1_max} step1_cos_min={s1_cos_min}",
+        flush=True,
+    )
+    return {
+        "label": label,
+        "matches": matches,
+        "passkey_matches": passkey_matches,
+        "total": n_checks,
+        "step1_max_logit_diff_mean": s1_mean,
+        "step1_max_logit_diff_max": s1_max,
+        "step1_cos_sim_min": s1_cos_min,
+        "mismatches": details[:10],
+    }
 
 
 def eval_niah(
