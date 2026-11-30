@@ -8,10 +8,10 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 220
-spent_gpu_hours: 162.84
+spent_gpu_hours: 167.29
 max_jobs_in_flight: 18
 jobs:
-- 8813885
+- 8820714
 jobs_archived:
 - 8809475
 - 8809476
@@ -32,7 +32,8 @@ jobs_archived:
 - 8816984
 - 8817539
 - 8813884
-last_wake: 2026-11-30 14:10:00
+- 8813885
+last_wake: 2026-11-30 15:45:00
 next_id: 4
 backend: null
 model: null
@@ -160,3 +161,4 @@ baselines (`softmax_xs`: val 3.403 / ArXiv 16k 4.269 / PG-19 16k 3.843; `asentma
 - 2026-11-30 12:04  e003 `wstieltjes_q3_d2_*_r3` complete (`8813884_0..1`, `3.23 GPU-h`, exit `0:0`; full 3-seg total `18.61 GPU-h` vs `20.1 GPU-h` est.), audited clean (`fineweb25B`, `train_tokens=2500000000`, `restored RNG state` on every resume, zero NaN, final `val-train` `+0.0195/+0.0186`, exact `n_seqs` parity). At 75% NoPE (`_r3`), `wstieltjes_q3_d2` reaches `val@2048` `3.4271` (RoPE, `+0.0201` vs `_r6`) and `3.4312` (LeRoPE, `+0.0296` vs `_r6`), staying within `+0.016` of `softmax_*_r3`; vanilla ArXiv 16k improves `-0.44/-0.48` vs `_r6` (`6.7011`/`6.5629`) while milder LeRoPE slow-band damping (`m=16..31` mean `0.43–0.48`) loses the `_r12/_r6` vanilla `2k->4k` gain. Copied both runs locally, regenerated `RESULTS.md` and figures (`16` runs), kept `8813884` in `jobs` while `8813884_2..3` (`asentmax_zi_*_r3`, steps `3540–3560`, `val-train <= +0.052`) run cleanly, and submitted Tier-2 `debug-nextgen` ABF (`theta=500k`) eval `8817539` (`~0.31 GPU-h`) on `wstieltjes_q3_d2_{rope,lerope}_r3` from `.sha/74d8027`.
 - 2026-11-30 13:09  e003 `wstieltjes_q3_d2_*_r3` ABF (`8817539`, `0.25 GPU-h`, exit `0:0`) completed and audited clean (`rope_base=500000.0`, exact `lerope_alpha` & `n_seqs`/`bucket_edges` parity, zero errors/NaNs); `8813884_0..1` were already audited at `12:04`. Under zero-shot ABF, `wstieltjes_q3_d2_*_r3` beats `softmax_*_r3` by `-0.985/-0.627` nats on ArXiv 16k (`rope_r3` `3.9302` vs `4.9152`; `lerope_r3` `4.0427` vs `4.6692`), `-1.714/-1.295` on FW 16k (`3.6448`/`3.6325`), and `-0.885/-0.622` on PG-19 16k (`3.9834`/`3.9730`), keeping 16k NoPE head entropy at `2.37/2.45` vs `6.99/7.06` for softmax (all 6/6 `wstieltjes_q3_d2` ABF cells beat NAPE 6/6 softmax `4.2687`). Across `0%->50%->75%` NoPE, static RoPE `wstieltjes_q3_d2` improves monotonically on ArXiv 16k (`4.1312->3.9971->3.9302`), whereas LeRoPE softens at `_r3` (`3.9116->3.9354->4.0427`) alongside milder slow-band damping. Copied 8 ABF files locally, regenerated `RESULTS.md` and all 3 figures, archived `8817539`; verified `8813884_2..3` (`asentmax_zi_*_r3` seg 3, `2:52` elapsed, steps `3950–3970`, step-3750 `val=3.4338/3.4318`, `val-train` `+0.0183/+0.0173`, zero NaN) healthy; nothing new submitted.
 - 2026-11-30 14:10  e003 sparse seg 3 complete (`8813884_2..3` `asentmax_zi_*_r3`, `7.68 GPU-h`, exit `4:0` at `WALL_LIMIT_S=13800`; full `8813884` array `10.91 GPU-h`, archived `8813884`): audited both `run.log` files clean (`fineweb25B`, `train_tokens=2500000000`, `restored RNG state` at `2887`/`2899`, zero NaN, step-4250 `val=3.4438/3.4412`, `val-train` `-0.0287/-0.0281`; checkpointed at iters `4331`/`4354`). Seg 4 `8813885_0..1` (`wstieltjes_q3_d2_*_r3`) no-oped cleanly (`6 s`, `exit=0:0`); `8813885_2..3` (`asentmax_zi_*_r3`, final seg, ~1.5 h incl. evals) running cleanly on `fineweb25B` at iters `4340`/`4360`; nothing new submitted.
+- 2026-11-30 15:45  e003 training complete (`8813885_2..3` `asentmax_zi_*_r3`, `2.90 GPU-h` + `0.003 GPU-h` no-ops = `2.91 GPU-h`, exit `0:0`; `asentmax_zi_*_r3` total `25.95 GPU-h`; all 6 e003 runs `54.42 GPU-h` vs `56.3 GPU-h` est.; archived `8813885`): audited both `run.log` files clean (`fineweb25B`, `data_root=/tmp/fineweb25B`, `train_tokens=2500000000`, `restored RNG state` on all 3 resumes, zero NaN, final `val-train` `+0.0098/+0.0102`, exact `n_seqs`/`bucket_edges` parity). At 75% NoPE (`_r3`), `asentmax_zi` beats both softmax and wstieltjes at `val@2048` (`3.4077` RoPE / `3.4064` LeRoPE vs softmax `3.4114`/`3.4152`), confirming all 18/18 runs converged cleanly with max sparse trail `+0.016` (no `e004` trigger), while milder LeRoPE slow-band damping (`m=16..31` mean `0.49–0.51`) collapses vanilla ArXiv 16k (`7.5274`/`7.8999`). Copied both runs locally, regenerated `RESULTS.md` and all 3 figures (`18` runs), and submitted final Tier-2 `debug-nextgen` ABF (`theta=500k`) eval `8820714` (`~0.51 GPU-h`, `--time=0:50:00`) on `asentmax_zi_{rope,lerope}_r3` from `.sha/74d8027` (running).
