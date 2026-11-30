@@ -54,7 +54,7 @@ SHA=$(git -C "$REPO" rev-parse --short HEAD)
 GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "$DEVICE")
 echo "commit=$SHA gpu=$GPU repo=$REPO host=$(hostname) row=$ROW lr=$LR suites=$SUITES arxiv128_max_docs=$ARXIV_128K_MAX_DOCS start=$(date -Iseconds)"
 
-IFS=',' read -ra SUITE_LIST <<< "$SUITES"
+IFS=',:' read -ra SUITE_LIST <<< "$SUITES"
 for SUITE in "${SUITE_LIST[@]}"; do
   [ -z "$SUITE" ] && continue
   DEST="$OUT_DIR/${SUITE}.json"
