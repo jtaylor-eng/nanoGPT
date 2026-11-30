@@ -5,12 +5,15 @@ title: Does the sparse-attention long-document advantage hold at 32k, 64k, and 1
 project: nanogpt
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 0.57
+spent_gpu_hours: 9.51
 max_jobs_in_flight: 12
-jobs:
+jobs: []
+jobs_archived:
+- 8809342
+- 8811525
 - 8812133
 - 8812134
 - 8812135
@@ -20,10 +23,7 @@ jobs:
 - 8812139
 - 8812140
 - 8812141
-jobs_archived:
-- 8809342
-- 8811525
-last_wake: 2026-11-29 21:34:00
+last_wake: 2026-11-29 23:28:00
 next_id: 4
 backend: null
 model: null
@@ -130,3 +130,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 - 2026-11-29 17:12  e001 submitted (job 8809342 on debug-nextgen at 2ebf1d8): built & uploaded pg19_64k (64 docs), pg19_128k (29 docs), arxiv_64k (128 docs), arxiv_128k (128 docs); added O(T) Triton softmax+NAPE, chunked lm_head/CE, and ssmax/adatemp eval support; CPU tests/smoke passed (desktop GPU refused exit 75).
 - 2026-11-29 19:45  e001 (8809342) failed at 0.07 h due to test-only missing bf16 autocast in tests/test_long_eval.py (all 36 test_attn_paths.py CUDA tests and all 9 fp32 Triton softmax+NAPE tests passed, max_abs <= 8.79e-7); fixed test autocast + wrote probe JSON before verify assert and submitted e002 (job 8811525 on debug-nextgen at da49e94).
 - 2026-11-29 21:34  e002 (8811525, 0.50 h) finished all unit tests (36/36 + all long-eval), arxiv.json verify (ssmax/adatemp 0.00 diff, Triton softmax 7.59e-7 at 2k / 1.61e-4 at 16k from bf16 nape_bias rounding — tripped post-write 1e-4 assert after saving eval_long_probe_e002.json), 32k/64k/128k VRAM/throughput probe (5.80 GB peak at 128k across all maps), and Stieltjes solver residual (it15 == it30 to 7+ digits, |loss15-loss30| < 9e-5 through 128k); submitted e003 full 6-checkpoint 125M suite (9 nextgen jobs 8812133..8812141 at bf6d9f3, est. 9.21 GPU-h, arxiv_128k max_docs=64).
+- 2026-11-29 23:28  e003 done (9/9 nextgen jobs 8812133..8812141 exit 0:0, 8.93 GPU-h vs 9.21 est; total 9.51/25 GPU-h); pulled all 24 JSONs and generated arxiv_to_64k.png, pg19_to_128k.png, bucket_loss_64k.png. Key 125M results: adaptive sparse maps stay flat through 64k/128k (ArXiv 64k vs softmax 4.748: asentmax 3.850 [-0.898], aswstieltjes 3.905 [-0.842], wstieltjes 3.981 [-0.766], ssmax 4.361 [-0.386], adatemp 4.715 [-0.033]; ArXiv 128k vs softmax 4.323: asentmax 3.564 [-0.759], aswstieltjes 3.631 [-0.691], wstieltjes 3.768 [-0.554]; PG-19 128k vs softmax 3.916: asentmax 3.762 [-0.154], aswstieltjes 3.790 [-0.127], wstieltjes 3.880 [-0.036] turning over and crossing softmax in final 104k–128k buckets); AS-wStieltjes recovers 67–77% of the 128k gap to ASEntmax at 3.1× speed. PAUSED per pre-committed backlog gate: checked ascend 350m_fw25_rng/*/*/TRAIN_DONE (none ready; lm350m-qdf e012 still running segments 2–11); resume for e004 (15.49 GPU-h reserved) once lm350m-qdf e012 completes.
