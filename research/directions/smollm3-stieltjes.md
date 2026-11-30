@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 43.82
+spent_gpu_hours: 45.63
 max_jobs_in_flight: 8
 jobs:
 - 8816699
@@ -24,7 +24,7 @@ jobs_archived:
 - 8813679
 - 8813680
 - 8813681
-last_wake: 2026-11-30 11:06:00
+last_wake: 2026-11-30 11:42:00
 next_id: 5
 backend: null
 model: null
@@ -153,3 +153,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-11-30 09:03  e004 eval partial audit: 8813680_0 (native_softmax_lora PPL/diag) COMPLETED exit 0:0 (0.49h; LAMBADA 69.71%, ArXiv 4k..64k 1.5944..0.9752, PG-19 4k..64k 2.4026..2.3368, PG-19 64k/128k YaRN 2.3231/2.3524, NoPE eff_sup 195.8@4k / 992.2@32k; all 5 JSONs written); 8813680_1..3 still RUNNING cleanly (ArXiv 64k: wstieltjes_d8=0.9824 [+0.0072], aswstieltjes_d8=0.9809 [+0.0057, b15 0.893 vs 0.894]; PG-19 32k: +0.0092/+0.0089/+0.0319; aswstieltjes_d4 PG-19 64k=2.3975 [+0.0607], on YaRN 128k); 8813681_0..3 RUNNING cleanly (softmax S-NIAH 4k..64k=100% [500/500] & MK-NIAH 4k=100%; all 3 Stieltjes rows S-NIAH 4k..32k=100% [400/400], on 64k); keeping 8813680 & 8813681 in jobs until all array tasks finish.
 - 2026-11-30 10:30  e004 PPL/diag + S-NIAH/MK-NIAH complete & YaRN-NIAH OOM fixed: all four 8813680_0..3 COMPLETED exit 0:0 (3.87h; ArXiv 64k softmax 0.9752, wstieltjes_d8 0.9824 [+0.0072], aswstieltjes_d8 0.9809 [+0.0057, b15 0.8929 vs 0.8935 = -0.0006], aswstieltjes_d4 1.0078 [+0.0326]; PG-19 64k/128k YaRN aswstieltjes_d8 +0.0107/+0.0151 [b0->b15 flat +0.0048] beating fixed d8; NoPE sup 584.9 vs softmax eff_sup 992.2 @32k); 8813681_0..3 finished S-NIAH 4k..64k (100/100/100/98%) & MK-NIAH(d=8) 64k (softmax 86.0%, wstieltjes_d8 92.0% [+6pt], aswstieltjes_d8 92.0% [+6pt], aswstieltjes_d4 94.0% [+8pt]) before _0 & _3 OOMed at 128k YaRN inside unmerged PEFT fp32 mlp.up_proj (5.38 GiB); cancelled guaranteed-OOM _1/_2 after mk_niah.json wrote (6.89h), archived 8813680 & 8813681; fixed via merge_and_unload() + expandable_segments @3bc4149 (passed Ascend smollm3 smoke + test_merged_lora_eval_parity), submitted 8816699 (sm3_e004_nyarn, array 0-3, 3:00:00, immutable .sha/3bc4149, all 4 RUNNING).
 - 2026-11-30 11:06  e004 YaRN-NIAH partial audit: 8816699_0 (native_softmax_lora) COMPLETED exit 0:0 (0.40h; 96k YaRN=100.0% [40/40] 20.08GB, 128k YaRN=97.5% [39/40, 1 miss @depth 0.75] 24.86GB peak — confirming merged-LoRA OOM fix; niah_yarn.json synced); 8816699_1..3 (wstieltjes_d8, aswstieltjes_d8, aswstieltjes_d4) RUNNING cleanly at 00:34, all 3 passed 96k YaRN=100.0% (40/40, 20.08GB) and are evaluating 128k YaRN; keeping 8816699 in jobs until _1..3 finish before finalizing e004 and submitting e005.
+- 2026-11-30 11:42  e004 YaRN-NIAH partial audit: 8816699_3 (aswstieltjes_d4_nope9_lora) COMPLETED exit 0:0 (0.98h; 96k YaRN=100.0% [40/40] 20.08GB, 128k YaRN=97.5% [39/40, 1 miss @depth 0.55] 24.86GB peak — matching native_softmax_lora at 128k despite 22.9x sparser NoPE support; niah_yarn.json synced & figures updated); 8816699_1..2 (wstieltjes_d8, aswstieltjes_d8) RUNNING cleanly at 01:10 on 128k YaRN (~15m left, both 100.0% @96k); keeping 8816699 in jobs until _1..2 finish before finalizing e004 and deciding e005.
