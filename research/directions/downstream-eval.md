@@ -4,16 +4,12 @@ title: Does the long-document loss advantage show up as retrieval at length and 
   LAMBADA? (needle tasks and lm-eval on the existing 125M checkpoints)
 project: nanogpt
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 50
-spent_gpu_hours: 19.55
+spent_gpu_hours: 23.98
 max_jobs_in_flight: 12
-jobs:
-- 8808010
-- 8808011
-- 8808322
-- 8808573
+jobs: []
 jobs_archived:
 - 8369321
 - 8369150
@@ -32,7 +28,11 @@ jobs_archived:
 - 8603969
 - 8807308
 - 8807673
-last_wake: '2026-11-29T16:44:00-05:00'
+- 8808010
+- 8808011
+- 8808322
+- 8808573
+last_wake: '2026-11-29T19:35:00-05:00'
 next_id: 13
 model: null
 effort: null
@@ -157,3 +157,4 @@ retrieval even at 2k, in which case the task is uninformative at this size and b
 - 2026-11-29 wake 15: e009/e010 wStieltjes tasks done (8808010_8 in 42m03s = 0.70 GPU-h, 8808011_9 in 51m30s = 0.86 GPU-h, both exit 0 and gen_check 20/20; copied both niah_v2.json locally). wstieltjes_q3_d2_xs/lr1.2e-3 across 3 seeds (s1337/_s1/_s2): 2k 88.0/83.0/79.0% (mean 83.3, SD 4.5), 4k 53.0/37.5/11.0% (33.8, SD 21.2), 8k 51.0/33.5/3.5% (29.3, SD 24.0), 16k 47.0/18.5/2.0% (mean 22.5, SD 22.8; _s1 interior bins 1-8 = 18.7%, _s2 = 0.6% despite normal val_loss 3.3913) — genuine long-range retrieval on 2/3 seeds where baselines collapse on 3/3 seeds, but high 125M seed sensitivity. In-flight e011 (lr6e-4) logs: wStieltjes 80.5/73.0/51.0% at 2k/4k/8k, ASEntmax 52.0/41.5% at 2k/4k, softmax 70.0/6.5%. 8807673_1, 8808010_4,6, 8808011_5,7, 8808322_11,12,14 still running (8 tasks in flight). Submitted e012 (final 3 clean 125m_fw25_rng runs: softmax_xs/lr2.4e-3, wstieltjes_q3_d2_xs/lr2.4e-3, wstieltjes_q3_d1.5_xs/lr1.2e-3 at unchanged 4eab276, e006_runs.txt array 10,13,15, nextgen 3:00, est. 2.54-3.10 GPU-h; 11 tasks in flight <= 12) -> 8808573. Next wake: finalize e008/e009/e010/e011/e012 as arrays finish, archive completed job ids, draw figures/niah_v2_vs_length.png and figures/niah_v2_depth.png, and check distractor-needle gate (>50% at 16k).
 - 2026-11-29 wake 16: e008 DONE (8807673 4/4 exit 0, 4.50 GPU-h vs 4.41 est., archived; gen_check 20/20 all 4 rows; predictions 8/11 strict, 2 misses by 0.5 pt). 8807673_1 (asentmax_zi_xs/lr1.2e-3) finished in 1h58m03s (1.97 GPU-h): 2k/4k/8k/16k = 69.5/15.0/10.0/4.0% (16k interior bins 1-8 = 1.2%, bin 9 = 25%, logp -2.89 -> -8.21, 16k 1.146 s/(s*tok)). Complete e008 primary table (lr1.2e-3 s1337, n=200): softmax 64.5/5.5/3.5/1.5% (16k interior 0.0%), ASEntmax 69.5/15.0/10.0/4.0% (1.2%), wStieltjes q3/d2 88.0/53.0/51.0/47.0% (50.3%), AS-wStieltjes q3/d2 80.5/66.5/54.5/41.5% (43.5%); Stieltjes 2.2-2.3x faster per token than ASEntmax at 16k. Copied asentmax niah_v2.json locally, generated figures/niah_v2_vs_length.png and figures/niah_v2_depth.png (plot_niah_v2.py), updated RESULTS.md. Nothing new submitted: all 10 remaining clean 125m_fw25_rng checkpoints are already in flight (e009 8808010, e010 8808011, e011 8808322, e012 8808573; in-flight e011 lr6e-4 8k: wSt 51.0% vs ASE 22.0% vs sm 3.5%), and distractor-needle gate (>50% at 16k) is deferred until e011/e012 finish. Next wake: finalize e009-e012 as they complete, refresh niah_v2 figures with full 3-seed + LR results, and decide distractor-needle gate vs done.
 - 2026-11-29 wake 17: 3 more tasks COMPLETED exit 0 (gen_check 20/20 all 3; copied all 3 niah_v2.json locally; updated e009/e010/e011, RESULTS.md, and figures/niah_v2_vs_length.png): e009 8808010_4 (softmax_xs/lr1.2e-3_s1, 1.36 GPU-h) 2k/4k/8k/16k = 74.0/8.0/4.0/2.0% (16k interior 0.0%); e010 8808011_5 (softmax_xs/lr1.2e-3_s2, 1.39 GPU-h) = 21.5/4.5/2.0/0.5% (16k interior 0.0%) — completing 3-seed softmax_xs/lr1.2e-3 (mean 53.3/6.0/3.2/1.3%, SD 28.0/1.8/1.0/0.8 pt, 0.0% interior at 8k-16k on 3/3 seeds vs wStieltjes 3-seed 83.3/33.8/29.3/22.5%, SD 4.5/21.2/24.0/22.8 pt); e011 8808322_14 (wstieltjes_q3_d2_xs/lr6e-4, 0.79 GPU-h) = 80.5/73.0/51.0/24.0% (16k interior 20.5%, highest 4k of any checkpoint; still below 50% distractor gate at 16k). In-flight e012 (8808573) early logs: softmax/lr2.4e-3 83.0/6.5/4.0% (2k-8k), wStieltjes/lr2.4e-3 collapses at 72.5/2.0/2.0% (logp -19.6 at 8k), wStieltjes d=1.5/lr1.2e-3 87.5/18.5% (2k-4k). 7 tasks still RUNNING across 8808010_6, 8808011_7, 8808322_11,12, 8808573_10,13,15 (all 4 array IDs kept in jobs). Nothing new submitted (all 16 clean 125m_fw25_rng runs done or running; distractor gate awaits remaining finishes). Next wake: finalize e009-e012 as arrays finish, archive completed job IDs, update figures with full 3-seed + LR sweep, and apply distractor gate (>50% at 16k) vs done.
+- 2026-11-29 wake 18: ALL 4 remaining arrays COMPLETED exit 0 (16/16 clean 125m_fw25_rng checkpoints done; archived 8808010/8808011/8808322/8808573; copied all 7 remaining niah_v2.json locally; updated e009-e012, RESULTS.md, figures/niah_v2_vs_length.png & niah_v2_depth.png; spent 23.98 / 50 GPU-h). Finalized: e009 (4.09 GPU-h, 5/9 pred) ASEntmax _s1 = 80.5/12.0/5.0/2.5% (gen_check 19/20, 16k int 0.6%); e010 (4.33 GPU-h, 4/10 pred) ASEntmax _s2 = 18.5/2.0/2.0/0.5% -> 3-seed lr1.2e-3 means 2k/4k/8k/16k (16k int): softmax 53.3/6.0/3.2/1.3% (0.0%), ASEntmax 56.2/9.7/5.7/2.3% (0.6%), wStieltjes q3/d2 83.3/33.8/29.3/22.5% (23.2%, SD 22.8 pt); e011 (3.89 GPU-h, 7/8 pred) lr6e-4: softmax 70.0/6.5/3.5/1.0%, ASEntmax 52.0/41.5/22.0/17.0% (16k int 13.0%, bin 0 = 53%), wStieltjes 80.5/73.0/51.0/24.0% (int 20.5%); e012 (2.68 GPU-h, 6/12 pred): softmax lr2.4e-3 83.0/6.5/4.0/1.5% (0.0% int), wStieltjes lr2.4e-3 collapses 72.5/2.0/2.0/0.5% (pg19_16k 3.872), wStieltjes d=1.5 lr1.2e-3 87.5/18.5/11.0/6.0% (int 5.6%). Pre-committed distractor-needle gate (>50% overall at 16k) NOT met (max 47.0% on wStieltjes q3/d2 lr1.2e-3 s1337, int 50.3%; AS-wStieltjes 41.5%). PAUSED (backlog empty; user decision: (a) mark 125M direction done and merge, (b) run distractor needles on the two ~42-47% s1337 Stieltjes checkpoints despite <50% gate, or (c) reopen for 350M NIAH v2 once lm350m checkpoints finish).
