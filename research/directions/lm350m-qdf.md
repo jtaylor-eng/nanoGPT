@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 842.66
+spent_gpu_hours: 842.99
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -89,7 +89,7 @@ jobs_archived:
 - 8807912
 - 8807913
 - 8807914
-last_wake: '2026-11-30T15:03:00-05:00'
+last_wake: '2026-11-30T15:21:00-05:00'
 next_id: 13
 wakes: 44
 ---
@@ -218,3 +218,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-30 13:05  e012 wstieltjes_q3_d2_xs 6e-4 done (8807914_2 exit 0, 1.33 h seg 6, 20.55 GPU-h total incl. 4 evals vs 22.69 h e011 probe; all 5 resumes logged `restored RNG state`, fineweb25B 2.5B tok + num_iter=15 + eval token parity verified; 8807914_3 no-op 6 s already logged): train@2048 3.245 / val@2048 3.291 (gap +0.046 <= 0.08; 1.2e-3 wins val at 3.274), FineWeb 16k 3.310 (1.2e-3 3.283), ArXiv 2k/16k 3.810/3.891 (+0.081, -0.318 better than 1.2e-3's 4.209), PG-19 2k/16k 3.623/3.673 (+0.050, -0.233 better than 1.2e-3's 3.906 and -0.039 below 125M ASEntmax 3.712); ArXiv 16k NoPE collapse cut from 101/192 (53%) at 1.2e-3 to 16/192 (8%) at 6e-4 (tail sup 30.9, pmax 0.332; FW 16k 0/192), showing collapse threshold at 350M lies below 6e-4 | local results synced, figures/e012_lengths.png and RESULTS.md regenerated | 8807914_0,1,4 still RUNNING (2.1 h, no NaN/OOM: softmax 6e-4 @4670 val@4500 3.309, softmax 1.2e-3 @4660 val@4500 3.277, both ETA ~13:45; asentmax 6e-4 @3020 val@3000 3.387), 8807914-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 14:25  e012 softmax_xs 6e-4 & 1.2e-3 done (8807914_0 2.98 h / 22.22 GPU-h total, 8807914_1 3.03 h / 22.26 GPU-h total, both exit 0; all 5 resumes logged `restored RNG state`, fineweb25B 2.5B tok + eval token parity verified; 8807914_2/_3 already scored): best LR 1.2e-3 train@2048 3.198 / val@2048 3.248 (gap +0.050 <= 0.08, -0.155 vs 125M e005, -0.243 vs replayed e003), FineWeb 16k 3.252, ArXiv 2k/16k 3.767/4.121 (+0.354), PG-19 2k/16k 3.555/3.719 (+0.164); lr 6e-4 val@2048 3.282 (gap +0.048), FW 16k 3.279, ArXiv 2k/16k 3.820/4.066, PG-19 16k 3.711 | 350M softmax vs wstieltjes_q3_d2_xs (4/5 done): at best LR (1.2e-3 each), softmax beats Stieltjes by -0.026 at val@2048 (3.248 vs 3.274; +0.009 gap at 6e-4) AND beats collapsed Stieltjes 1.2e-3 on ArXiv 16k (4.121 vs 4.209) and PG-19 16k (3.719 vs 3.906); Stieltjes 6e-4 beats softmax 1.2e-3 by -0.230 on ArXiv 16k (3.891) and -0.046 on PG-19 16k (3.673) while still carrying 8% collapsed NoPE heads; both Stieltjes runs finished faster than softmax (17.77/20.55 vs 22.22/22.26 GPU-h) | local results synced, figures/e012_lengths.png and RESULTS.md regenerated | 8807914_4 (asentmax_zi_xs 6e-4) still RUNNING (3.45 h, iter 3210, 21.0k tok/s, val@3000 3.387, checkpoints ~14:45, finishes seg 9 8807917_4; projected e012 total ~116.8 GPU-h), 8807914-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 15:03  e012 segment 6 ended (8807914_4 asentmax_zi_xs 6e-4 exit 4 = planned wall-limit checkpoint at iter 3267, 3.84 h / 23.06 GPU-h cumulative across segs 1-6; full seg 6 11.18 GPU-h, e012 cumulative 105.85 GPU-h; 8807914_0-3 already scored): ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + `restored RNG state from checkpoint at iter 2719` verified, no NaN/OOM, 21.0k tok/s, periodic val@3000 3.387 / @3250 3.400 (mean gap +0.025 across iters 250-3250) | 8807915_0-3 no-op exit 0 (8-11 s, `[sanity] ... OK`) | 8807914 archived | segment 7 (8807915_4 asentmax_zi_xs 6e-4) RUNNING on a0192 since 14:50 (iter 3280 continuing cleanly from 3267, 20.8k tok/s, fineweb25B confirmed; checkpoints ~18:41, finishes seg 9 8807917_4, projected e012 total ~116.8 GPU-h), 8807915-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
+2026-11-30 15:21  trigger 8807915_0-3 = no-op exit 0 (8-11 s, 0.00 h; softmax_xs 6e-4/1.2e-3 and wstieltjes_q3_d2_xs 6e-4/1.2e-3 already scored in segs 5-6; `[sanity] ... OK` and fineweb25B verified via osc-joblog), nothing new finished | segment 7 (8807915_4 asentmax_zi_xs 6e-4) RUNNING 30 min on a0192, iter 3330 of 4770, 20.75k tok/s, 32.4 GB, grad_norm 0.199, no NaN/OOM (checkpoints ~18:41, finishes seg 9 8807917_4) | 8807915-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
