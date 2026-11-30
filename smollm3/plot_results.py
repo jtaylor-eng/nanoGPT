@@ -340,6 +340,102 @@ def plot_e004_deltas(results_root: Path, out_path: Path) -> bool:
     return True
 
 
+def plot_e005_probe(results_root: Path, out_path: Path) -> bool:
+    p5 = _load_json(results_root / "e005" / "probe_e005.json")
+    if not p5 or "zero_shot" not in p5:
+        return False
+    zs = p5["zero_shot"]
+    sweep = zs.get("wstieltjes_all36_zero_shot_sweep", [])
+    ent = zs.get("entmax15_nope9_zero_shot", {})
+    gaps = zs.get("native_gaps_4k", {})
+    if not sweep:
+        return False
+
+    # Optional nope9 comparison from e001/e002 probe
+    p1_list = sorted(results_root.rglob("probe_e001.json"))
+    nope9_sweep = {}
+    if p1_list:
+        p1 = _load_json(p1_list[-1])
+        if p1 and "gaps_qd" in p1:
+            for r in p1["gaps_qd"].get("qd_sweep", []):
+                if isinstance(r.get("d"), (int, float)):
+                    nope9_sweep[float(r["d"])] = r
+
+    ds = [float(r["d"]) for r in sweep]
+    d_all36 = [float(r["delta_vs_softmax"]) for r in sweep]
+    sup_n = [float(r["nope9_support_tail"]) for r in sweep]
+    sup_r = [float(r["rope27_support_tail"]) for r in sweep]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 4.4), dpi=160)
+
+    # Panel A: Zero-shot ArXiv 4k NLL delta vs d (all36 vs nope9 vs entmax15)
+    ax1.axhline(0.0, color="#2b5c8f", linestyle="--", linewidth=1.4, label="Native softmax (0.0)")
+    if ent:
+        ax1.axhline(
+            float(ent["delta_vs_softmax"]),
+            color="#9b2226",
+            linestyle="-.",
+            linewidth=1.8,
+            label=f"entmax15 (nope9, sup={ent['support_tail_mean']:.1f}): {ent['delta_vs_softmax']:+.3f}",
+        )
+    ax1.plot(ds, d_all36, marker="o", linewidth=2.0, color="#e09f3e", label="wstieltjes all36 (q=3)")
+    for x, y in zip(ds, d_all36):
+        ax1.annotate(f"{y:+.3f}", (x, y), textcoords="offset points", xytext=(0, 7), ha="center", fontsize=8)
+    if nope9_sweep:
+        nd = sorted(k for k in nope9_sweep if 2.0 <= k <= 12.0)
+        ny = [float(nope9_sweep[k]["delta_vs_softmax"]) for k in nd]
+        ax1.plot(nd, ny, marker="s", linewidth=1.8, linestyle=":", color="#2a9d8f", label="wstieltjes nope9 (q=3, e002)")
+    ax1.set_xlabel("Window width d (q=3)")
+    ax1.set_ylabel("Zero-Shot ArXiv 4k NLL Delta vs Softmax (nats)")
+    ax1.set_title("Zero-Shot Geometry: all36 Stieltjes vs nope9 entmax15")
+    ax1.grid(True, alpha=0.3)
+    ax1.legend(frameon=True, fontsize=8.0)
+
+    # Panel B: Tail support comparison (log scale)
+    xs = np.arange(len(ds))
+    w = 0.36
+    ax2.bar(xs - w / 2, sup_n, width=w, color="#2a9d8f", alpha=0.85, label="all36 NoPE9 tail sup")
+    ax2.bar(xs + w / 2, sup_r, width=w, color="#52796f", alpha=0.85, label="all36 RoPE27 tail sup")
+    if "nope9" in gaps:
+        ax2.axhline(
+            float(gaps["nope9"]["softmax_eff_support"]),
+            color="#2b5c8f",
+            linestyle="--",
+            linewidth=1.4,
+            label=f"Native NoPE9 exp(H) ({gaps['nope9']['softmax_eff_support']:.0f})",
+        )
+    if "rope27" in gaps:
+        ax2.axhline(
+            float(gaps["rope27"]["softmax_eff_support"]),
+            color="#457b9d",
+            linestyle=":",
+            linewidth=1.4,
+            label=f"Native RoPE27 exp(H) ({gaps['rope27']['softmax_eff_support']:.0f})",
+        )
+    if ent:
+        ax2.axhline(
+            float(ent["support_tail_mean"]),
+            color="#9b2226",
+            linestyle="-.",
+            linewidth=1.8,
+            label=f"entmax15 nope9 sup ({ent['support_tail_mean']:.1f})",
+        )
+    ax2.set_yscale("log")
+    ax2.set_xticks(xs)
+    ax2.set_xticklabels([f"d={d:g}" for d in ds])
+    ax2.set_xlabel("Window width d (all36 q=3)")
+    ax2.set_ylabel("Mean Non-Zero Keys at Tail (log scale)")
+    ax2.set_title("Tail Attention Support @ L=4096 (NoPE9 vs RoPE27)")
+    ax2.grid(True, axis="y", alpha=0.3)
+    ax2.legend(frameon=True, fontsize=7.5)
+
+    fig.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path)
+    plt.close(fig)
+    return True
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--exp_dir", default="research/experiments/smollm3-stieltjes")
@@ -357,6 +453,8 @@ def main():
         print(f"Wrote {fig_dir / 'smollm3_e003_probe.png'}")
     if plot_e004_deltas(res_dir, fig_dir / "smollm3_e004_deltas.png"):
         print(f"Wrote {fig_dir / 'smollm3_e004_deltas.png'}")
+    if plot_e005_probe(res_dir, fig_dir / "smollm3_e005_probe.png"):
+        print(f"Wrote {fig_dir / 'smollm3_e005_probe.png'}")
     if plot_ppl_vs_length(res_dir, fig_dir / "smollm3_ppl_vs_length.png"):
         print(f"Wrote {fig_dir / 'smollm3_ppl_vs_length.png'}")
     if plot_niah_vs_length(res_dir, fig_dir / "smollm3_niah_vs_length.png"):

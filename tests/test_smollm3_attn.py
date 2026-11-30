@@ -214,8 +214,8 @@ def test_gqa_triton_vs_eager_cuda():
                 )
 
     # Also verify AdaSplash 1.5-entmax GQA (4->16, D=128, bf16) vs pure-PyTorch entmax15_eager_attention
-    # for both power-of-2 (varlen=None) and non-power-of-2 (varlen set, e.g. 96k YaRN)
-    for T, use_vl in ((512, False), (384, True)):
+    # for power-of-2 (varlen=None), non-power-of-2 (384, e.g. 96k YaRN), and non-multiple-of-64 (73, e.g. LAMBADA)
+    for T, use_vl in ((512, False), (384, True), (73, True)):
         q = (torch.randn(B, H_q, T, D, device="cuda", dtype=torch.bfloat16) * 1.5).requires_grad_(True)
         k = (torch.randn(B, H_kv, T, D, device="cuda", dtype=torch.bfloat16) * 1.5).requires_grad_(True)
         v = (torch.randn(B, H_kv, T, D, device="cuda", dtype=torch.bfloat16) * 1.5).requires_grad_(True)
@@ -557,11 +557,11 @@ def test_merged_lora_eval_parity():
     ids = torch.randint(1, cfg.vocab_size, (1, 32))
     lora_cfg = LoraConfig(r=4, lora_alpha=8, lora_dropout=0.0, target_modules=LORA_TARGETS, bias="none", task_type="CAUSAL_LM")
 
-    for mode in ("softmax", "aswstieltjes", "asentmax"):
+    for mode, layers in (("softmax", "nope9"), ("aswstieltjes", "nope9"), ("asentmax", "nope9"), ("wstieltjes", "all36")):
         base = SmolLM3ForCausalLM(cfg).eval()
         init_sd = {k: v.clone() for k, v in base.state_dict().items()}
         if mode != "softmax":
-            patch_smollm3_attention(base, mode=mode, layers="nope9", stieltjes_q=3.0, stieltjes_window=4.0, as_zero_init=0.05)
+            patch_smollm3_attention(base, mode=mode, layers=layers, stieltjes_q=3.0, stieltjes_window=4.0, as_zero_init=0.05)
         m_unmerged = get_peft_model(base, lora_cfg).eval()
         with torch.no_grad():
             for n, p in m_unmerged.named_parameters():
