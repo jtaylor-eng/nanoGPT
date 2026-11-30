@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 220
-spent_gpu_hours: 57.3
+spent_gpu_hours: 81.8
 max_jobs_in_flight: 18
 jobs:
 - 8811543
@@ -20,14 +20,14 @@ jobs:
 - 8813883
 - 8813884
 - 8813885
-- 8814623
 jobs_archived:
 - 8809475
 - 8809476
 - 8811540
 - 8811541
 - 8811542
-last_wake: 2026-11-30 02:25:00
+- 8814623
+last_wake: 2026-11-30 03:45:00
 next_id: 4
 backend: null
 model: null
@@ -139,3 +139,4 @@ baselines (`softmax_xs`: val 3.403 / ArXiv 16k 4.269 / PG-19 16k 3.843; `asentma
 - 2026-11-29 19:52  e001 done (0.61 GPU-h; A100 unit tests + all 6 probes + ABF smoke passed; measured 4770-step times: softmax 4.8h via FlashAttn-2, wstieltjes 11.3h, asentmax 12.5h). Committed `1135503` and submitted e002 (Batch 1: 12 runs, 0%/50% NoPE × RoPE/LeRoPE × 3 maps, ~120.4 GPU-h): softmax 2-seg chain `8811540->8811541`, sparse 4-seg chain `8811542->8811543->8811544->8811545`.
 - 2026-11-30 00:45  e002 seg 1 (`8811540`, `8811542`, 46.1 GPU-h) exited cleanly at `WALL_LIMIT_S=13800` (exit 4, 0 NaN; `fineweb25B` 2.5B tokens, `val - train <= 0.05`; verified `restored RNG state` + `val=3.3993/gap=+0.0194` on `softmax_lerope_r6` seg 2; revised e002 total ~112.6 GPU-h). Archived seg 1 ids and submitted e003 (Batch 2: 6 runs, 75% NoPE `_r3`, ~56.3 GPU-h) from immutable `.sha/4046dc2` worktree: softmax `8813880->8813881`, sparse `8813882->8813883->8813884->8813885`.
 - 2026-11-30 02:25  e002 softmax seg 2 (`8811541`, 4.47 GPU-h; total 19.84 GPU-h across 4 softmax runs) completed cleanly (exit 0:0); full audit passed (`fineweb25B`, `restored RNG state`, `val-train` +0.019, equal eval tokens). Vanilla softmax results: `val@2048` 3.3869–3.4051 (LeRoPE beats RoPE in both ratios and cuts 4k loss by -0.67/-0.69 nats via damped slow bands `exp(alpha)~0.20-0.41`), while 16k ArXiv collapses to 6.45–7.01 even at 50% NoPE (`_r6`). Copied results locally, generated preliminary figures (`plot_pe.py`), archived `8811541`, and submitted Tier-2 `debug-nextgen` ABF (`theta=500k`) eval `8814623` on the 4 finished softmax checkpoints from immutable `.sha/74d8027`.
+- 2026-11-30 03:45  e002 softmax ABF (`8814623`, 0.15 GPU-h, exit 0:0) completed cleanly with verified `rope_base=500000` and exact `n_seqs` parity. ABF rescues ArXiv 16k by -1.80 to -2.46 nats (`softmax_lerope_r12` 4.5549, `softmax_lerope_r6` 4.6587, `softmax_rope_r12` 4.8236, `softmax_rope_r6` 4.9960 — short of `<4.5` prediction and still behind NAPE 6/6 4.2687, with +0.53–0.82 short-context cost at FW 2k); LeRoPE beats RoPE by -0.27 to -0.50 nats across all 16k benchmarks, and `_r12` beats `_r6` for softmax under ABF. Copied ABF JSONs/logs locally, regenerated figures with ABF panels, archived `8814623`; awaiting e002 sparse (`8811543–8811545`) and e003 (`8813880–8813885`).

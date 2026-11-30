@@ -111,33 +111,49 @@ def plot_arxiv_vs_length(data):
 
 
 def plot_nope_ratio(data):
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
+    has_abf = any("arxiv_abf" in v for v in data.values())
+    ncols = 3 if has_abf else 2
+    fig, axes = plt.subplots(1, ncols, figsize=(5.5 * ncols, 4.6))
     pe_ls = {"rope": ("-", "o"), "lerope": ("--", "s")}
     xs_all = [0, 50, 75]
 
     for m in MAPS:
         axes[0].axhline(NAPE_REF[m]["val"], color=MAP_COLORS[m], ls=":", lw=1.1, alpha=0.5,
                         label=f"{MAP_LABELS[m]} NAPE 6/6")
-        axes[1].axhline(NAPE_REF[m]["arxiv"][16384], color=MAP_COLORS[m], ls=":", lw=1.1, alpha=0.5)
+        axes[1].axhline(NAPE_REF[m]["arxiv"][16384], color=MAP_COLORS[m], ls=":", lw=1.1, alpha=0.5,
+                        label=f"{MAP_LABELS[m]} NAPE 6/6")
+        if has_abf:
+            axes[2].axhline(NAPE_REF[m]["arxiv"][16384], color=MAP_COLORS[m], ls=":", lw=1.1, alpha=0.5,
+                            label=f"{MAP_LABELS[m]} NAPE 6/6")
         for pe in PES:
             ls, mk = pe_ls[pe]
             xs, y_val, y_ax = [], [], []
+            xs_abf, y_abf = [], []
             for n_pe, nope_pct in RATIOS:
                 row = f"{m}_{pe}_r{n_pe}"
                 if row in data and "arxiv" in data[row]:
                     xs.append(nope_pct)
                     y_val.append(data[row]["final"]["val_loss"])
                     y_ax.append(data[row]["arxiv"][16384])
+                if has_abf and row in data and "arxiv_abf" in data[row]:
+                    xs_abf.append(nope_pct)
+                    y_abf.append(data[row]["arxiv_abf"][16384])
             if xs:
                 axes[0].plot(xs, y_val, color=MAP_COLORS[m], ls=ls, marker=mk, lw=1.8, ms=6,
                              label=f"{MAP_LABELS[m]} {PE_LABELS[pe]}")
                 axes[1].plot(xs, y_ax, color=MAP_COLORS[m], ls=ls, marker=mk, lw=1.8, ms=6,
-                             label=f"{MAP_LABELS[m]} {PE_LABELS[pe]} (vanilla)")
+                             label=f"{MAP_LABELS[m]} {PE_LABELS[pe]}")
+            if has_abf and xs_abf:
+                axes[2].plot(xs_abf, y_abf, color=MAP_COLORS[m], ls=ls, marker=mk, lw=1.8, ms=6,
+                             label=f"{MAP_LABELS[m]} {PE_LABELS[pe]}")
 
     axes[0].set_title("In-distribution FineWeb val@2048")
     axes[0].set_ylabel("Validation loss (nats)")
-    axes[1].set_title("Long-context ArXiv 16k (vanilla eval)")
+    axes[1].set_title("Long-context ArXiv 16k (vanilla)")
     axes[1].set_ylabel("ArXiv 16k loss (nats)")
+    if has_abf:
+        axes[2].set_title("Long-context ArXiv 16k (ABF 500k)")
+        axes[2].set_ylabel("ArXiv 16k loss (nats)")
     for ax in axes:
         ax.set_xticks(xs_all)
         ax.set_xticklabels(["0% (r12)", "50% (r6)", "75% (r3)"])
