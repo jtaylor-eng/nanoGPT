@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 736.64
+spent_gpu_hours: 756.79
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -15,7 +15,6 @@ effort: high
 max_turns: 120
 timeout_minutes: 60
 jobs:
-- 8807909
 - 8807910
 - 8807911
 - 8807912
@@ -89,7 +88,8 @@ jobs_archived:
 - 8604307
 - 8604308
 - 8807340
-last_wake: '2026-11-29T14:26:00-05:00'
+- 8807909
+last_wake: '2026-11-29T19:27:00-05:00'
 next_id: 13
 wakes: 44
 ---
@@ -208,3 +208,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 13:07  user decision: Resume 350M scale-up on pushed HEAD 6d63f89 (which merges stieltjes_lm with the 2.24x Triton Stieltjes kernel, DDP RNG save/restore, eval_iters=200 parity, and switches this direction to agy/gemini-4-neon-high). Budget remaining: 163.8 GPU-h of 200 GPU-h (e004 marked failed). Step 1 (e005): write e005.md with predictions and measured-throughput plan, pull 6d63f89 on ascend worktree, and submit a short debug-nextgen 350M throughput probe (100-200 steps, ~0.2 GPU-h) for softmax vs wstieltjes_q3_d2 vs asentmax_zi at T=2048 so we have measured GPU-h/run with the new 2.24x kernel before launching the full 5-run 350M grid (softmax & wstieltjes q3/d2 at lr 6e-4 and 1.2e-3, plus asentmax_zi at best LR) inside the remaining 163.8 GPU-h budget. Record job IDs.
 2026-11-29 13:30  e011 submitted 8807340 (user Step 1 350M throughput probe v2 on debug-nextgen, 0:50, ~0.28 GPU-h est, assigned e011 per next_id=11 so e005-e010 stay intact) at 1a26feb (6d63f89 + osc/probe_350m_v2.sbatch via run_lm.sh + non-clobbering env.sh) | tier 1: test_stieltjes_kernel, test_rows, test_attn_paths, test_resume_rng stieltjes (803/803 batches identical) ALL OK; run_lm.sh empty-dir smoke + MIN_TRAIN_TOKENS guard (rc=5) ALL OK | ascend wt/nanogpt/lm350m-qdf checked out at 1a26feb; fineweb25B verified 2.5B tok | next: score 8807340, verify 5-run 350M grid fits remaining 163.76 GPU-h, then submit e012
 2026-11-29 14:26  e011 done (8807340 exit 0, 0.39 GPU-h, prediction 6/8; test_stieltjes_kernel ALL OK on OSC A100, fineweb25B 2.5B tok verified): 350M bs=8 tok/s softmax_xs 31.9k (21.80 h, 31.0 GB) / asentmax_zi_xs 20.7k (33.61 h, 31.0 GB) / wstieltjes_q3_d2_xs 30.6k (22.69 h, 28.1 GB; 2.04x over e001 15.0k, within 3.9% of SDPA softmax); 5-run 350M grid = 122.6 train / 127.5 GPU-h (+4% ovh), fits remaining 163.36 GPU-h with 35.9 h margin | e012 submitted 8807909-8807919 (5-run 350M grid: softmax_xs & wstieltjes_q3_d2_xs lr 6e-4/1.2e-3, asentmax_zi_xs lr 6e-4; fineweb25B 1 epoch, seed 1337, RNG restore, RESULTS_TAG=350m_fw25_rng; 11 chained 4:15 nextgen arrays, 7/8/11 segs, afterany) at 63f607f; dry-run + empty-dir run_lm.sh wrapper smoke + MIN_TRAIN_TOKENS guard ALL OK (tier 1 gpu-run exit 75) | 8807340 archived; next: verify seg 1 fineweb25B + seg 2 RNG restore, then score e012 and plot 350M length curves
+2026-11-29 19:27  e012 segment 1 (8807909_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.25 GPU-h, ckpt.pt written, fineweb25B (2.5B tok) + num_iter=15 (stieltjes) confirmed, no NaN/OOM; stop iters softmax 842/839 (32.1k tok/s), wstieltjes 6e-4 840 (32.7k), wstieltjes 1.2e-3 938 (accelerated to 40.2k->41.3k tok/s in seg 2, +28% faster than softmax), asentmax 6e-4 541 (20.7k); all segment allotments suffice; early val@750 softmax 1.2e-3 3.970 / wstieltjes 1.2e-3 4.049 / wstieltjes 6e-4 4.057 / softmax 6e-4 4.070 (val-train -0.04..+0.03) | 8807909 archived | segment 2 (8807910_0-4) running (~36 min, iter continuity verified; RNG-restore line buffered in run.log, to verify at seg 2 end); 8807911-8807919 pending | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
