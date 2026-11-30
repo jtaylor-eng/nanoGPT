@@ -8,20 +8,26 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 220
-spent_gpu_hours: 0.61
+spent_gpu_hours: 50.67
 max_jobs_in_flight: 18
 jobs:
-- 8811540
 - 8811541
-- 8811542
 - 8811543
 - 8811544
 - 8811545
+- 8813880
+- 8813881
+- 8813882
+- 8813883
+- 8813884
+- 8813885
 jobs_archived:
 - 8809475
 - 8809476
-last_wake: 2026-11-29 19:52:00
-next_id: 3
+- 8811540
+- 8811542
+last_wake: 2026-11-30 00:45:00
+next_id: 4
 backend: null
 model: null
 effort: null
@@ -130,3 +136,4 @@ baselines (`softmax_xs`: val 3.403 / ArXiv 16k 4.269 / PG-19 16k 3.843; `asentma
 - 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake pe-rope-lerope`.
 - 2026-11-29 17:20  e001: implemented RoPE/LeRoPE + NoPE ratios (`model.py`, `osc/rows.sh`, `eval_lengths.py`), passed Tier-1 GPU unit/parity/compile/RNG tests (`tests/test_pe_rope.py`), committed `4b6003a`, cloned on ascend, and submitted Tier-2 `debug-nextgen` 40-step 125M probes `8809475` (`rope_r12` + tests) and `8809476` (`lerope_r6`).
 - 2026-11-29 19:52  e001 done (0.61 GPU-h; A100 unit tests + all 6 probes + ABF smoke passed; measured 4770-step times: softmax 4.8h via FlashAttn-2, wstieltjes 11.3h, asentmax 12.5h). Committed `1135503` and submitted e002 (Batch 1: 12 runs, 0%/50% NoPE × RoPE/LeRoPE × 3 maps, ~120.4 GPU-h): softmax 2-seg chain `8811540->8811541`, sparse 4-seg chain `8811542->8811543->8811544->8811545`.
+- 2026-11-30 00:45  e002 seg 1 (`8811540`, `8811542`, 46.1 GPU-h) exited cleanly at `WALL_LIMIT_S=13800` (exit 4, 0 NaN; `fineweb25B` 2.5B tokens, `val - train <= 0.05`; verified `restored RNG state` + `val=3.3993/gap=+0.0194` on `softmax_lerope_r6` seg 2; revised e002 total ~112.6 GPU-h). Archived seg 1 ids and submitted e003 (Batch 2: 6 runs, 75% NoPE `_r3`, ~56.3 GPU-h) from immutable `.sha/4046dc2` worktree: softmax `8813880->8813881`, sparse `8813882->8813883->8813884->8813885`.
