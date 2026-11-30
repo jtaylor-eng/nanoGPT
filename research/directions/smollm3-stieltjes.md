@@ -8,10 +8,15 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 46.27
+spent_gpu_hours: 46.59
 max_jobs_in_flight: 8
 jobs:
-- 8818454
+- 8819102
+- 8819103
+- 8819104
+- 8819105
+- 8819106
+- 8819107
 jobs_archived:
 - 8809557
 - 8809558
@@ -25,8 +30,9 @@ jobs_archived:
 - 8813680
 - 8813681
 - 8816699
-last_wake: 2026-11-30 12:51:00
-next_id: 6
+- 8818454
+last_wake: 2026-11-30 14:03:00
+next_id: 7
 backend: null
 model: null
 effort: null
@@ -156,3 +162,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-11-30 11:06  e004 YaRN-NIAH partial audit: 8816699_0 (native_softmax_lora) COMPLETED exit 0:0 (0.40h; 96k YaRN=100.0% [40/40] 20.08GB, 128k YaRN=97.5% [39/40, 1 miss @depth 0.75] 24.86GB peak — confirming merged-LoRA OOM fix; niah_yarn.json synced); 8816699_1..3 (wstieltjes_d8, aswstieltjes_d8, aswstieltjes_d4) RUNNING cleanly at 00:34, all 3 passed 96k YaRN=100.0% (40/40, 20.08GB) and are evaluating 128k YaRN; keeping 8816699 in jobs until _1..3 finish before finalizing e004 and submitting e005.
 - 2026-11-30 11:42  e004 YaRN-NIAH partial audit: 8816699_3 (aswstieltjes_d4_nope9_lora) COMPLETED exit 0:0 (0.98h; 96k YaRN=100.0% [40/40] 20.08GB, 128k YaRN=97.5% [39/40, 1 miss @depth 0.55] 24.86GB peak — matching native_softmax_lora at 128k despite 22.9x sparser NoPE support; niah_yarn.json synced & figures updated); 8816699_1..2 (wstieltjes_d8, aswstieltjes_d8) RUNNING cleanly at 01:10 on 128k YaRN (~15m left, both 100.0% @96k); keeping 8816699 in jobs until _1..2 finish before finalizing e004 and deciding e005.
 - 2026-11-30 12:51  e004 done (8816699_0..3 all COMPLETED exit 0:0, 4.37h; e004 total 39.84 GPU-h, cumulative 46.27/80.0; 33.73h left): both d=8 Stieltjes rows hit 100.0% (40/40) at 128k YaRN S-NIAH (580/580 across 4k..128k, beating native_softmax_lora 97.5% by +2.5pt), beat softmax by +6.0 to +8.0pt on 64k MK-NIAH(d=8) (92%/92%/94% vs 86%), held PPL within +0.004..+0.015 nats across 4k..128k with aswstieltjes_d8 beating softmax at ArXiv 64k b15 (-0.0006) and LAMBADA -0.64pt; positive gate for backlog item 3 met -> added AdaSplash 1.5-entmax + pure-PyTorch entmax15 decode support, passed tier-1 RTX 4070 Ti Super wrapper smoke, archived 8816699, submitted e005 (8818454 sm3_e005_probe on debug-nextgen, ~0.4 GPU-h) @eabcbfd to probe asentmax_nope9 & wstieltjes_all36 zero-shot/throughput before e006.
+- 2026-11-30 14:03  e005 done (8818454 COMPLETED exit 0:0, 0.31h; cumulative 46.59/80.0, 33.41h left): asentmax_nope9 passed gen_check 20/20 (cos_min=0.999959) & 96k varlen (13.35GB), wstieltjes_all36 passed 4/4 (cos_min=0.999972); zero-shot entmax15 nope9 collapsed tail support to 4.49 keys (+0.1883 nats ArXiv 4k, 10.5x worse than d=8 Stieltjes), while wstieltjes all36 peaked at d=8 (+0.0500 nats, nope9/rope27 sup 498.7/237.8, res_max=1.14e-5); measured T=8k LoRA 12.41 s/step (asentmax_nope9) & 17.19 s/step (wstieltjes_d8_all36), 64k 1-doc 22.10s & 41.74s; archived 8818454, passed tier-1 GPU + Ascend venv smokes, submitted e006 matched 65.54M-tok LoRA (asentmax_nope9_lora + wstieltjes_d8_all36_lora: 8819102->8819103->8819104 train + 8819105 ppl + 8819106 sniah + 8819107 mkniah, ~26.5 GPU-h, holding ~7h for 96k/128k YaRN NIAH) @254a992.
