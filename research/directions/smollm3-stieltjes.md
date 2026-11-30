@@ -8,12 +8,16 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 0
+spent_gpu_hours: 0.07
 max_jobs_in_flight: 8
-jobs: [8809557, 8809558]
-jobs_archived: []
-last_wake: 2026-11-29T17:53:00
-next_id: 2
+jobs:
+- 8811883
+- 8811884
+jobs_archived:
+- 8809557
+- 8809558
+last_wake: 2026-11-29 20:18:00
+next_id: 3
 backend: null
 model: null
 effort: null
@@ -130,3 +134,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 ## Log
 - 2026-11-29 16:52  brief created (--dormant) on stieltjes_lm@07b9a28; waiting for `research-loop wake smollm3-stieltjes`.
 - 2026-11-29 17:53  e001 submitted (8809557 prep/tests/probe, 8809558 afterok:8809557 zero-shot baseline on debug-nextgen) @83fd916; built $SCRATCH/venvs/smollm3, prefetched SmolLM3-3B-Base & pg19 parquet, passed wrapper smoke.
+- 2026-11-29 20:18  e001 failed (8809557 0.07h, 8809558 cancelled): data prep + GQA Triton parity (fp32<=3.2e-7, bf16<=3.3e-3) passed, hard bf16 gen_check==20/20 hit 18/20 on post-passkey free-text ties; upgraded gen_check to logit cos/margin + native softmax baseline, submitted e002 (8811883 probe, 8811884 afterok:8811883 baseline on debug-nextgen) @6cbfa14.
