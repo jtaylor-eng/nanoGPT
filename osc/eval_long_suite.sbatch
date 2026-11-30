@@ -13,6 +13,7 @@
 set -euo pipefail
 
 : "${ROW:?ROW must be set (e.g. softmax_xs)}"
+export USER=${USER:-$(id -un)}
 export SCRATCH=${SCRATCH:-/fs/scratch/PAS2836/$USER}
 export REPO=${REPO:-$SCRATCH/wt/nanogpt/eval-long-64k}
 source "$REPO/osc/env.sh"
