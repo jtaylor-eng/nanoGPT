@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 831.71
+spent_gpu_hours: 833.05
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -89,7 +89,7 @@ jobs_archived:
 - 8807911
 - 8807912
 - 8807913
-last_wake: '2026-11-30T11:02:00-05:00'
+last_wake: '2026-11-30T11:29:00-05:00'
 next_id: 13
 wakes: 44
 ---
@@ -214,3 +214,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-30 07:05  e012 segment 4 (8807912_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.21 GPU-h (76.91 total), ckpt.pt written, fineweb25B (2.5B tok) + `restored RNG state` confirmed in all 5 run.logs (paired-window val-train lockstep through @3250: -0.012..-0.014; all gaps <= 0.064), no NaN/OOM; stop iters softmax 3375/3353 (32.3k/31.6k tok/s), wstieltjes 6e-4 3588 (36.2k, +12% vs softmax), wstieltjes 1.2e-3 4180 (40.4k, +28% vs softmax, +1067 iters/seg), asentmax 6e-4 2172 (20.8k); val@3250 softmax 1.2e-3 3.343 / wstieltjes 1.2e-3 3.373 (+0.030 vs softmax; @3750 3.267, @4000 3.302) / softmax 6e-4 3.373 / wstieltjes 6e-4 3.385 (+0.012; @3500 3.328); asentmax 6e-4 val@2000 3.538; projected total ~118 GPU-h (fits remaining 86.46 GPU-h with ~45 margin) | 8807912 archived | segment 5 (8807913_0-4) RUNNING since 07:02 (wstieltjes 1.2e-3 finishes + 4 evals in seg 5, ETA ~09:45), 8807914-8807919 PENDING (Dependency) | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 09:45  e012 wstieltjes_q3_d2_xs 1.2e-3 done (8807913_3 exit 0, 2.38 h seg 5, 17.76 GPU-h total incl. 4 evals vs 22.69 h e011 probe; all 4 resumes logged `restored RNG state`, fineweb25B 2.5B tok + num_iter=15 + eval token parity verified): train@2048 3.227 / val@2048 3.274 (gap +0.047 <= 0.08, -0.122 vs 125M e005), FineWeb 16k 3.283 (-0.172 vs 125M), ArXiv 2k/16k 3.815/4.209 (+0.393), PG-19 2k/16k 3.616/3.906 (+0.290); LR-induced NoPE collapse matches 125M e007 2.4e-3 shifted 2x down with width (ArXiv 16k tail: 101/192 = 53% NoPE heads <1.5 keys, pmax 0.746; FineWeb 16k: 0/192) | local results synced, figure figures/e012_lengths.png created, RESULTS.md regenerated | 8807913_0,1,2,4 still RUNNING (~2.64 h; @3750 val softmax 1.2e-3 3.240 / 6e-4 3.271, wstieltjes 6e-4 3.280; asentmax 6e-4 @2500 3.456), 8807913 stays in jobs, 8807914-8807919 PENDING (Dependency) | nothing new submitted (e012 in flight; remote checkout stays at 63f607f; seg 6 tests wstieltjes 6e-4 + both softmax runs)
 2026-11-30 11:02  e012 segment 5 (8807913_0,1,2,4) ended: all 4 exit 4 = planned wall-limit checkpoint (17.77 GPU-h full seg 5, 94.67 cumulative across segs 1-5), ckpt.pt written, fineweb25B (2.5B tok) + `restored RNG state` confirmed in all 5 run.logs (paired-window val-train lockstep: @3750 -0.040..-0.043, @4000 +0.038..+0.042; all gaps <= 0.050), no NaN/OOM; stop iters softmax 4214/4199 (32.0k/32.3k tok/s), wstieltjes 6e-4 4521 (35.7k, +12% vs softmax; @4250 3.264, @4500 3.317), asentmax 6e-4 2719 (20.9k) | 8807914_3 no-op exit 0 (6 s, wstieltjes 1.2e-3 already done) | 8807913 archived | segment 6 (8807914_0,1,2,4) RUNNING since 10:54 (iter continuity + fineweb25B confirmed; wstieltjes 6e-4 ETA ~12:10, softmax 6e-4/1.2e-3 ETA ~13:45; projected total ~116.2 GPU-h); 8807915-8807919 PENDING (Dependency) | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
+2026-11-30 11:29  trigger 8807914_3 = wstieltjes_q3_d2_xs 1.2e-3 no-op exit 0 (6 s, 0.00 h; TRAIN_DONE + 4 evals already scored in seg 5, `[sanity] val=3.2740 train=3.2269 gap=+0.0471 OK`), nothing new finished | segment 6 (8807914_0,1,2,4) RUNNING 33 min, no NaN/OOM: wstieltjes 6e-4 @4650 (36.1k tok/s, ETA ~12:15), softmax 6e-4 @4330 (32.0k, val@4250 3.255, gap -0.035), softmax 1.2e-3 @4320 (32.2k, val@4250 3.221, gap -0.037; lockstep with wstieltjes 6e-4 @4250 3.264 gap -0.039), asentmax 6e-4 @2790 (21.0k, val@2750 3.488, gap +0.073) | 8807914-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
