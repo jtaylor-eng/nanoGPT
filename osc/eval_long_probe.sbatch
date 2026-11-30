@@ -91,8 +91,9 @@ sys.path.insert(0, REPO)
 from model import GPTConfig, GPT
 from stieltjes.triton_stieltjes import stieltjes_solver_residual
 
-# 1. Check verification diffs against existing arxiv.json
+# 1. Check verification diffs against existing arxiv.json (defer assertion until OUT_JSON is written)
 verify = {}
+verify_failures = []
 for row, tol in (("softmax_xs", 1e-4), ("ssmax_xs", 1e-3), ("adatemp_xs", 1e-3)):
     ref = json.load(open(f"{CKPT_ROOT}/{row}/lr1.2e-3/arxiv.json"))
     got = json.load(open(f"{TMPDIR}/verify_{row}.json"))
@@ -101,9 +102,11 @@ for row, tol in (("softmax_xs", 1e-4), ("ssmax_xs", 1e-3), ("adatemp_xs", 1e-3))
         r_loss = ref["lengths"][L]["val_loss"]
         g_loss = got["lengths"][L]["val_loss"]
         diff = abs(r_loss - g_loss)
-        verify[row][L] = {"ref": r_loss, "got": g_loss, "abs_diff": diff, "tol": tol, "ok": diff < tol}
-        print(f"VERIFY {row:12s} L={L:5s}: ref={r_loss:.6f} got={g_loss:.6f} diff={diff:.2e} (tol={tol:.0e})", flush=True)
-        assert diff < tol, f"verify failed for {row} L={L}: diff={diff} >= {tol}"
+        ok = diff < tol
+        verify[row][L] = {"ref": r_loss, "got": g_loss, "abs_diff": diff, "tol": tol, "ok": ok}
+        print(f"VERIFY {row:12s} L={L:5s}: ref={r_loss:.6f} got={g_loss:.6f} diff={diff:.2e} (tol={tol:.0e}) {'OK' if ok else 'WARN'}", flush=True)
+        if not ok:
+            verify_failures.append(f"{row} L={L}: diff={diff:.2e} >= {tol:.0e}")
 
 # 2. Collect probe metrics (val_loss, eval_s, tok_per_s, peak_vram_gb)
 probe = {}
@@ -187,6 +190,8 @@ summary = {
 with open(OUT_JSON, "w") as f:
     json.dump(summary, f, indent=2)
 print("WROTE", OUT_JSON, flush=True)
+if verify_failures:
+    raise AssertionError("verify failed: " + "; ".join(verify_failures))
 PY
 
 echo "DONE $(date -Iseconds)"

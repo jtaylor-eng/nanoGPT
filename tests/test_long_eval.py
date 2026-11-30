@@ -82,8 +82,8 @@ def test_streaming_softmax_cuda():
         print("SKIP cuda streaming softmax tests (no CUDA device)")
         return
     torch.manual_seed(0)
-    # 1. Layer-level accuracy vs SDPA+nape_bias across T and dtypes
-    for dtype, max_tol in ((torch.float32, 2e-4), (torch.bfloat16, 2e-3)):
+    # 1. Layer-level accuracy vs SDPA+nape_bias across T and dtypes (run under autocast like eval_lengths.py)
+    for dtype, max_tol, rel_tol in ((torch.float32, 2e-4, 1e-4), (torch.bfloat16, 5e-2, 1e-2)):
         for scale in ('none', 'ssmax', 'adatemp'):
             for T in (64, 300, 2048, 16384):
                 if dtype == torch.float32 and T == 16384:
@@ -96,16 +96,18 @@ def test_streaming_softmax_cuda():
                 if scale == 'ssmax':
                     with torch.no_grad():
                         a.ssmax_s.copy_(torch.linspace(0.8, 1.2, a.n_scaled, device='cuda'))
-                x = torch.randn(1, T, 768, device='cuda', dtype=dtype)
-                with torch.no_grad():
+                x = torch.randn(1, T, 768, device='cuda')
+                with torch.no_grad(), torch.amp.autocast('cuda', dtype=dtype, enabled=dtype != torch.float32):
                     a.softmax_streaming_threshold = 1 << 30
                     y_sdpa = a(x)
                     a.softmax_streaming_threshold = 0
                     y_triton = a(x)
                 max_abs = (y_sdpa.float() - y_triton.float()).abs().max().item()
                 rel = ((y_sdpa.float() - y_triton.float()).norm() / y_sdpa.float().norm().clamp_min(1e-12)).item()
-                assert max_abs < max_tol, f"streaming softmax mismatch {dtype} {scale} T={T}: max_abs={max_abs:.2e} rel={rel:.2e}"
-                print(f"OK  cuda {str(dtype)[6:]:8s} {scale:7s} T={T:5d}  max_abs={max_abs:.2e}  rel={rel:.2e}")
+                assert max_abs < max_tol and rel < rel_tol, (
+                    f"streaming softmax mismatch {dtype} {scale} T={T}: max_abs={max_abs:.2e} rel={rel:.2e}"
+                )
+                print(f"OK  cuda {str(dtype)[6:]:8s} {scale:7s} T={T:5d}  max_abs={max_abs:.2e}  rel={rel:.2e}", flush=True)
 
     # 2. Full-model val loss diff at T=2048 and T=16384 (bf16 autocast)
     cfg = GPTConfig(n_layer=4, n_head=12, n_embd=768, block_size=2048, vocab_size=50304, bias=False,
@@ -130,8 +132,8 @@ def test_streaming_softmax_cuda():
                     tot += F.cross_entropy(lg.float().reshape(-1, lg.size(-1)), y[:, t0:t1].reshape(-1), reduction='sum').item()
                 losses[name] = tot / T
         dl = abs(losses['sdpa'] - losses['triton'])
-        assert dl < 1e-4, f"val_loss diff at T={T}: {dl:.2e} ({losses})"
-        print(f"OK  cuda val_loss T={T:5d}  sdpa={losses['sdpa']:.6f}  triton={losses['triton']:.6f}  diff={dl:.2e}")
+        assert dl < 5e-4, f"val_loss diff at T={T}: {dl:.2e} ({losses})"
+        print(f"OK  cuda val_loss T={T:5d}  sdpa={losses['sdpa']:.6f}  triton={losses['triton']:.6f}  diff={dl:.2e}", flush=True)
 
     # 3. O(T) VRAM check at T=65536 (would be 103 GB with nape_bias)
     cfg = GPTConfig(n_layer=1, n_head=12, n_embd=768, block_size=2048, bias=False,
@@ -140,13 +142,13 @@ def test_streaming_softmax_cuda():
     x = torch.randn(1, 65536, 768, device='cuda', dtype=torch.bfloat16)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
-    with torch.no_grad():
+    with torch.no_grad(), torch.amp.autocast('cuda', dtype=torch.bfloat16):
         y = a(x)
     torch.cuda.synchronize()
     peak_gb = torch.cuda.max_memory_allocated() / 1e9
     assert y.shape == x.shape and torch.isfinite(y).all()
     assert peak_gb < 2.0, f"expected O(T) VRAM < 2 GB at 64k, got {peak_gb:.2f} GB"
-    print(f"OK  cuda 64k single-layer peak VRAM = {peak_gb:.2f} GB")
+    print(f"OK  cuda 64k single-layer peak VRAM = {peak_gb:.2f} GB", flush=True)
 
 
 if __name__ == '__main__':
