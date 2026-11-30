@@ -8,11 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 30.93
+spent_gpu_hours: 32.7
 max_jobs_in_flight: 8
 jobs:
-- 8813678
-- 8813679
 - 8813680
 - 8813681
 jobs_archived:
@@ -23,7 +21,9 @@ jobs_archived:
 - 8812211
 - 8812212
 - 8813677
-last_wake: 2026-11-30 08:22:00
+- 8813678
+- 8813679
+last_wake: 2026-11-30 08:43:00
 next_id: 5
 backend: null
 model: null
@@ -148,3 +148,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-11-30 05:32  e004 seg-1 complete & seg-2 resume audit: all four 8813677_0..3 COMPLETED exit 0:0 (13.36 GPU-h; steps 1228/1022/1012/1115; val@1000 softmax=2.3360, wstieltjes_d8=2.3408 [+0.0048], aswstieltjes_d8=2.3409 [+0.0049], aswstieltjes_d4=2.3492 [+0.0132]; val-train_avg -0.111..-0.106); all four 8813678_0..3 RUNNING and verified `restored RNG state` with exact step/cursor continuation; archived 8813677, waiting on 8813678->8813679->8813680/8813681.
 - 2026-11-30 07:23  e004 seg-2 partial audit: 8813678_0 (native_softmax_lora) COMPLETED exit 0:0 (2.13h, 5.47h total; step 2000/2000, tokens_seen=65.54M, TRAIN_DONE written; val@2000=2.3342, val-train_avg=-0.1349, VRAM 10.94GB; verified DATA_SRC, restored RNG state); 8813678_1..3 still RUNNING cleanly at steps 1680/1660/1760 (val@1600 softmax=2.3347, wstieltjes_d8=2.3391 [+0.0044], aswstieltjes_d8=2.3391 [+0.0044], aswstieltjes_d4=2.3450 [+0.0103]); keeping 8813678 in jobs until _1..3 finish, waiting on 8813678->8813679->8813680/8813681.
 - 2026-11-30 08:22  e004 seg-2 partial audit: 8813678_3 (aswstieltjes_d4_nope9_lora) COMPLETED exit 0:0 (2.73h, 6.07h total; step 2000/2000, tokens_seen=65.54M, TRAIN_DONE + final.json written; val@2000=2.3440 [+0.0099 vs softmax 2.3342], val-train_avg=-0.1353, VRAM 10.95GB; verified DATA_SRC, stieltjes_extra=590,112, restored RNG state); 8813678_1 (wstieltjes_d8) & 8813678_2 (aswstieltjes_d8) still RUNNING cleanly at steps 1980 & 1960/2000 (val@1800 softmax=2.3344, wstieltjes_d8=2.3387 [+0.0043], aswstieltjes_d8=2.3386 [+0.0042], aswstieltjes_d4=2.3446 [+0.0102]); keeping 8813678 in jobs until _1..2 finish, waiting on 8813678->8813679->8813680/8813681.
+- 2026-11-30 08:43  e004 training complete & eval arrays running: all four 8813678_0..3 COMPLETED exit 0:0 (11.34h; 24.71h total train across 8813677-8813679 vs ~25.0h est; step 2000/2000, tokens_seen=65.54M, DATA_SRC & restored RNG state verified on all 4; val@2000 softmax=2.3342, wstieltjes_d8=2.3385 [+0.0043], aswstieltjes_d8=2.3385 [+0.0043], aswstieltjes_d4=2.3440 [+0.0099]; val-train_avg -0.1353..-0.1346; VRAM 10.94-10.95GB) and 8813679_0..3 exited cleanly in 10s (TRAIN_DONE); archived 8813678 & 8813679; 8813680_0..3 (PPL/diag: LAMBADA done on all 4 at 5,153 ex — softmax 69.71%, wstieltjes_d8 69.14% [-0.56pt], aswstieltjes_d8 69.07% [-0.64pt], aswstieltjes_d4 68.27% [-1.44pt]; ArXiv 4k..32k progressing cleanly) and 8813681_0..3 (NIAH: 4k/8k 100% on all 4) RUNNING, waiting on 8813680 & 8813681.
