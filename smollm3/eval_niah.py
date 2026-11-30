@@ -297,7 +297,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--model_id", default="HuggingFaceTB/SmolLM3-3B-Base")
     p.add_argument("--adapter_dir", default="")
-    p.add_argument("--mode", default="softmax", choices=["softmax", "wstieltjes", "aswstieltjes"])
+    p.add_argument("--mode", default="softmax", choices=["softmax", "wstieltjes", "aswstieltjes", "entmax", "asentmax"])
     p.add_argument("--layers", default="nope9")
     p.add_argument("--stieltjes_q", type=float, default=3.0)
     p.add_argument("--stieltjes_window", type=float, default=2.0)

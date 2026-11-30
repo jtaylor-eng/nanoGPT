@@ -20,12 +20,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from smollm3.eval_niah import greedy_generate_full_prefill, greedy_generate_kv
 from smollm3.patch_attn import (
     chunked_lm_head_ce,
+    entmax15_eager_attention,
     get_nope_layer_indices,
     measure_native_nope_score_gaps,
     patch_smollm3_attention,
     repeat_kv,
     stieltjes_eager_attention,
 )
+from stieltjes.adasplash_entmax import sparse_attn as adasplash_sparse_attn
 from stieltjes.triton_stieltjes import stieltjes_attention
 
 
@@ -106,18 +108,26 @@ def test_chunked_lm_head_ce_parity():
 
 
 def test_tiny_kv_cache_decode_parity():
-    """Verify KV-cached greedy decode matches full prefill for both wstieltjes and aswstieltjes."""
+    """Verify KV-cached greedy decode matches full prefill for wstieltjes, aswstieltjes, entmax, asentmax, and all36."""
     torch.manual_seed(1)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     cfg = _tiny_smollm3_config()
     cfg._attn_implementation = "sdpa"
-    for mode in ("wstieltjes", "aswstieltjes"):
+    for mode, layers in (
+        ("wstieltjes", "nope9"),
+        ("aswstieltjes", "nope9"),
+        ("entmax", "nope9"),
+        ("asentmax", "nope9"),
+        ("wstieltjes", "all36"),
+    ):
         m = SmolLM3ForCausalLM(cfg).to(dev).eval()
-        patch_smollm3_attention(m, mode=mode, layers="nope9", stieltjes_q=3.0, stieltjes_window=3.0, as_zero_init=0.05)
-        if mode == "aswstieltjes":
+        patched = patch_smollm3_attention(
+            m, mode=mode, layers=layers, stieltjes_q=3.0, stieltjes_window=3.0, as_zero_init=0.05
+        )
+        if mode in ("aswstieltjes", "asentmax"):
             # Perturb AS scale weights so log(pos+2)**gamma is non-trivial across positions!
             with torch.no_grad():
-                for idx in (3, 7):
+                for idx in patched:
                     a = m.model.layers[idx].self_attn
                     a.scale_beta.weight.normal_(0, 0.05)
                     a.scale_gamma.weight.normal_(0, 0.05)
@@ -136,14 +146,14 @@ def test_tiny_kv_cache_decode_parity():
             )
             o_full = m.model(input_ids=ids, use_cache=False)
             max_diff = (o_dec.last_hidden_state[:, -1] - o_full.last_hidden_state[:, -1]).abs().max().item()
-            assert max_diff < 5e-4, f"{mode}: KV decode vs full prefill hidden diff={max_diff}"
+            assert max_diff < 5e-4, f"{mode}/{layers}: KV decode vs full prefill hidden diff={max_diff}"
 
             kv_toks, kv_logits = greedy_generate_kv(m, ids, max_new_tokens=10, return_step_logits=True)
             full_toks, full_logits = greedy_generate_full_prefill(m, ids, max_new_tokens=10, return_step_logits=True)
-            assert kv_toks == full_toks, f"{mode}: kv={kv_toks} != full={full_toks}"
+            assert kv_toks == full_toks, f"{mode}/{layers}: kv={kv_toks} != full={full_toks}"
             s1_diff = (kv_logits[1] - full_logits[1]).abs().max().item()
-            assert s1_diff < 5e-4, f"{mode}: step1 logit diff={s1_diff}"
-        print(f"OK test_tiny_kv_cache_decode_parity ({mode}, max_diff={max_diff:.2e}, s1_logit_diff={s1_diff:.2e})")
+            assert s1_diff < 5e-4, f"{mode}/{layers}: step1 logit diff={s1_diff}"
+        print(f"OK test_tiny_kv_cache_decode_parity ({mode}/{layers}, max_diff={max_diff:.2e}, s1_logit_diff={s1_diff:.2e})")
 
 
 def test_gqa_triton_vs_eager_cuda():
@@ -202,6 +212,47 @@ def test_gqa_triton_vs_eager_cuda():
                     f"OK GQA Triton vs eager {str(dtype)[6:]:8s} T={T:4d} d={window:.1f} "
                     f"out={eo:.1e} dq={eq:.1e} dk={ek:.1e} dv={ev:.1e}"
                 )
+
+    # Also verify AdaSplash 1.5-entmax GQA (4->16, D=128, bf16) vs pure-PyTorch entmax15_eager_attention
+    # for both power-of-2 (varlen=None) and non-power-of-2 (varlen set, e.g. 96k YaRN)
+    for T, use_vl in ((512, False), (384, True)):
+        q = (torch.randn(B, H_q, T, D, device="cuda", dtype=torch.bfloat16) * 1.5).requires_grad_(True)
+        k = (torch.randn(B, H_kv, T, D, device="cuda", dtype=torch.bfloat16) * 1.5).requires_grad_(True)
+        v = (torch.randn(B, H_kv, T, D, device="cuda", dtype=torch.bfloat16) * 1.5).requires_grad_(True)
+        q2, k2, v2 = [x.detach().clone().requires_grad_(True) for x in (q, k, v)]
+        vl = torch.full((B,), T, dtype=torch.int32, device="cuda") if use_vl else None
+        o_tri = adasplash_sparse_attn(
+            q.contiguous(),
+            repeat_kv(k, n_rep).contiguous(),
+            repeat_kv(v, n_rep).contiguous(),
+            alpha=1.5,
+            is_causal=True,
+            varlen=vl,
+            niter=10,
+            alibi_slopes=None,
+        )
+        o_eag = entmax15_eager_attention(
+            q2,
+            repeat_kv(k2, n_rep),
+            repeat_kv(v2, n_rep),
+            attention_mask=None,
+            sm_scale=sm_scale,
+        )
+        g = torch.randn_like(o_tri)
+        o_tri.backward(g)
+        o_eag.backward(g)
+
+        def rel(a, b):
+            return ((a.float() - b.float()).norm() / b.float().norm().clamp_min(1e-12)).item()
+
+        eo, eq, ek, ev = rel(o_tri, o_eag), rel(q.grad, q2.grad), rel(k.grad, k2.grad), rel(v.grad, v2.grad)
+        assert eo < 2e-2 and eq < 3e-2 and ek < 3e-2 and ev < 3e-2, (
+            f"Entmax15 mismatch T={T} vl={use_vl}: out={eo:.2e} dq={eq:.2e} dk={ek:.2e} dv={ev:.2e}"
+        )
+        print(
+            f"OK GQA AdaSplash entmax15 bf16 T={T:4d} vl={str(use_vl):5s} "
+            f"out={eo:.1e} dq={eq:.1e} dk={ek:.1e} dv={ev:.1e}"
+        )
 
 
 def test_real_smollm3_gen_check_and_data():
@@ -404,7 +455,7 @@ def test_lora_resume_parity_and_diag_nope():
         print("SKIP LoRA resume parity (peft not installed in this venv)")
         return
 
-    for mode in ("wstieltjes", "aswstieltjes"):
+    for mode in ("wstieltjes", "aswstieltjes", "asentmax"):
         # Reference 4-step uninterrupted run
         set_seed(42)
         base_ref = SmolLM3ForCausalLM(cfg)
@@ -480,7 +531,7 @@ def test_lora_resume_parity_and_diag_nope():
             m_b.eval()
             diag = run_nope_diag(m_b, base_b._stieltjes_patch_meta, bin_path, doc_len=65, lengths=[32], n_docs=2, device="cpu")
             assert "32" in diag["lengths"] and diag["lengths"]["32"]["mean_across_nope9"]["support_tail_mean"] > 0
-            if mode == "aswstieltjes":
+            if mode in ("aswstieltjes", "asentmax"):
                 assert "as_scaler_summary" in diag["lengths"]["32"]
                 assert diag["lengths"]["32"]["as_scaler_summary"]["scaler_4096_mean"] > 0.5
 
@@ -506,7 +557,7 @@ def test_merged_lora_eval_parity():
     ids = torch.randint(1, cfg.vocab_size, (1, 32))
     lora_cfg = LoraConfig(r=4, lora_alpha=8, lora_dropout=0.0, target_modules=LORA_TARGETS, bias="none", task_type="CAUSAL_LM")
 
-    for mode in ("softmax", "aswstieltjes"):
+    for mode in ("softmax", "aswstieltjes", "asentmax"):
         base = SmolLM3ForCausalLM(cfg).eval()
         init_sd = {k: v.clone() for k, v in base.state_dict().items()}
         if mode != "softmax":
@@ -516,7 +567,7 @@ def test_merged_lora_eval_parity():
             for n, p in m_unmerged.named_parameters():
                 if "lora_A" in n or "lora_B" in n:
                     p.normal_(0, 0.02)
-            if mode == "aswstieltjes":
+            if mode in ("aswstieltjes", "asentmax"):
                 for idx in (3, 7):
                     a = m_unmerged.base_model.model.model.layers[idx].self_attn
                     a.scale_beta.weight.normal_(0, 0.05)

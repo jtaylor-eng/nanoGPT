@@ -117,58 +117,72 @@ def run_nope_diag(
                 flush=True,
             )
         else:
-            for idx in nope_indices:
+            is_entmax = mode in ("entmax", "asentmax")
+            patched_indices = patch_meta.get("patched_indices") or nope_indices
+            eval_indices = sorted(set(nope_indices) | set(patched_indices))
+            for idx in eval_indices:
                 attn = base.model.layers[idx].self_attn
-                attn.collect_stats = True
-                attn.collect_residual = True
-            per_layer_sup: dict[int, list[float]] = {idx: [] for idx in nope_indices}
-            per_layer_ent: dict[int, list[float]] = {idx: [] for idx in nope_indices}
-            per_layer_pmax: dict[int, list[float]] = {idx: [] for idx in nope_indices}
-            per_layer_res: dict[int, list[float]] = {idx: [] for idx in nope_indices}
+                if hasattr(attn, "_stieltjes_cfg"):
+                    attn.collect_stats = True
+                    attn.collect_residual = not is_entmax
+            per_layer_sup: dict[int, list[float]] = {idx: [] for idx in eval_indices}
+            per_layer_ent: dict[int, list[float]] = {idx: [] for idx in eval_indices}
+            per_layer_pmax: dict[int, list[float]] = {idx: [] for idx in eval_indices}
+            per_layer_res: dict[int, list[float]] = {idx: [] for idx in eval_indices}
             try:
                 for d in range(k_docs):
                     toks = np.asarray(arr[d * doc_len : d * doc_len + L], dtype=np.int64)
                     ids = torch.from_numpy(toks).unsqueeze(0).to(device)
                     base.model(input_ids=ids, use_cache=False)
-                    for idx in nope_indices:
+                    for idx in eval_indices:
                         attn = base.model.layers[idx].self_attn
-                        st = (attn.last_diag or {}).get("stats", {})
+                        st = (getattr(attn, "last_diag", None) or {}).get("stats", {})
                         if st:
                             per_layer_sup[idx].append(float(np.mean(st["support_tail"])))
                             per_layer_ent[idx].append(float(np.mean(st["entropy_tail"])))
                             per_layer_pmax[idx].append(float(np.mean(st["pmax_tail"])))
-                        if attn.last_residual is not None:
+                        if getattr(attn, "last_residual", None) is not None:
                             per_layer_res[idx].append(float(attn.last_residual.max().item()))
             finally:
-                for idx in nope_indices:
+                for idx in eval_indices:
                     attn = base.model.layers[idx].self_attn
-                    attn.collect_stats = False
-                    attn.collect_residual = False
+                    if hasattr(attn, "_stieltjes_cfg"):
+                        attn.collect_stats = False
+                        attn.collect_residual = False
 
             per_layer = {}
-            for idx in nope_indices:
+            for idx in eval_indices:
                 per_layer[str(idx)] = {
                     "support_tail_mean": float(np.mean(per_layer_sup[idx])) if per_layer_sup[idx] else 0.0,
                     "entropy_tail_mean": float(np.mean(per_layer_ent[idx])) if per_layer_ent[idx] else 0.0,
                     "pmax_tail_mean": float(np.mean(per_layer_pmax[idx])) if per_layer_pmax[idx] else 0.0,
                     "residual_max": float(np.max(per_layer_res[idx])) if per_layer_res[idx] else 0.0,
                 }
+            nope_vals = [per_layer[str(idx)] for idx in nope_indices if str(idx) in per_layer]
             mean_all = {
-                "support_tail_mean": float(np.mean([v["support_tail_mean"] for v in per_layer.values()])),
-                "entropy_tail_mean": float(np.mean([v["entropy_tail_mean"] for v in per_layer.values()])),
-                "pmax_tail_mean": float(np.mean([v["pmax_tail_mean"] for v in per_layer.values()])),
-                "residual_max": float(np.max([v["residual_max"] for v in per_layer.values()])),
+                "support_tail_mean": float(np.mean([v["support_tail_mean"] for v in nope_vals])),
+                "entropy_tail_mean": float(np.mean([v["entropy_tail_mean"] for v in nope_vals])),
+                "pmax_tail_mean": float(np.mean([v["pmax_tail_mean"] for v in nope_vals])),
+                "residual_max": float(np.max([v["residual_max"] for v in nope_vals])),
             }
             rec = {
                 "mean_across_nope9": mean_all,
                 "per_layer": per_layer,
                 "eval_s": round(time.time() - t0, 2),
             }
-            if mode == "aswstieltjes" and L == lengths[0]:
+            if len(eval_indices) > len(nope_indices):
+                rope_vals = [per_layer[str(idx)] for idx in eval_indices if idx not in set(nope_indices)]
+                rec["mean_across_rope27"] = {
+                    "support_tail_mean": float(np.mean([v["support_tail_mean"] for v in rope_vals])),
+                    "entropy_tail_mean": float(np.mean([v["entropy_tail_mean"] for v in rope_vals])),
+                    "pmax_tail_mean": float(np.mean([v["pmax_tail_mean"] for v in rope_vals])),
+                    "residual_max": float(np.max([v["residual_max"] for v in rope_vals])),
+                }
+            if mode in ("aswstieltjes", "asentmax") and L == lengths[0]:
                 # Measure learned AS scaler on first doc at shortest L (extrapolated to 4k..128k)
                 toks = np.asarray(arr[0:L], dtype=np.int64)
                 ids = torch.from_numpy(toks).unsqueeze(0).to(device)
-                as_stats = _collect_as_scaler_stats(base, ids, nope_indices)
+                as_stats = _collect_as_scaler_stats(base, ids, eval_indices)
                 rec["as_scaler"] = {str(k): v for k, v in as_stats.items()}
                 if as_stats:
                     as_summary = {
@@ -194,7 +208,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--model_id", default="HuggingFaceTB/SmolLM3-3B-Base")
     p.add_argument("--adapter_dir", default="")
-    p.add_argument("--mode", default="softmax", choices=["softmax", "wstieltjes", "aswstieltjes"])
+    p.add_argument("--mode", default="softmax", choices=["softmax", "wstieltjes", "aswstieltjes", "entmax", "asentmax"])
     p.add_argument("--layers", default="nope9")
     p.add_argument("--stieltjes_q", type=float, default=3.0)
     p.add_argument("--stieltjes_window", type=float, default=8.0)

@@ -137,11 +137,12 @@ def main():
     p.add_argument("--model_id", default="HuggingFaceTB/SmolLM3-3B-Base")
     p.add_argument("--data_dir", required=True)
     p.add_argument("--out_dir", required=True)
-    p.add_argument("--mode", default="wstieltjes", choices=["softmax", "wstieltjes", "aswstieltjes"])
+    p.add_argument("--mode", default="wstieltjes", choices=["softmax", "wstieltjes", "aswstieltjes", "entmax", "asentmax"])
     p.add_argument("--layers", default="nope9")
     p.add_argument("--stieltjes_q", type=float, default=3.0)
     p.add_argument("--stieltjes_window", type=float, default=2.0)
     p.add_argument("--stieltjes_num_iter", type=int, default=20)
+    p.add_argument("--entmax_niter", type=int, default=10)
     p.add_argument("--logit_scale", type=float, default=1.0)
     p.add_argument("--as_zero_init", type=float, default=0.05)
     p.add_argument("--lora_r", type=int, default=32)
@@ -215,6 +216,7 @@ def main():
             stieltjes_num_iter=args.stieltjes_num_iter,
             logit_scale=args.logit_scale,
             as_zero_init=args.as_zero_init,
+            entmax_niter=args.entmax_niter,
         )
         lora_cfg = LoraConfig(
             r=args.lora_r,

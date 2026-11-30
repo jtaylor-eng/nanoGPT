@@ -1,9 +1,10 @@
-"""Monkey-patch SmolLM3-3B-Base attention layers with windowed Stieltjes (+ optional AS scale).
+"""Monkey-patch SmolLM3-3B-Base attention layers with windowed Stieltjes or AdaSplash 1.5-entmax (+ optional AS scale).
 
 Supports:
-- Fused Triton Stieltjes (`stieltjes/triton_stieltjes.py`) on square causal prefill / training (GQA 4->16 via repeat_kv).
-- Exact pure-PyTorch Stieltjes decode helper (`N_q=1, N_k=T` with KV cache) and general masked/eager fallback.
-- Zero-init adaptive length scale (`aswstieltjes`): `scaler = 1 + softplus(beta(x)) * log(pos + 2) ** (2 * tanh(gamma(x)))`.
+- Fused Triton Stieltjes (`stieltjes/triton_stieltjes.py`) and AdaSplash entmax (`stieltjes/adasplash_entmax.py`)
+  on square causal prefill / training (GQA 4->16 via repeat_kv).
+- Exact pure-PyTorch Stieltjes & closed-form 1.5-entmax decode helpers (`N_q=1, N_k=T` with KV cache) and general masked/eager fallback.
+- Zero-init adaptive length scale (`aswstieltjes`, `asentmax`): `scaler = 1 + softplus(beta(x)) * log(pos + 2) ** (2 * tanh(gamma(x)))`.
 - Chunked `lm_head` + cross-entropy loss (with gradient checkpointing during training) to avoid 128k-vocab fp32 OOM.
 - Tail-query score-gap and attention-support diagnostics (O(64 * T_k) memory, safe up to T=64k).
 """
@@ -22,6 +23,12 @@ from torch.utils.checkpoint import checkpoint as grad_checkpoint
 
 from stieltjes.stieltjes_eager import _solve_lambda, _window_c, stieltjes_normalize
 from stieltjes.triton_stieltjes import stieltjes_attention, stieltjes_solver_residual
+try:
+    from stieltjes.adasplash_entmax import sparse_attn as adasplash_sparse_attn
+except Exception:
+    adasplash_sparse_attn = None
+
+VALID_MODES = ("softmax", "wstieltjes", "aswstieltjes", "entmax", "asentmax")
 
 
 def repeat_kv(hidden_states: torch.Tensor, n_rep: int) -> torch.Tensor:
@@ -124,6 +131,57 @@ def stieltjes_eager_attention(
     return out.to(query.dtype)
 
 
+def entmax15_normalize(scores: torch.Tensor) -> torch.Tensor:
+    """Exact closed-form 1.5-entmax normalization along the last dimension (`p_j = [0.5*s_j - tau]_+^2`).
+
+    Uses float64 cumulative moments over entries strictly inside the intrinsic window `(z - z_max > -1.0)`,
+    matching `stieltjes/adasplash_entmax.py` (`alpha=1.5`) without external `entmax` dependency and without
+    float32 cancellation at `T_k = 131,072`. Masked positions should be `<= -1e20` or `-inf`.
+    """
+    valid = torch.isfinite(scores) & (scores > -1e20)
+    s_clean = torch.where(valid, scores.float(), torch.full_like(scores.float(), float("-inf")))
+    z = 0.5 * s_clean
+    z_max = z.max(dim=-1, keepdim=True).values
+    z_max_safe = torch.where(torch.isfinite(z_max), z_max, torch.zeros_like(z_max))
+    z_shift = z - z_max_safe
+    z_sorted, _ = torch.sort(z_shift, dim=-1, descending=True)
+    # Any key with z_sorted <= -1.0 can never lie in the support of 1.5-entmax (since sum (z_i - tau)^2 = 1 => tau >= -1).
+    active = torch.isfinite(z_sorted) & (z_sorted > -1.0)
+    z_s = torch.where(active, z_sorted, torch.zeros_like(z_sorted)).double()
+    t_k = scores.shape[-1]
+    ks = torch.arange(1, t_k + 1, device=scores.device, dtype=torch.float64).view(
+        *([1] * (scores.dim() - 1)), t_k
+    )
+    s1 = z_s.cumsum(dim=-1)
+    s2 = (z_s * z_s).cumsum(dim=-1)
+    mean = s1 / ks
+    var = (s2 / ks - mean * mean).clamp(min=0.0)
+    disc = (1.0 / ks - var).clamp(min=0.0)
+    tau_k = mean - torch.sqrt(disc)
+    support = active & (tau_k < z_sorted.double()) & ((1.0 / ks) >= var - 1e-12)
+    k_star = support.sum(dim=-1, keepdim=True).clamp(min=1) - 1
+    tau = tau_k.gather(dim=-1, index=k_star).float()
+    p = (z_shift - tau).clamp(min=0.0).pow(2)
+    p = torch.where(valid, p, torch.zeros_like(p))
+    return p / p.sum(dim=-1, keepdim=True).clamp(min=1e-12)
+
+
+def entmax15_eager_attention(
+    query: torch.Tensor,
+    key: torch.Tensor,
+    value: torch.Tensor,
+    attention_mask: Optional[torch.Tensor],
+    sm_scale: float,
+) -> torch.Tensor:
+    """Exact fp32 1.5-entmax attention for decode (`T_q=1`), non-square, or masked inputs."""
+    t_q, t_k = query.shape[2], key.shape[2]
+    scores = torch.matmul(query.float(), key.float().transpose(-2, -1)) * float(sm_scale)
+    scores = _apply_mask_for_stieltjes(scores, attention_mask, t_q, t_k)
+    probs = entmax15_normalize(scores)
+    out = torch.matmul(probs, value.float())
+    return out.to(query.dtype)
+
+
 def _compute_tail_diagnostics(
     q: torch.Tensor,
     k_rep: torch.Tensor,
@@ -134,6 +192,7 @@ def _compute_tail_diagnostics(
     n_sample_q: int = 64,
     collect_gaps: bool = False,
     collect_stats: bool = False,
+    attn_family: str = "stieltjes",
 ) -> dict:
     """Sample up to `n_sample_q` queries from the last quarter of the sequence and compute
     score-gap quantiles and/or Stieltjes vs softmax support/entropy stats in O(n_sample_q * T_k)."""
@@ -186,14 +245,17 @@ def _compute_tail_diagnostics(
             out["gaps"] = gap_summary
 
         if collect_stats:
-            c = _window_c(float(stieltjes_q), stieltjes_window)
-            x = scores - scores.max(dim=-1, keepdim=True).values
-            lam = _solve_lambda(x, float(stieltjes_q), c, num_iter=max(30, int(num_iter)), eps=1e-6)
-            inv = (lam - x).clamp(min=1e-6).reciprocal()
-            w = inv.pow(float(stieltjes_q)) - c
-            on = (scores > -1e20) & (w > 0)
-            w = torch.where(on, w, torch.zeros_like(w))
-            p = w / w.sum(dim=-1, keepdim=True).clamp(min=1e-6)
+            if attn_family == "entmax":
+                p = entmax15_normalize(scores)
+            else:
+                c = _window_c(float(stieltjes_q), stieltjes_window)
+                x = scores - scores.max(dim=-1, keepdim=True).values
+                lam = _solve_lambda(x, float(stieltjes_q), c, num_iter=max(30, int(num_iter)), eps=1e-6)
+                inv = (lam - x).clamp(min=1e-6).reciprocal()
+                w = inv.pow(float(stieltjes_q)) - c
+                on = (scores > -1e20) & (w > 0)
+                w = torch.where(on, w, torch.zeros_like(w))
+                p = w / w.sum(dim=-1, keepdim=True).clamp(min=1e-6)
             ent = -(p * torch.log(p.clamp_min(1e-30))).sum(dim=-1)
             nnz = (p > 0).sum(dim=-1).float()
             pmax = p.amax(dim=-1)
@@ -248,7 +310,7 @@ def _make_stieltjes_forward():
         cfg = self._stieltjes_cfg
 
         # Optional zero-init adaptive length scale on query states (exact position awareness for KV cache).
-        if cfg["mode"] == "aswstieltjes":
+        if cfg["mode"] in ("aswstieltjes", "asentmax"):
             if cache_position is not None:
                 log_pos = torch.log(cache_position.to(torch.float32) + 2.0).view(1, 1, t_q, 1)
             elif position_ids is not None:
@@ -270,10 +332,14 @@ def _make_stieltjes_forward():
 
         k_rep = repeat_kv(key_states, self.num_key_value_groups)
         v_rep = repeat_kv(value_states, self.num_key_value_groups)
-        sm_scale = float(self.scaling) * float(cfg["logit_scale"])
+        logit_scale = float(cfg["logit_scale"])
+        sm_scale = float(self.scaling) * logit_scale
+        is_entmax = cfg["mode"] in ("entmax", "asentmax")
         sq = float(cfg["stieltjes_q"])
         window = cfg["stieltjes_window"]
         num_iter = int(cfg["stieltjes_num_iter"])
+        entmax_alpha = float(cfg.get("entmax_alpha", 1.5))
+        entmax_niter = int(cfg.get("entmax_niter", 10))
 
         # Optional diagnostics on sampled tail queries (works at T=64k in <20 MB)
         if getattr(self, "collect_score_gaps", False) or getattr(self, "collect_stats", False):
@@ -286,6 +352,7 @@ def _make_stieltjes_forward():
                 num_iter=num_iter,
                 collect_gaps=getattr(self, "collect_score_gaps", False),
                 collect_stats=getattr(self, "collect_stats", False),
+                attn_family="entmax" if is_entmax else "stieltjes",
             )
 
         use_triton = (
@@ -295,7 +362,38 @@ def _make_stieltjes_forward():
             and t_q > 1
             and attention_mask is None
         )
-        if use_triton:
+        if is_entmax:
+            can_adasplash = (
+                use_triton
+                and adasplash_sparse_attn is not None
+                and (query_states.dtype in (torch.bfloat16, torch.float16) or query_states.shape[-1] <= 64)
+            )
+            if can_adasplash:
+                q_in = query_states * logit_scale if logit_scale != 1.0 else query_states
+                varlen = (
+                    None
+                    if (t_q & (t_q - 1)) == 0
+                    else torch.full((b,), t_q, dtype=torch.int32, device=query_states.device)
+                )
+                attn_out = adasplash_sparse_attn(
+                    q_in.contiguous(),
+                    k_rep.contiguous(),
+                    v_rep.contiguous(),
+                    alpha=entmax_alpha,
+                    is_causal=True,
+                    varlen=varlen,
+                    niter=entmax_niter,
+                    alibi_slopes=None,
+                )
+            else:
+                attn_out = entmax15_eager_attention(
+                    query_states,
+                    k_rep,
+                    v_rep,
+                    attention_mask=attention_mask,
+                    sm_scale=sm_scale,
+                )
+        elif use_triton:
             attn_out = stieltjes_attention(
                 query_states.contiguous(),
                 k_rep.contiguous(),
@@ -347,13 +445,15 @@ def patch_smollm3_attention(
     stieltjes_num_iter: int = 20,
     logit_scale: float = 1.0,
     as_zero_init: float = 0.05,
+    entmax_alpha: float = 1.5,
+    entmax_niter: int = 10,
 ) -> list[int]:
     """Patch target attention layers of a SmolLM3ForCausalLM in place.
 
     Returns the list of patched layer indices. When `mode == 'softmax'`, leaves the model
     untouched and returns `[]`.
     """
-    if mode not in ("softmax", "wstieltjes", "aswstieltjes"):
+    if mode not in VALID_MODES:
         raise ValueError(f"Unsupported mode: {mode!r}")
     base = _unwrap_smollm3_for_causal_lm(model)
     cfg = base.config
@@ -369,6 +469,8 @@ def patch_smollm3_attention(
         "stieltjes_num_iter": int(stieltjes_num_iter),
         "logit_scale": float(logit_scale),
         "as_zero_init": float(as_zero_init),
+        "entmax_alpha": float(entmax_alpha),
+        "entmax_niter": int(entmax_niter),
     }
 
     if mode == "softmax":
@@ -387,6 +489,8 @@ def patch_smollm3_attention(
             "stieltjes_num_iter": int(stieltjes_num_iter),
             "logit_scale": float(logit_scale),
             "as_zero_init": float(as_zero_init),
+            "entmax_alpha": float(entmax_alpha),
+            "entmax_niter": int(entmax_niter),
         }
         attn.force_eager = False
         attn.collect_score_gaps = False
@@ -394,7 +498,7 @@ def patch_smollm3_attention(
         attn.collect_residual = False
         attn.last_diag = None
         attn.last_residual = None
-        if mode == "aswstieltjes":
+        if mode in ("aswstieltjes", "asentmax"):
             dev = attn.q_proj.weight.device
             attn.scale_beta = nn.Linear(hidden_size, num_heads, bias=True, device=dev, dtype=torch.float32)
             attn.scale_gamma = nn.Linear(hidden_size, num_heads, bias=True, device=dev, dtype=torch.float32)
@@ -489,6 +593,8 @@ def load_stieltjes_extras(model, out_dir: str) -> dict:
             stieltjes_num_iter=meta["stieltjes_num_iter"],
             logit_scale=meta.get("logit_scale", 1.0),
             as_zero_init=meta.get("as_zero_init", 0.05),
+            entmax_alpha=meta.get("entmax_alpha", 1.5),
+            entmax_niter=meta.get("entmax_niter", 10),
         )
     extras_path = os.path.join(out_dir, "stieltjes_extras.pt")
     if os.path.exists(extras_path):
