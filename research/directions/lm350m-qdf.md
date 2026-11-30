@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 794.33
+spent_gpu_hours: 813.54
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -15,7 +15,6 @@ effort: high
 max_turns: 120
 timeout_minutes: 60
 jobs:
-- 8807912
 - 8807913
 - 8807914
 - 8807915
@@ -89,7 +88,8 @@ jobs_archived:
 - 8807909
 - 8807910
 - 8807911
-last_wake: '2026-11-30T02:42:00-05:00'
+- 8807912
+last_wake: '2026-11-30T07:05:00-05:00'
 next_id: 13
 wakes: 44
 ---
@@ -211,3 +211,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-29 19:27  e012 segment 1 (8807909_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.25 GPU-h, ckpt.pt written, fineweb25B (2.5B tok) + num_iter=15 (stieltjes) confirmed, no NaN/OOM; stop iters softmax 842/839 (32.1k tok/s), wstieltjes 6e-4 840 (32.7k), wstieltjes 1.2e-3 938 (accelerated to 40.2k->41.3k tok/s in seg 2, +28% faster than softmax), asentmax 6e-4 541 (20.7k); all segment allotments suffice; early val@750 softmax 1.2e-3 3.970 / wstieltjes 1.2e-3 4.049 / wstieltjes 6e-4 4.057 / softmax 6e-4 4.070 (val-train -0.04..+0.03) | 8807909 archived | segment 2 (8807910_0-4) running (~36 min, iter continuity verified; RNG-restore line buffered in run.log, to verify at seg 2 end); 8807911-8807919 pending | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-29 23:23  e012 segment 2 (8807910_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.22 GPU-h (38.47 total), ckpt.pt written, fineweb25B (2.5B tok) + `restored RNG state` confirmed in all 5 run.logs (paired-window val-train identical across aligned runs through @1750: -0.001..+0.000), no NaN/OOM; stop iters softmax 1687/1683 (32.2k tok/s), wstieltjes 6e-4 1717 (34.7k->35.1k), wstieltjes 1.2e-3 2032 (41.8k, +30% faster than softmax, +1094 iters/seg), asentmax 6e-4 1084 (20.7k); projected total ~118-121 GPU-h; val@1750 softmax 1.2e-3 3.534 / softmax 6e-4 3.572 / wstieltjes 1.2e-3 3.580 / wstieltjes 6e-4 3.586 (val-train <= 0.071 everywhere) | 8807910 archived | segment 3 (8807911_0-4) running (~35 min, iter continuity verified); 8807912-8807919 pending | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 02:42  e012 segment 3 (8807911_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.23 GPU-h (57.70 total), ckpt.pt written, fineweb25B (2.5B tok) + `restored RNG state` confirmed in all 5 run.logs (paired-window val-train lockstep through @2500: +0.069..+0.072; all gaps <= 0.074), no NaN/OOM; stop iters softmax 2528/2520 (31.9k tok/s), wstieltjes 6e-4 2646 (35.7k, +12% vs softmax), wstieltjes 1.2e-3 3113 (41.2k, +29% vs softmax, +1081 iters/seg), asentmax 6e-4 1627 (20.8k); val@2500 softmax 1.2e-3 3.464 / softmax 6e-4 3.493 / wstieltjes 1.2e-3 3.496 (+0.032 vs softmax, narrowed from +0.045 @1750; @3000 3.404) / wstieltjes 6e-4 3.504 (+0.011); asentmax 6e-4 val@1500 3.675; projected total ~117-120 GPU-h (fits remaining 105.67 GPU-h) | 8807911 archived | segment 4 (8807912_0-4) PENDING (Priority, ETA 03:59), 8807913-8807919 PENDING (Dependency) | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
+2026-11-30 07:05  e012 segment 4 (8807912_0-4) ended: all 5 exit 4 = planned wall-limit checkpoint, 19.21 GPU-h (76.91 total), ckpt.pt written, fineweb25B (2.5B tok) + `restored RNG state` confirmed in all 5 run.logs (paired-window val-train lockstep through @3250: -0.012..-0.014; all gaps <= 0.064), no NaN/OOM; stop iters softmax 3375/3353 (32.3k/31.6k tok/s), wstieltjes 6e-4 3588 (36.2k, +12% vs softmax), wstieltjes 1.2e-3 4180 (40.4k, +28% vs softmax, +1067 iters/seg), asentmax 6e-4 2172 (20.8k); val@3250 softmax 1.2e-3 3.343 / wstieltjes 1.2e-3 3.373 (+0.030 vs softmax; @3750 3.267, @4000 3.302) / softmax 6e-4 3.373 / wstieltjes 6e-4 3.385 (+0.012; @3500 3.328); asentmax 6e-4 val@2000 3.538; projected total ~118 GPU-h (fits remaining 86.46 GPU-h with ~45 margin) | 8807912 archived | segment 5 (8807913_0-4) RUNNING since 07:02 (wstieltjes 1.2e-3 finishes + 4 evals in seg 5, ETA ~09:45), 8807914-8807919 PENDING (Dependency) | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
