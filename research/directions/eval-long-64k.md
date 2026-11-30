@@ -8,12 +8,12 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 0.07
+spent_gpu_hours: 0.57
 max_jobs_in_flight: 12
-jobs:
-- 8811525
+jobs: []
 jobs_archived:
 - 8809342
+- 8811525
 last_wake: 2026-11-29 19:45:10
 next_id: 3
 backend: null
