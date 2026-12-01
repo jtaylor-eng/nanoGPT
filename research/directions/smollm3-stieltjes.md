@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 60.96
+spent_gpu_hours: 61.3
 max_jobs_in_flight: 8
 jobs:
 - 8819104
@@ -31,7 +31,7 @@ jobs_archived:
 - 8818454
 - 8819102
 - 8819103
-last_wake: 2026-11-30 21:22:00
+last_wake: 2026-11-30 21:41:00
 next_id: 7
 backend: null
 model: null
@@ -165,3 +165,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-11-30 14:03  e005 done (8818454 COMPLETED exit 0:0, 0.31h; cumulative 46.59/80.0, 33.41h left): asentmax_nope9 passed gen_check 20/20 (cos_min=0.999959) & 96k varlen (13.35GB), wstieltjes_all36 passed 4/4 (cos_min=0.999972); zero-shot entmax15 nope9 collapsed tail support to 4.49 keys (+0.1883 nats ArXiv 4k, 10.5x worse than d=8 Stieltjes), while wstieltjes all36 peaked at d=8 (+0.0500 nats, nope9/rope27 sup 498.7/237.8, res_max=1.14e-5); measured T=8k LoRA 12.41 s/step (asentmax_nope9) & 17.19 s/step (wstieltjes_d8_all36), 64k 1-doc 22.10s & 41.74s; archived 8818454, passed tier-1 GPU + Ascend venv smokes, submitted e006 matched 65.54M-tok LoRA (asentmax_nope9_lora + wstieltjes_d8_all36_lora: 8819102->8819103->8819104 train + 8819105 ppl + 8819106 sniah + 8819107 mkniah, ~26.5 GPU-h, holding ~7h for 96k/128k YaRN NIAH) @254a992.
 - 2026-11-30 17:42  e006 seg-1 complete & seg-2 resume audit: both 8819102_0..1 COMPLETED exit 0:0 (7.02 GPU-h; sha=254a992; asentmax_nope9 step 985/2000 @12.61s/step 10.84GB, wstieltjes_d8_all36 step 728/2000 @17.0s/step 10.83GB; verified DATA_SRC, train_tokens=65.54M, stieltjes_extra=590,112 on asentmax, val-train_avg -0.180..-0.117); both 8819103_0..1 RUNNING and verified `restored RNG state` with exact step/cursor continuation (asentmax val@1000=2.3636 [+0.0276 vs e004 softmax 2.3360, +0.0227 vs aswstieltjes_d8 2.3409], all36 val@600=2.3577); archived 8819102, waiting on 8819103->8819104->8819105/8819106/8819107.
 - 2026-11-30 21:22  e006 seg-2 complete & asentmax training done: both 8819103_0..1 COMPLETED exit 0:0 (7.03h; steps 1984/1458) and 8819104_0 (asentmax_nope9_lora) COMPLETED exit 0:0 (0.09h; 7.11h total vs ~7.10h est; step 2000/2000, tokens_seen=65.54M, TRAIN_DONE + final.json synced; val@2000=2.3562 [+0.0220 vs e004 softmax 2.3342, +0.0177 vs aswstieltjes_d8 2.3385, +0.0122 vs aswstieltjes_d4 2.3440], val-train_avg=-0.0965, VRAM 10.84GB; verified DATA_SRC, stieltjes_extra=590,112, restored RNG state on seg 2 & 3); 8819104_1 (wstieltjes_d8_all36_lora) RUNNING cleanly past step 1500/2000 with verified `restored RNG state` from step 1458 (val@1400=2.3521, already -0.0041 ahead of asentmax final, val-train_avg=-0.1456, 10.83GB, ~2.3h left); archived 8819103, keeping 8819104 in jobs until _1 finishes, waiting on 8819104_1->8819105/8819106/8819107.
+- 2026-11-30 21:41  e006 seg-3 wake (8819104_0 trigger, already audited in 21:22 wake: COMPLETED exit 0:0 in 00:05:06, val@2000=2.3562, TRAIN_DONE synced): confirmed 8819104_1 (wstieltjes_d8_all36_lora) RUNNING cleanly on a0175 at step 1580/2000 (00:35:06 elapsed, 10.83GB, ~2.0h remaining) and 8819105/8819106/8819107 PENDING (Dependency on afterany:8819104); keeping 8819104 in jobs until _1 finishes, holding sm3_e006_nyarn until 64k timings & budget headroom lock in.
