@@ -4,20 +4,17 @@ title: Windowed stieltjes does better at 51M than softmax and ASEntmax at 51M pa
   but not 125M. Is 125M a fluke? (trying ~350M params)
 project: nanogpt
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 850.34
+spent_gpu_hours: 853.98
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
 effort: high
 max_turns: 120
 timeout_minutes: 60
-jobs:
-- 8807917
-- 8807918
-- 8807919
+jobs: []
 jobs_archived:
 - 8353512
 - 8365020
@@ -89,7 +86,10 @@ jobs_archived:
 - 8807914
 - 8807915
 - 8807916
-last_wake: '2026-11-30T23:02:00-05:00'
+- 8807917
+- 8807918
+- 8807919
+last_wake: '2026-12-01T02:51:00-05:00'
 next_id: 13
 wakes: 44
 ---
@@ -222,3 +222,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-30 19:02  e012 segment 7 ended (8807915_4 asentmax_zi_xs 6e-4 exit 4 = planned wall-limit checkpoint at iter 3811, 3.85 h / 26.91 GPU-h cumulative across segs 1-7; full seg 7 3.86 GPU-h, e012 cumulative 109.71 GPU-h; 8807915_0-3 no-op exit 0 already logged): ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + `restored RNG state from checkpoint at iter 3267` verified, no NaN/OOM, 20.75k tok/s, periodic val@3500 3.389 (+0.066) / @3750 3.262 (-0.034, ahead of softmax 6e-4 3.271 & wstieltjes 6e-4 3.280) | 8807916_2-3 no-op exit 0 (12 s / 9 s, `[sanity] ... OK`) | 8807915 archived | segment 8 (8807916_4 asentmax_zi_xs 6e-4) RUNNING on a0119 since 19:00 (fineweb25B confirmed; 959 iters left, checkpoints ~4355 ~22:51, finishes seg 9 8807917_4, projected e012 total ~117.1 GPU-h), 8807916-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 19:22  trigger 8807916_2-3 = no-op exit 0 (12 s / 9 s, 0.00 h; wstieltjes_q3_d2_xs 6e-4 and 1.2e-3 already scored in segs 5-6; `[sanity] ... OK` and fineweb25B verified via osc-joblog), nothing new finished | segment 8 (8807916_4 asentmax_zi_xs 6e-4) RUNNING 20 min on a0119, iter 3850 of 4770 (clean continuation from 3811), 20.79k tok/s, 32.36 GB, grad_norm 0.177, no NaN/OOM (checkpoints ~4355 ~22:51, finishes seg 9 8807917_4) | 8807916-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 23:02  e012 segment 8 ended (8807916_4 asentmax_zi_xs 6e-4 exit 4 = planned wall-limit checkpoint at iter 4355, 3.86 h / 30.77 GPU-h cumulative across segs 1-8; full seg 8 3.87 GPU-h, e012 cumulative 113.58 GPU-h; 8807916_2-3 no-op exit 0 already logged): ckpt.pt 4.0 GB written on a0119, fineweb25B (2.5B tok) + `restored RNG state from checkpoint at iter 3811` verified, no NaN/OOM, 20.8k tok/s, periodic val@4000 3.300 (+0.051, ahead of softmax 6e-4 3.308 & wstieltjes 6e-4 3.318) / @4250 3.319 (+0.068) | 8807916 archived | segment 9 (8807917_4 asentmax_zi_xs 6e-4) RUNNING on a0116 since 22:52 (fineweb25B confirmed, iter 4360 continuing cleanly from 4355, 21.2k tok/s, 415 iters left -> finishes + 4 evals ~02:25 on 12-01; projected e012 total ~117.1 GPU-h), 8807917-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
+2026-12-01 02:51  e012 done (8807917_4 asentmax_zi_xs 6e-4 COMPLETED exit 0 in 3.76 h, 34.54 GPU-h total; spare no-ops 8807918-8807919 cancelled at 0.00 h; full 5-run 350M grid 117.34 GPU-h vs 127.5 est; all 5 runs passed 4-point audit: fineweb25B 2.5B tok, 28/28 resumes logged `restored RNG state`, val-train +0.046..+0.051 <= 0.08, eval token parity; prediction 4/10 strict + 2 borderline within 0.009 + favorable cost): asentmax_zi_xs 6e-4 train@2048 3.242 / val@2048 3.293 (FW 2k 3.277, ties softmax 6e-4 3.277), FW 16k 3.297, ArXiv 2k/16k 3.785/3.780 (-0.005 flat, wins 350M by -0.341 vs best softmax 4.121 & -0.111 vs wstieltjes 6e-4 3.891; 15k-16k tail -0.499 vs softmax), PG-19 2k/16k 3.614/3.657 (wins 350M by -0.062 vs softmax & -0.016 vs wstieltjes 6e-4); only 2/192 (1%) collapsed NoPE heads at ArXiv 16k (sup 80.5) vs wstieltjes 6e-4 16/192 (8%, layers 2-6) & 1.2e-3 101/192 (53%, layers 4-23). Full 350M best-LR summary: val@2048 softmax 1.2e-3 3.248 / wstieltjes 1.2e-3 3.274 / asentmax 6e-4 3.293 (at matched 6e-4: 3.282 / 3.291 / 3.293); ArXiv 16k asentmax 6e-4 3.780 / wstieltjes 6e-4 3.891 / softmax 6e-4 4.066 / softmax 1.2e-3 4.121 / wstieltjes 1.2e-3 4.209; walltime wstieltjes 17.77 & 20.55 GPU-h faster than softmax 22.22 & 22.26 and 1.7x faster than asentmax 34.54. Scale anomaly: both 350M sparse rows step up at 2k->4k on ArXiv (15k-16k tail 3.791/3.905 vs 125M 3.510/3.581) | local results synced, figures/e012_lengths.png + figures/e012_per_pos_nope.png + RESULTS.md updated; 8807917-8807919 archived, jobs=[] | paused: user decision on remaining 46.02 GPU-h (853.98/900 spent) after completed 350M 5-run grid. (a) wstieltjes_q3_d2_xs lr=3e-4 (~21 h): test if lower LR eliminates the remaining 8% early-layer collapse; (b) aswstieltjes_q3_d2_zi_xs lr=6e-4 (~21-23 h after probe): like-for-like adaptive scale on fast Stieltjes kernel; (c) wstieltjes_q3_d3_xs lr=6e-4 (~22-24 h, wider window) or wstieltjes_q4_d2_xs lr=6e-4 (~21 h, backlog item 3); (d) both (a)+(b) (~42-44 h, tight margin); (e) ssmax_xs lr=1.2e-3 (~22.3 h); (f) stop here (status: done) and write up 51M/125M/350M. Recommend (b) (or (d) if tight margin OK).
