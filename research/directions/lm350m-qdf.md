@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 846.68
+spent_gpu_hours: 850.34
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -15,7 +15,6 @@ effort: high
 max_turns: 120
 timeout_minutes: 60
 jobs:
-- 8807916
 - 8807917
 - 8807918
 - 8807919
@@ -89,7 +88,8 @@ jobs_archived:
 - 8807913
 - 8807914
 - 8807915
-last_wake: '2026-11-30T19:22:00-05:00'
+- 8807916
+last_wake: '2026-11-30T23:02:00-05:00'
 next_id: 13
 wakes: 44
 ---
@@ -221,3 +221,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-11-30 15:21  trigger 8807915_0-3 = no-op exit 0 (8-11 s, 0.00 h; softmax_xs 6e-4/1.2e-3 and wstieltjes_q3_d2_xs 6e-4/1.2e-3 already scored in segs 5-6; `[sanity] ... OK` and fineweb25B verified via osc-joblog), nothing new finished | segment 7 (8807915_4 asentmax_zi_xs 6e-4) RUNNING 30 min on a0192, iter 3330 of 4770, 20.75k tok/s, 32.4 GB, grad_norm 0.199, no NaN/OOM (checkpoints ~18:41, finishes seg 9 8807917_4) | 8807915-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 19:02  e012 segment 7 ended (8807915_4 asentmax_zi_xs 6e-4 exit 4 = planned wall-limit checkpoint at iter 3811, 3.85 h / 26.91 GPU-h cumulative across segs 1-7; full seg 7 3.86 GPU-h, e012 cumulative 109.71 GPU-h; 8807915_0-3 no-op exit 0 already logged): ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + `restored RNG state from checkpoint at iter 3267` verified, no NaN/OOM, 20.75k tok/s, periodic val@3500 3.389 (+0.066) / @3750 3.262 (-0.034, ahead of softmax 6e-4 3.271 & wstieltjes 6e-4 3.280) | 8807916_2-3 no-op exit 0 (12 s / 9 s, `[sanity] ... OK`) | 8807915 archived | segment 8 (8807916_4 asentmax_zi_xs 6e-4) RUNNING on a0119 since 19:00 (fineweb25B confirmed; 959 iters left, checkpoints ~4355 ~22:51, finishes seg 9 8807917_4, projected e012 total ~117.1 GPU-h), 8807916-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
 2026-11-30 19:22  trigger 8807916_2-3 = no-op exit 0 (12 s / 9 s, 0.00 h; wstieltjes_q3_d2_xs 6e-4 and 1.2e-3 already scored in segs 5-6; `[sanity] ... OK` and fineweb25B verified via osc-joblog), nothing new finished | segment 8 (8807916_4 asentmax_zi_xs 6e-4) RUNNING 20 min on a0119, iter 3850 of 4770 (clean continuation from 3811), 20.79k tok/s, 32.36 GB, grad_norm 0.177, no NaN/OOM (checkpoints ~4355 ~22:51, finishes seg 9 8807917_4) | 8807916-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
+2026-11-30 23:02  e012 segment 8 ended (8807916_4 asentmax_zi_xs 6e-4 exit 4 = planned wall-limit checkpoint at iter 4355, 3.86 h / 30.77 GPU-h cumulative across segs 1-8; full seg 8 3.87 GPU-h, e012 cumulative 113.58 GPU-h; 8807916_2-3 no-op exit 0 already logged): ckpt.pt 4.0 GB written on a0119, fineweb25B (2.5B tok) + `restored RNG state from checkpoint at iter 3811` verified, no NaN/OOM, 20.8k tok/s, periodic val@4000 3.300 (+0.051, ahead of softmax 6e-4 3.308 & wstieltjes 6e-4 3.318) / @4250 3.319 (+0.068) | 8807916 archived | segment 9 (8807917_4 asentmax_zi_xs 6e-4) RUNNING on a0116 since 22:52 (fineweb25B confirmed, iter 4360 continuing cleanly from 4355, 21.2k tok/s, 415 iters left -> finishes + 4 evals ~02:25 on 12-01; projected e012 total ~117.1 GPU-h), 8807917-8807919 stay in jobs | nothing new submitted (e012 in flight; remote checkout stays at 63f607f)
