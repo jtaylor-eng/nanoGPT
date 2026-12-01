@@ -340,6 +340,59 @@ def plot_e004_deltas(results_root: Path, out_path: Path) -> bool:
     return True
 
 
+def plot_e006_deltas(results_root: Path, out_path: Path) -> bool:
+    e004_dir = results_root / "e004"
+    e006_dir = results_root / "e006"
+    sm_dir = e004_dir / "native_softmax_lora"
+    if not sm_dir.exists() or not e006_dir.exists():
+        return False
+
+    panels = [
+        ("arxiv_64k.json", "65536", 64.0, "ArXiv 64k (32 docs)"),
+        ("pg19_64k.json", "65536", 64.0, "PG-19 64k (32 docs)"),
+        ("pg19_128k_yarn.json", "131072", 128.0, "PG-19 128k YaRN=2 (18 docs)"),
+    ]
+    rows = [
+        (e004_dir / "wstieltjes_d8_nope9_lora", "wstieltjes_d8_nope9", "#2a9d8f", "-", "s"),
+        (e004_dir / "aswstieltjes_d8_nope9_lora", "aswstieltjes_d8_nope9", "#7b2cbf", "-", "D"),
+        (e004_dir / "aswstieltjes_d4_nope9_lora", "aswstieltjes_d4_nope9", "#e09f3e", "-", "^"),
+        (e006_dir / "wstieltjes_d8_all36_lora", "wstieltjes_d8_all36", "#0077b6", "--", "v"),
+        (e006_dir / "asentmax_nope9_lora", "asentmax_nope9", "#d90429", "-", "P"),
+    ]
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.4), dpi=160)
+    plotted = False
+    for ax, (fname, Lkey, L_k, title) in zip(axes, panels):
+        sm = _load_json(sm_dir / fname)
+        if not sm or Lkey not in sm.get("lengths", {}):
+            continue
+        sm_b = np.array(sm["lengths"][Lkey]["bucket_loss"])
+        pos_k = (np.arange(len(sm_b)) + 0.5) * (L_k / len(sm_b))
+        ax.axhline(0.0, color="#2b5c8f", linestyle="--", linewidth=1.3, label="native_softmax_lora (0.0)")
+        for rdir, label, c, ls, m in rows:
+            d = _load_json(rdir / fname)
+            if d and Lkey in d.get("lengths", {}):
+                b = np.array(d["lengths"][Lkey]["bucket_loss"])
+                ax.plot(pos_k, b - sm_b, color=c, linestyle=ls, marker=m, markersize=4, linewidth=1.8, label=label)
+                plotted = True
+        ax.axvline(8.0, color="#666666", linestyle=":", linewidth=1.2, label="Train length (8k)")
+        ax.set_xlabel("Token Position (k tokens)")
+        ax.set_ylabel("NLL Delta vs native_softmax_lora")
+        ax.set_title(title)
+        ax.grid(True, alpha=0.3)
+        ax.legend(frameon=True, fontsize=7.2)
+
+    if not plotted:
+        plt.close(fig)
+        return False
+
+    fig.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path)
+    plt.close(fig)
+    return True
+
+
 def plot_e005_probe(results_root: Path, out_path: Path) -> bool:
     p5 = _load_json(results_root / "e005" / "probe_e005.json")
     if not p5 or "zero_shot" not in p5:
@@ -453,6 +506,8 @@ def main():
         print(f"Wrote {fig_dir / 'smollm3_e003_probe.png'}")
     if plot_e004_deltas(res_dir, fig_dir / "smollm3_e004_deltas.png"):
         print(f"Wrote {fig_dir / 'smollm3_e004_deltas.png'}")
+    if plot_e006_deltas(res_dir, fig_dir / "smollm3_e006_deltas.png"):
+        print(f"Wrote {fig_dir / 'smollm3_e006_deltas.png'}")
     if plot_e005_probe(res_dir, fig_dir / "smollm3_e005_probe.png"):
         print(f"Wrote {fig_dir / 'smollm3_e005_probe.png'}")
     if plot_ppl_vs_length(res_dir, fig_dir / "smollm3_ppl_vs_length.png"):
