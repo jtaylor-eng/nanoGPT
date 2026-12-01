@@ -176,8 +176,8 @@ def plot_ppl_vs_length(results_root: Path, out_path: Path) -> bool:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.4), dpi=160)
     plotted_any = False
 
-    colors = ["#2b5c8f", "#52796f", "#c84b31", "#e09f3e", "#7b2cbf", "#d90429"]
-    markers = ["o", "s", "^", "D", "v", "P"]
+    colors = ["#2b5c8f", "#52796f", "#c84b31", "#e09f3e", "#7b2cbf", "#d90429", "#0077b6", "#2a9d8f"]
+    markers = ["o", "s", "^", "D", "v", "P", "X", "*"]
 
     for i, (label, mdirs) in enumerate(models):
         c = colors[i % len(colors)]
@@ -234,8 +234,8 @@ def plot_niah_vs_length(results_root: Path, out_path: Path) -> bool:
     if ncols == 1:
         axes = [axes]
 
-    colors = ["#2b5c8f", "#52796f", "#c84b31", "#e09f3e", "#7b2cbf", "#d90429"]
-    markers = ["o", "s", "^", "D", "v", "P"]
+    colors = ["#2b5c8f", "#52796f", "#c84b31", "#e09f3e", "#7b2cbf", "#d90429", "#0077b6", "#2a9d8f"]
+    markers = ["o", "s", "^", "D", "v", "P", "X", "*"]
     plotted = False
 
     for i, (label, mdirs) in enumerate(models):

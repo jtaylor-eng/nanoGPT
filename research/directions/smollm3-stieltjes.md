@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 64.85
+spent_gpu_hours: 66.76
 max_jobs_in_flight: 8
 jobs:
 - 8819105
@@ -31,7 +31,7 @@ jobs_archived:
 - 8819102
 - 8819103
 - 8819104
-last_wake: 2026-12-01 00:04:00
+last_wake: 2026-12-01 00:24:00
 next_id: 7
 backend: null
 model: null
@@ -167,3 +167,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-11-30 21:22  e006 seg-2 complete & asentmax training done: both 8819103_0..1 COMPLETED exit 0:0 (7.03h; steps 1984/1458) and 8819104_0 (asentmax_nope9_lora) COMPLETED exit 0:0 (0.09h; 7.11h total vs ~7.10h est; step 2000/2000, tokens_seen=65.54M, TRAIN_DONE + final.json synced; val@2000=2.3562 [+0.0220 vs e004 softmax 2.3342, +0.0177 vs aswstieltjes_d8 2.3385, +0.0122 vs aswstieltjes_d4 2.3440], val-train_avg=-0.0965, VRAM 10.84GB; verified DATA_SRC, stieltjes_extra=590,112, restored RNG state on seg 2 & 3); 8819104_1 (wstieltjes_d8_all36_lora) RUNNING cleanly past step 1500/2000 with verified `restored RNG state` from step 1458 (val@1400=2.3521, already -0.0041 ahead of asentmax final, val-train_avg=-0.1456, 10.83GB, ~2.3h left); archived 8819103, keeping 8819104 in jobs until _1 finishes, waiting on 8819104_1->8819105/8819106/8819107.
 - 2026-11-30 21:41  e006 seg-3 wake (8819104_0 trigger, already audited in 21:22 wake: COMPLETED exit 0:0 in 00:05:06, val@2000=2.3562, TRAIN_DONE synced): confirmed 8819104_1 (wstieltjes_d8_all36_lora) RUNNING cleanly on a0175 at step 1580/2000 (00:35:06 elapsed, 10.83GB, ~2.0h remaining) and 8819105/8819106/8819107 PENDING (Dependency on afterany:8819104); keeping 8819104 in jobs until _1 finishes, holding sm3_e006_nyarn until 64k timings & budget headroom lock in.
 - 2026-12-01 00:04  e006 training complete & eval arrays running: 8819104_1 (wstieltjes_d8_all36_lora) COMPLETED exit 0:0 (2.60h; 9.62h total train vs ~9.90h est; combined e006 train 16.73h vs ~17.0h est; step 2000/2000, tokens_seen=65.54M, TRAIN_DONE + final.json synced; val@2000=2.3506 [+0.0164 vs e004 softmax 2.3342, +0.0121 vs wstieltjes_d8_nope9 2.3385, -0.0056 ahead of asentmax_nope9 2.3562], val-train_avg=-0.1342 [-0.1601..-0.1047], 10.83GB; verified DATA_SRC, stieltjes_extra=0, restored RNG state on seg 2 & 3); archived 8819104; all 6 eval tasks (8819105 ppl, 8819106 sniah, 8819107 mkniah) RUNNING cleanly (early: LAMBADA asentmax 67.90% [-1.81pt] vs all36 69.09% [-0.62pt], ArXiv 64k asentmax 1.0489 [+0.0737], MK-NIAH 32k asentmax 94.0%, all36 4k S-NIAH 100% projected ~2.45h << 3:30 limit); holding sm3_e006_nyarn until evals finish and remaining budget headroom locks in.
+- 2026-12-01 00:24  e006 eval partial audit: 8819107_0 (asentmax_nope9_lora MK-NIAH) COMPLETED exit=0:0 (0.49h, peak 15.30GB; 4k..16k=100%, 32k=94%, 64k=94.0% [47/50, +8.0pt vs e004 native_softmax_lora 86.0%, tying aswstieltjes_d4]; mk_niah.json synced & trial counts verified); synced partial PPL JSONs with verified equal token/example counts (asentmax PG-19 64k=2.4093 [+0.0725 vs softmax, +0.0617 vs aswstieltjes_d8, worse than d4], ArXiv 64k=1.0489 [+0.0737]; all36 ArXiv 64k=1.0076 [+0.0324 vs softmax, +0.0252 vs nope9, -0.0413 ahead of asentmax]); remaining 5 eval tasks (8819105_0..1, 8819106_0..1, 8819107_1) RUNNING cleanly well inside limits (projected total ~71.8/80 GPU-h -> ~8.2h headroom for sm3_e006_nyarn); keeping 8819105..8819107 in jobs until all tasks finish, regenerated RESULTS.md & PNGs.
