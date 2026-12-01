@@ -5,13 +5,12 @@ title: Does swapping windowed Stieltjes into SmolLM3-3B-Base's global NoPE layer
 project: nanogpt
 type: direction
 cluster: ascend
-status: active
+status: done
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 75.51
+spent_gpu_hours: 76.62
 max_jobs_in_flight: 8
-jobs:
-- 8826920
+jobs: []
 jobs_archived:
 - 8809557
 - 8809558
@@ -32,7 +31,8 @@ jobs_archived:
 - 8819105
 - 8819106
 - 8819107
-last_wake: 2026-12-01 03:04:00
+- 8826920
+last_wake: 2026-12-01 04:26:00
 next_id: 7
 backend: null
 model: null
@@ -173,3 +173,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-12-01 01:22  e006 eval wake (8819105_0 & 8819106_0 triggers, already audited & synced in 01:06 wake @507647c): verified all 4 remaining eval tasks RUNNING cleanly well inside limits — 8819105_1 (all36 ppl, 01:35/4:00) finished PG-19 64k YaRN=2.3738 (+0.0507 vs softmax 2.3231, -0.0368 ahead of asentmax 2.4106, 847.4s, 10.80GB) and is on 128k YaRN; 8819106_1 (all36 sniah, 01:35/3:30) on 64k S-NIAH (4k..32k=100%, projected ~2.40h); 8826920_0..1 (nyarn 96k/128k, 00:16/4:15, sha=254a992) both RUNNING on 96k; keeping 8819105, 8819106, 8826920 in jobs and waiting for completion.
 - 2026-12-01 02:27  e006 primary evals complete: 8819105_1 (all36 ppl/diag, 2.29h, peak 15.86GB) and 8819106_1 (all36 S-NIAH, 2.44h, peak 15.30GB) COMPLETED exit=0:0; archived 8819105 & 8819106 (all 6 primary eval tasks done = 8.58h vs 9.48h est, 25.31h completed in e006, 71.90/80.0 completed cumulative); synced all36 pg19_128k_yarn.json (64k=2.3738 [+0.0507], 128k=2.4183 [+0.0658 vs softmax, +0.0501 vs d8_nope9 due to YaRNxRoPE-window shift, -0.0612 ahead of asentmax 2.4795]; b15 +0.0994 vs +0.0048 asd8_nope9), nope_diag.json (nope9 sup 432.2->716.8, rope27 221.2->289.9, res_max<=1.18e-5), and niah.json (4k..64k=100.0% [500/500]) with verified equal counts; regenerated RESULTS.md & PNGs; 8826920_0..1 (nyarn) RUNNING cleanly at 01:18/4:15 with both rows already 96k=100.0% (40/40, 20.08GB) and on 128k (projected final ~77.0/80.0 GPU-h); waiting on 8826920.
 - 2026-12-01 03:04  e006 YaRN-NIAH partial audit: 8826920_0 (asentmax_nope9_lora nyarn) COMPLETED exit=0:0 (1.69h vs 1.53h est, sha=254a992; 96k=100.0% [40/40, 20.08GB], 128k=100.0% [40/40, 24.86GB], 580/580 across 4k..128k beating native_softmax_lora 97.5% by +2.5pt at 128k; niah_yarn.json synced & equal counts verified, 27.00h completed in e006, 73.59/80.0 completed cumulative); regenerated RESULTS.md & PNGs; 8826920_1 (wstieltjes_d8_all36_lora) RUNNING cleanly on a0145 at 01:56/4:15 (96k=100.0% [40/40, 4023.5s, 20.08GB], evaluating 128k, ~1.0h left, projected final ~76.6/80.0 GPU-h); keeping 8826920 in jobs until _1 finishes before finalizing e006 and closing the direction.
+- 2026-12-01 04:26  e006 & direction DONE: 8826920_1 (wstieltjes_d8_all36_lora nyarn) COMPLETED exit=0:0 (3.04h, sha=254a992; 96k=100.0% [40/40, 20.08GB], 128k=92.5% [37/40, 24.86GB, 3 misses @depths 0.65/0.75/0.95] = -7.5pt vs d8_nope9 & -5.0pt vs softmax, confirming YaRNxRoPE-window degradation on both 128k PPL and retrieval); synced niah_yarn.json, verified equal eval counts across all 8 benchmarks x 6 LoRA models, archived 8826920, finalized e006 (30.04 GPU-h; cumulative 76.62/80.00 GPU-h, 3.38h margin), regenerated RESULTS.md & PNGs, marked direction `status: done`. Key result: `aswstieltjes_d8_nope9_lora` beats matched `native_softmax_lora` on 64k MK-NIAH (+6.0pt, 92% vs 86%) and 128k YaRN S-NIAH (+2.5pt, 100% vs 97.5%) and ArXiv 60-64k tail (-0.0006 nats) while holding PPL within +0.004..+0.015 nats & LAMBADA -0.64pt, strictly Pareto-dominating both `asentmax_nope9_lora` (8-13x worse PPL from 7.5-key collapse) and `wstieltjes_d8_all36_lora` (YaRNxRoPE degradation + 1.46-1.97x slower).

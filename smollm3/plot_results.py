@@ -208,7 +208,7 @@ def plot_ppl_vs_length(results_root: Path, out_path: Path) -> bool:
         plt.close(fig)
         return False
 
-    for ax, title in ((ax1, "ArXiv Long-Doc Loss (32 docs)"), (ax2, "PG-19 Long-Doc Loss (32 docs / 18 @128k YaRN)")):
+    for ax, title in ((ax1, "ArXiv Loss (32 docs)"), (ax2, "PG-19 Loss (32 docs; 18 @128k YaRN)")):
         ax.set_xscale("log", base=2)
         ax.set_xlabel("Sequence Length (k tokens)")
         ax.set_ylabel("NLL Loss (nats/tok)")
