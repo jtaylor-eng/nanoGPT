@@ -8,11 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 80
-spent_gpu_hours: 70.85
+spent_gpu_hours: 74.41
 max_jobs_in_flight: 8
 jobs:
-- 8819105
-- 8819106
 - 8826920
 jobs_archived:
 - 8809557
@@ -31,8 +29,10 @@ jobs_archived:
 - 8819102
 - 8819103
 - 8819104
+- 8819105
+- 8819106
 - 8819107
-last_wake: 2026-12-01 01:22:00
+last_wake: 2026-12-01 02:27:00
 next_id: 7
 backend: null
 model: null
@@ -171,3 +171,4 @@ native softmax on long-context perplexity and retrieval after lightweight LoRA a
 - 2026-12-01 00:24  e006 eval partial audit: 8819107_0 (asentmax_nope9_lora MK-NIAH) COMPLETED exit=0:0 (0.49h, peak 15.30GB; 4k..16k=100%, 32k=94%, 64k=94.0% [47/50, +8.0pt vs e004 native_softmax_lora 86.0%, tying aswstieltjes_d4]; mk_niah.json synced & trial counts verified); synced partial PPL JSONs with verified equal token/example counts (asentmax PG-19 64k=2.4093 [+0.0725 vs softmax, +0.0617 vs aswstieltjes_d8, worse than d4], ArXiv 64k=1.0489 [+0.0737]; all36 ArXiv 64k=1.0076 [+0.0324 vs softmax, +0.0252 vs nope9, -0.0413 ahead of asentmax]); remaining 5 eval tasks (8819105_0..1, 8819106_0..1, 8819107_1) RUNNING cleanly well inside limits (projected total ~71.8/80 GPU-h -> ~8.2h headroom for sm3_e006_nyarn); keeping 8819105..8819107 in jobs until all tasks finish, regenerated RESULTS.md & PNGs.
 - 2026-12-01 01:06  e006 eval audit & nyarn submitted: 8819105_0 (asentmax ppl, 1.15h), 8819106_0 (asentmax sniah, 0.97h), and 8819107_1 (all36 mkniah, 1.24h) COMPLETED exit=0:0; archived 8819107 (2/2 done); asentmax_nope9_lora hits PG-19 128k YaRN=2.4795 (+0.1271 vs softmax, +0.1119 vs aswstieltjes_d8, +0.0292 worse than d4), nope_diag sup=6.9@4k->7.5@32k (132x sparser, AS scaler pinned at 1.0008), S-NIAH 4k..64k=100.0% (500/500); all36 hits PG-19 64k=2.3675 (+0.0307 vs softmax, -0.0418 ahead of asentmax) and MK-NIAH 64k=92.0% (+6.0pt vs softmax, tying nope9 @64k while trailing at 16k/32k 98%/94%); verified equal eval counts, regenerated RESULTS.md & PNGs (incl. smollm3_e006_deltas.png); submitted 8826920 (sm3_e006_nyarn array 0-1, 4:15:00, ~4.4 GPU-h est, both RUNNING, projected final ~76.2/80.0 GPU-h) against clean remote @254a992; waiting on 8819105_1, 8819106_1, 8826920.
 - 2026-12-01 01:22  e006 eval wake (8819105_0 & 8819106_0 triggers, already audited & synced in 01:06 wake @507647c): verified all 4 remaining eval tasks RUNNING cleanly well inside limits — 8819105_1 (all36 ppl, 01:35/4:00) finished PG-19 64k YaRN=2.3738 (+0.0507 vs softmax 2.3231, -0.0368 ahead of asentmax 2.4106, 847.4s, 10.80GB) and is on 128k YaRN; 8819106_1 (all36 sniah, 01:35/3:30) on 64k S-NIAH (4k..32k=100%, projected ~2.40h); 8826920_0..1 (nyarn 96k/128k, 00:16/4:15, sha=254a992) both RUNNING on 96k; keeping 8819105, 8819106, 8826920 in jobs and waiting for completion.
+- 2026-12-01 02:27  e006 primary evals complete: 8819105_1 (all36 ppl/diag, 2.29h, peak 15.86GB) and 8819106_1 (all36 S-NIAH, 2.44h, peak 15.30GB) COMPLETED exit=0:0; archived 8819105 & 8819106 (all 6 primary eval tasks done = 8.58h vs 9.48h est, 25.31h completed in e006, 71.90/80.0 completed cumulative); synced all36 pg19_128k_yarn.json (64k=2.3738 [+0.0507], 128k=2.4183 [+0.0658 vs softmax, +0.0501 vs d8_nope9 due to YaRNxRoPE-window shift, -0.0612 ahead of asentmax 2.4795]; b15 +0.0994 vs +0.0048 asd8_nope9), nope_diag.json (nope9 sup 432.2->716.8, rope27 221.2->289.9, res_max<=1.18e-5), and niah.json (4k..64k=100.0% [500/500]) with verified equal counts; regenerated RESULTS.md & PNGs; 8826920_0..1 (nyarn) RUNNING cleanly at 01:18/4:15 with both rows already 96k=100.0% (40/40, 20.08GB) and on 128k (projected final ~77.0/80.0 GPU-h); waiting on 8826920.
