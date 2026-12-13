@@ -1,12 +1,17 @@
 # row name -> train.py attention overrides (NAPE everywhere via config/lm_stieltjes.py unless _rope_rN/_lerope_rN)
-# Grammar:  <base>[_zi][_xs | _rope_r<N> | _lerope_r<N>]
+# Grammar:  <base>[_zi][_xs | _rope_r<N> | _lerope_r<N>][_qkn]
 #   base: softmax | softmax_as | entmax | asentmax | [as][w]stieltjes[_q<Q>][_d<D>]
 #   as  = adaptive scale (attn_scale=as);  _zi = zero-init the scale (eps 0.05; all AS rows so far use it)
 #   w   = windowed Stieltjes; _q<Q> default 4; _d<D> default 2 for windowed, dense otherwise
 #   _xs = exponential (original ALiBi) NAPE slopes instead of the synthetic-task 1/h slopes
 #   _rope_r<N> / _lerope_r<N> = RoPE / LeRoPE on the first N heads, NoPE on the remaining heads
+#   _qkn = per-head RMSNorm on Q and K (passed via --attn_scale=qkn or --attn_scale=as_qkn)
 row_args() {
-  local name=$1 out="" xs="" zi="" pe=""
+  local name=$1 out="" xs="" zi="" pe="" qkn=0
+  if [[ $name == *_qkn ]]; then
+    qkn=1
+    name=${name%_qkn}
+  fi
   if [[ $name =~ ^(.+)_((le)?rope_r([0-9]+))$ ]]; then
     name=${BASH_REMATCH[1]}
     pe=" --pos_emb=${BASH_REMATCH[2]}"
@@ -32,6 +37,13 @@ row_args() {
         echo "unknown row $1" >&2; return 1
       fi ;;
   esac
+  if [ "$qkn" = 1 ]; then
+    if [[ $out == *"--attn_scale=as"* ]]; then
+      out=${out/--attn_scale=as/--attn_scale=as_qkn}
+    else
+      out="$out --attn_scale=qkn"
+    fi
+  fi
   echo "$out$zi$xs$pe"
 }
 is_stieltjes() { [[ $1 == *stieltjes* ]]; }
