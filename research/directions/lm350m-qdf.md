@@ -14,7 +14,14 @@ model: gemini-4-neon-high
 effort: high
 max_turns: 120
 timeout_minutes: 60
-jobs: []
+jobs:
+- 9025068
+- 9025069
+- 9025070
+- 9025071
+- 9025072
+- 9025073
+- 9025074
 jobs_archived:
 - 8353512
 - 8365020
@@ -90,8 +97,8 @@ jobs_archived:
 - 8807918
 - 8807919
 - 9023729
-last_wake: '2026-12-13T00:25:00-05:00'
-next_id: 14
+last_wake: '2026-12-13T01:52:00-05:00'
+next_id: 15
 wakes: 44
 ---
 # Windowed stieltjes does better at 51M than softmax and ASEntmax at 51M params, but not 125M. Is 125M a fluke? (trying ~350M params)
@@ -226,3 +233,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-01 02:51  e012 done (8807917_4 asentmax_zi_xs 6e-4 COMPLETED exit 0 in 3.76 h, 34.54 GPU-h total; spare no-ops 8807918-8807919 cancelled at 0.00 h; full 5-run 350M grid 117.34 GPU-h vs 127.5 est; all 5 runs passed 4-point audit: fineweb25B 2.5B tok, 28/28 resumes logged `restored RNG state`, val-train +0.046..+0.051 <= 0.08, eval token parity; prediction 4/10 strict + 2 borderline within 0.009 + favorable cost): asentmax_zi_xs 6e-4 train@2048 3.242 / val@2048 3.293 (FW 2k 3.277, ties softmax 6e-4 3.277), FW 16k 3.297, ArXiv 2k/16k 3.785/3.780 (-0.005 flat, wins 350M by -0.341 vs best softmax 4.121 & -0.111 vs wstieltjes 6e-4 3.891; 15k-16k tail -0.499 vs softmax), PG-19 2k/16k 3.614/3.657 (wins 350M by -0.062 vs softmax & -0.016 vs wstieltjes 6e-4); only 2/192 (1%) collapsed NoPE heads at ArXiv 16k (sup 80.5) vs wstieltjes 6e-4 16/192 (8%, layers 2-6) & 1.2e-3 101/192 (53%, layers 4-23). Full 350M best-LR summary: val@2048 softmax 1.2e-3 3.248 / wstieltjes 1.2e-3 3.274 / asentmax 6e-4 3.293 (at matched 6e-4: 3.282 / 3.291 / 3.293); ArXiv 16k asentmax 6e-4 3.780 / wstieltjes 6e-4 3.891 / softmax 6e-4 4.066 / softmax 1.2e-3 4.121 / wstieltjes 1.2e-3 4.209; walltime wstieltjes 17.77 & 20.55 GPU-h faster than softmax 22.22 & 22.26 and 1.7x faster than asentmax 34.54. Scale anomaly: both 350M sparse rows step up at 2k->4k on ArXiv (15k-16k tail 3.791/3.905 vs 125M 3.510/3.581) | local results synced, figures/e012_lengths.png + figures/e012_per_pos_nope.png + RESULTS.md updated; 8807917-8807919 archived, jobs=[] | paused: user decision on remaining 46.02 GPU-h (853.98/900 spent) after completed 350M 5-run grid. (a) wstieltjes_q3_d2_xs lr=3e-4 (~21 h): test if lower LR eliminates the remaining 8% early-layer collapse; (b) aswstieltjes_q3_d2_zi_xs lr=6e-4 (~21-23 h after probe): like-for-like adaptive scale on fast Stieltjes kernel; (c) wstieltjes_q3_d3_xs lr=6e-4 (~22-24 h, wider window) or wstieltjes_q4_d2_xs lr=6e-4 (~21 h, backlog item 3); (d) both (a)+(b) (~42-44 h, tight margin); (e) ssmax_xs lr=1.2e-3 (~22.3 h); (f) stop here (status: done) and write up 51M/125M/350M. Recommend (b) (or (d) if tight margin OK).
 2026-12-12 23:57  user decision: (d) Use remaining 46.02 GPU-h for (1) aswstieltjes_q3_d2_zi_xs lr=6e-4 (~21-23 GPU-h) and (2) wstieltjes_q3_d2_xs lr=3e-4 (~21 GPU-h) under the exact e012 protocol (350m_fw25_rng, fineweb25B 1 epoch, seed 1337, RNG restore, 4 evals, 4-point audit, NoPE collapse diagnostic). Run a quick debug-nextgen probe for aswstieltjes_q3_d2_zi_xs first to verify VRAM and exact GPU-h; prioritize aswstieltjes_q3_d2_zi_xs lr=6e-4 first, and submit wstieltjes_q3_d2_xs lr=3e-4 alongside or right after if both fit the remaining 46.02 GPU-h. Write predictions before submitting, update figures and RESULTS.md, and pause when scored.
 2026-12-13 00:25  e013 submitted 9023729 (350M aswstieltjes_q3_d2_zi_xs VRAM/throughput/parity/16k-eval probe on debug-nextgen, 0:25, ~0.12 GPU-h est, commit 6a9c22b) | base drift audited (stieltjes_lm +62 commits: only pe-rope-lerope + smollm3, no core Stieltjes/train fixes; staying on branch for e012 parity) | tier 1: test_rows OK, gpu-run exit 75 (reserved 19:00-01:00), empty-dir osc/run_lm.sh wrapper smoke + MIN_TRAIN_TOKENS guard (rc=5) OK for both aswstieltjes_q3_d2_zi_xs lr=6e-4 and wstieltjes_q3_d2_xs lr=3e-4 | ascend checkout updated to 6a9c22b; fineweb25B (2.5B tok) + NUM_ITER=15 verified | next: score 9023729, verify VRAM + combined fit inside remaining 46.02 GPU-h, submit e014 (aswstieltjes lr=6e-4 prioritized + wstieltjes lr=3e-4 if both fit)
+2026-12-13 01:52  e013 done (9023729 exit 0, 0.13 GPU-h, prediction 6/6 hit; test_attn_paths + 350M-head aswstieltjes parity ALL OK; fineweb25B 2.5B tok verified): aswstieltjes_q3_d2_zi_xs bs=8 30,138 tok/s (med60 30,238; 23.05 h pure train, +4%=23.97 h <= 24.5 h gate; -1.6% vs e011 wstieltjes 30.6k), peak VRAM 30.3 GB, L=16384 eager stats eval 9.71 GB | e014 submitted 9025068-9025074 (7 chained 4:15 nextgen arrays, --array=0,1, afterany, commit ec09f81; task 0 Priority 1 = aswstieltjes_q3_d2_zi_xs lr=6e-4, task 1 Priority 2 = wstieltjes_q3_d2_xs lr=3e-4; exact e012 protocol: fineweb25B 1 epoch, seed 1337, RNG restore, NUM_ITER=15, RESULTS_TAG=350m_fw25_rng; est ~42.5-45.5 GPU-h of 45.89 remaining) | tier 1 gpu-run empty-dir manifest+run_lm.sh smoke + MIN_TRAIN_TOKENS guard (rc=5) + submit_e014.sh dry-run ALL OK | 9023729 archived | next: verify seg 1 fineweb25B + seg 1-2 throughput projections (budget guard: cancel task 1 early only if combined projection > 45.89 h), verify seg 2 RNG restore, score e014, update figures, and pause
