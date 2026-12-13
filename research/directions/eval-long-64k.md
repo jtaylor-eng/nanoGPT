@@ -5,14 +5,12 @@ title: Does the sparse-attention long-document advantage hold at 32k, 64k, and 1
 project: nanogpt
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 20.94
+spent_gpu_hours: 21.37
 max_jobs_in_flight: 12
-jobs:
-- 9024968
-- 9024971
+jobs: []
 jobs_archived:
 - 8809342
 - 8811525
@@ -34,7 +32,9 @@ jobs_archived:
 - 9024965
 - 9024969
 - 9024970
-last_wake: 2026-12-13 03:42:00
+- 9024968
+- 9024971
+last_wake: 2026-12-13 04:05:00
 next_id: 6
 backend: null
 model: null
@@ -149,3 +149,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 - 2026-12-13 02:45  e005 partial wake: 4/10 jobs COMPLETED exit 0:0 (9024967 ws12_b 0.64 h; 2.11 GPU-h completed); synced & verified pg19_128k.json (3.9913, +0.2358 vs sm6) and arxiv_128k.json (3.9164, +0.1244 vs sm6 / -0.0334 vs sm12) for wstieltjes_q3_d2_xs/lr1.2e-3 (12/20 JSONs synced); 6/10 jobs (9024964, 9024965, 9024968..9024971) still RUNNING on their final lengths with >=45 min margin; waiting on_jobs.
 - 2026-12-13 03:03  e005 partial wake: 7/10 jobs COMPLETED exit 0:0 (9024964 ws6_a 1.01 h, 9024965 ws6_b 1.18 h, 9024969 ae_p64 1.07 h; 5.36 GPU-h completed); synced & verified 5 JSONs (17/20 synced): wstieltjes_q3_d2_xs/lr6e-4 ArXiv 64k=4.2277 (-0.2346 vs sm6), ArXiv 128k=3.6124 (-0.1797), PG-19 64k=3.7224 (-0.0324), PG-19 128k=3.7412 (-0.0144); asentmax_zi_xs/lr6e-4 PG-19 64k=3.7308 (-0.0240 vs sm6, +0.0084 behind ws6 after 32k->64k jump); 3/10 asentmax jobs (9024968, 9024970, 9024971) still RUNNING on final lengths with ~50 min margin; waiting on_jobs.
 - 2026-12-13 03:42  e005 partial wake: 8/10 jobs COMPLETED exit 0:0 (9024970 ae_p128 1.90 h vs 1.90 h est.; 7.26 GPU-h completed); synced & verified pg19_128k.json for asentmax_zi_xs/lr6e-4 (18/20 synced; all 5 checkpoints complete on PG-19 64k & 128k): PG-19 128k=3.7613 (+0.0057 worse than softmax_xs/lr6e-4 3.7556, +0.0201 worse than wstieltjes_q3_d2_xs/lr6e-4 3.7412; 16k->128k drift +0.1304 vs ws6 +0.0938 vs sm6 +0.0784, b15=3.813 vs sm6 3.774), inverting 125M PG-19 128k ordering; 2/10 asentmax ArXiv jobs (9024968, 9024971) still RUNNING on final lengths (~10-20 min left, ~65 min margin); waiting on_jobs.
+- 2026-12-13 04:05  e005 done (10/10 nextgen jobs 9024962..9024971 exit 0:0, 11.50 GPU-h vs 11.7-12.8 est; total 21.37/25.00 GPU-h): finished final 2 asentmax ArXiv jobs (9024968 ae_a64 2.14 h, 9024971 ae_a128 2.10 h), synced all 20/20 verified JSONs under results/lm1012/350m_fw25_rng/, and generated 350M PNGs (arxiv_to_64k_350m.png, pg19_to_128k_350m.png, bucket_loss_64k_350m.png, scale_125m_vs_350m.png). Key 350M results (lr6e-4 vs softmax_xs/lr6e-4): ArXiv 64k (4.4623) asentmax 4.1047 (-0.3576), wstieltjes 4.2277 (-0.2346); ArXiv 128k (3.7920) asentmax 3.5494 (-0.2426), wstieltjes 3.6124 (-0.1797); PG-19 64k (3.7548) wstieltjes 3.7224 (-0.0324), asentmax 3.7308 (-0.0240); PG-19 128k (3.7556) wstieltjes 3.7412 (-0.0144), asentmax 3.7613 (+0.0057). Surprise: between 16k and 64k/128k at 350M, asentmax drifts steeper than fixed wstieltjes on 4/4 cohorts (inverting 125M), while wstieltjes runs 3.3x-3.7x faster and finishes #1 on PG-19 64k/128k. PAUSED per 2026-12-12 user decision (backlog complete, 3.63 GPU-h remaining).
