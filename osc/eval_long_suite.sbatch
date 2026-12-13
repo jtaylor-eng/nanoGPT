@@ -20,6 +20,8 @@ source "$REPO/osc/env.sh"
 source "$VENV/bin/activate"
 
 TMPDIR=${TMPDIR:-$(mktemp -d)}
+mkdir -p "$TMPDIR"
+export TMPDIR
 if [ ! -d "$SCRATCH" ]; then
   export TRITON_CACHE_DIR="$TMPDIR/.triton-cache" TORCHINDUCTOR_CACHE_DIR="$TMPDIR/.inductor-cache"
 fi

@@ -274,8 +274,9 @@ for family, pkey, mult in (
         fam["n_ckpts"] = mult
         proj[family] = fam
 if len(proj) == 3:
-    proj["total_5ckpts_arxiv128_64d_h"] = round(sum(v["per_ckpt_64d_h"] * v["n_ckpts"] for v in proj.values()), 2)
-    proj["total_5ckpts_arxiv128_32d_h"] = round(sum(v["per_ckpt_32d_h"] * v["n_ckpts"] for v in proj.values()), 2)
+    fams = list(proj.values())
+    proj["total_5ckpts_arxiv128_64d_h"] = round(sum(v["per_ckpt_64d_h"] * v["n_ckpts"] for v in fams), 2)
+    proj["total_5ckpts_arxiv128_32d_h"] = round(sum(v["per_ckpt_32d_h"] * v["n_ckpts"] for v in fams), 2)
     print(
         f"PROJECTION 5-ckpt total: arxiv128=64d -> {proj['total_5ckpts_arxiv128_64d_h']:.2f} GPU-h | "
         f"arxiv128=32d -> {proj['total_5ckpts_arxiv128_32d_h']:.2f} GPU-h",
