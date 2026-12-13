@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 854.11
+spent_gpu_hours: 862.42
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -15,7 +15,6 @@ effort: high
 max_turns: 120
 timeout_minutes: 60
 jobs:
-- 9025068
 - 9025069
 - 9025070
 - 9025071
@@ -97,7 +96,8 @@ jobs_archived:
 - 8807918
 - 8807919
 - 9023729
-last_wake: '2026-12-13T01:52:00-05:00'
+- 9025068
+last_wake: '2026-12-13T06:04:30-05:00'
 next_id: 15
 wakes: 44
 ---
@@ -234,3 +234,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-12 23:57  user decision: (d) Use remaining 46.02 GPU-h for (1) aswstieltjes_q3_d2_zi_xs lr=6e-4 (~21-23 GPU-h) and (2) wstieltjes_q3_d2_xs lr=3e-4 (~21 GPU-h) under the exact e012 protocol (350m_fw25_rng, fineweb25B 1 epoch, seed 1337, RNG restore, 4 evals, 4-point audit, NoPE collapse diagnostic). Run a quick debug-nextgen probe for aswstieltjes_q3_d2_zi_xs first to verify VRAM and exact GPU-h; prioritize aswstieltjes_q3_d2_zi_xs lr=6e-4 first, and submit wstieltjes_q3_d2_xs lr=3e-4 alongside or right after if both fit the remaining 46.02 GPU-h. Write predictions before submitting, update figures and RESULTS.md, and pause when scored.
 2026-12-13 00:25  e013 submitted 9023729 (350M aswstieltjes_q3_d2_zi_xs VRAM/throughput/parity/16k-eval probe on debug-nextgen, 0:25, ~0.12 GPU-h est, commit 6a9c22b) | base drift audited (stieltjes_lm +62 commits: only pe-rope-lerope + smollm3, no core Stieltjes/train fixes; staying on branch for e012 parity) | tier 1: test_rows OK, gpu-run exit 75 (reserved 19:00-01:00), empty-dir osc/run_lm.sh wrapper smoke + MIN_TRAIN_TOKENS guard (rc=5) OK for both aswstieltjes_q3_d2_zi_xs lr=6e-4 and wstieltjes_q3_d2_xs lr=3e-4 | ascend checkout updated to 6a9c22b; fineweb25B (2.5B tok) + NUM_ITER=15 verified | next: score 9023729, verify VRAM + combined fit inside remaining 46.02 GPU-h, submit e014 (aswstieltjes lr=6e-4 prioritized + wstieltjes lr=3e-4 if both fit)
 2026-12-13 01:52  e013 done (9023729 exit 0, 0.13 GPU-h, prediction 6/6 hit; test_attn_paths + 350M-head aswstieltjes parity ALL OK; fineweb25B 2.5B tok verified): aswstieltjes_q3_d2_zi_xs bs=8 30,138 tok/s (med60 30,238; 23.05 h pure train, +4%=23.97 h <= 24.5 h gate; -1.6% vs e011 wstieltjes 30.6k), peak VRAM 30.3 GB, L=16384 eager stats eval 9.71 GB | e014 submitted 9025068-9025074 (7 chained 4:15 nextgen arrays, --array=0,1, afterany, commit ec09f81; task 0 Priority 1 = aswstieltjes_q3_d2_zi_xs lr=6e-4, task 1 Priority 2 = wstieltjes_q3_d2_xs lr=3e-4; exact e012 protocol: fineweb25B 1 epoch, seed 1337, RNG restore, NUM_ITER=15, RESULTS_TAG=350m_fw25_rng; est ~42.5-45.5 GPU-h of 45.89 remaining) | tier 1 gpu-run empty-dir manifest+run_lm.sh smoke + MIN_TRAIN_TOKENS guard (rc=5) + submit_e014.sh dry-run ALL OK | 9023729 archived | next: verify seg 1 fineweb25B + seg 1-2 throughput projections (budget guard: cancel task 1 early only if combined projection > 45.89 h), verify seg 2 RNG restore, score e014, update figures, and pause
+2026-12-13 06:05  e014 segment 1 (9025068_0-1) ended: both exit 4 = planned wall-limit checkpoint (7.68 GPU-h: 3.840 + 3.841 h), ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + num_iter=15 + as/zi=0.05 (task 0) confirmed, no NaN/OOM | stop iters: aswstieltjes 6e-4 813 (29.6k->31.6k tok/s, seg 2 31.6-31.8k; val@750 4.027, gap -0.020, -0.030 ahead of e012 wstieltjes 6e-4), wstieltjes 3e-4 809 (29.9k->31.0k, seg 2 31.5-31.65k; val@750 4.200, gap -0.050) | budget guard PASS at seg 1: zero-further-acceleration projection 22.64 + 22.69 = 45.33 GPU-h <= 45.89 remaining (both finish in seg 6; ~42.5-45.3 h w/ modest acceleration); keep both tasks active, re-check strictly at seg 2 end before seg 3 | 9025068 archived | segment 2 (9025069_0-1) RUNNING cleanly on a0189/a0256 (fineweb25B + iter continuity 813->880 / 809->880 verified; buffered `restored RNG state` to verify at seg 2 end); 9025070-9025074 PENDING (Dependency) | nothing new submitted (e014 in flight; remote checkout stays at ec09f81)
