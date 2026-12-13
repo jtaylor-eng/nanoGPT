@@ -7,13 +7,13 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 50
-spent_gpu_hours: 32.65
+spent_gpu_hours: 35.15
 max_jobs_in_flight: 12
 jobs:
-- 9024366
 - 9024367
 - 9024630
 jobs_archived:
+- 9024366
 - 9023629
 - 9023630
 - 9023628
@@ -38,7 +38,7 @@ jobs_archived:
 - 8808011
 - 8808322
 - 8808573
-last_wake: '2026-12-13T02:44:00-05:00'
+last_wake: '2026-12-13T03:22:00-05:00'
 next_id: 16
 model: null
 effort: null
@@ -171,3 +171,4 @@ retrieval even at 2k, in which case the task is uninformative at this size and b
 - 2026-12-13 wake 22: e014 DONE (`9023630` 3/3 COMPLETED exit `0:0`, `1.12 GPU-h`, archived; predictions `5/7`). `9023630_1` (`asentmax_zi_xs/lr6e-4`) finished in `31m51s` (`0.53 GPU-h`), `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `2.57 GB`, `16k s/(s*tok)=3.007` (`+1.1%` vs `2.974` forecast); `2k/4k/8k/16k = 85.0/20.0/0.0/5.0%` (`logp -2.13 -> -12.70`, recency-only past `2k`). Submitted final `e015` task `9024630` (`de_niah350_ase`, `--array=1`, `nextgen`, `6:30:00`, est. `5.17–5.40 GPU-h`) at unchanged `9559ffb` (10 tasks in flight `<= 12`). In-flight: `e013` `9023629_0` RUNNING (`1m`), `_1..4` PENDING; `e015` `9024366`/`9024367` early `n=200` `2k/4k`: `wSt 6e-4 79.0/3.5%`, `wSt 1.2e-3 73.0/1.5%`, `sm 6e-4 76.0/8.5%`, `sm 1.2e-3 95.0/8.0%` (all `0%` interior at `4k`). Next wake: collect `e013` (`9023629`, sync 5 `lmeval.json`, plot `figures/lambada_350m_clean.png`, score predictions) and `e015` (`9024366/9024367/9024630`, sync 5 `niah_v2.json`, plot 350M NIAH v2 figures, score predictions, check `>50%` 16k distractor gate, pause when done).
 - 2026-12-13 wake 23: e013 DONE (`9023629` 5/5 COMPLETED exit `0:0` in `2m07s–2m19s` each, `0.20 GPU-h` total incl. smoke vs `0.50` est., archived; predictions `5/7` strict). Synced all 5 `lmeval.json` to `results/lm1012/350m_fw25_rng/` and generated `figures/lambada_350m_clean.png` (`plot_lambada_350m.py`). 350M zero-shot LAMBADA acc / ppl / HellaSwag `acc_norm` (`n=5153`/`10042`, seed `1337`): matched `lr6e-4` `softmax_xs` `27.61% / 61.14 / 31.97%`, `asentmax_zi_xs` `27.23% / 63.44 / 31.53%`, `wstieltjes_q3_d2_xs` `28.31% / 59.43 / 30.90%` (spread `1.09 pt`, ~`1.2` joint SE; `e006` adaptive-scale ppl hint does NOT replicate); `lr1.2e-3` `softmax_xs` `29.73% / 52.08 / 32.27%`, `wstieltjes_q3_d2_xs` `28.37% / 58.18 / 32.00%` (all 5 track FineWeb val loss: `r(val, LAMBADA_ppl)=+0.936`, `r(val, acc)=-0.887`, lifting `+4.3–6.8 pt` over 125M means). In-flight `e015` (`9024366`/`9024367` in `L=16k` at `~46m`, `9024630` in `L=8k` at `~29m`) `n=200` `2k/4k/8k`: `wSt 6e-4 79.0/3.5/1.5%`, `wSt 1.2e-3 73.0/1.5/0.0%`, `sm 6e-4 76.0/8.5/4.5%`, `sm 1.2e-3 95.0/8.0/2.5%`, `ASE 6e-4 91.0/10.0/-%` (all `0%` interior at `8k`). Nothing new submitted (all 5 `e015` tasks running; distractor gate awaits `e015` completion). Next wake: collect `e015` (`9024366`/`9024367`/`9024630`), sync 5 `niah_v2.json`, generate 350M NIAH v2 figures, score predictions, check `>50%` 16k distractor gate, and pause when done.
 - 2026-12-13 wake 24: e015 partial (1/5 done): `9024366_4` (`wstieltjes_q3_d2_xs/lr1.2e-3`) COMPLETED exit `0:0` in `01:16:22` (`1.27 GPU-h` vs `2.15 h` forecast; `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `2.57 GB`, `16k s/(s*tok)=0.660` = `1.76x` faster than `lr6e-4` smoke `1.162`). Synced `results/lm1012/350m_fw25_rng/wstieltjes_q3_d2_xs/lr1.2e-3/niah_v2.json`: `2k/4k/8k/16k = 73.0/1.5/0.0/0.0%` (`logp -2.72 -> -15.66`, `0%` interior past `2k`). Kept `e015` submitted and `9024366`/`9024367`/`9024630` in `jobs` while the other 4 tasks run `L=16384`; `9024630_1` (`asentmax_zi_xs/lr6e-4`) finished `L=8192` at `3.0%` (`logp -12.18`, bin 9 only `30%`, `3720s`), confirming `0.0%` interior accuracy across bins `0–8` at `8k` on all 5/5 350M checkpoints despite `+3.6–4.7 nat` sparse `logp` margin over `softmax_xs/lr6e-4` (`-16.88`). Nothing new submitted (all 5 `e015` tasks complete or running; distractor gate awaits completion; base drift on `stieltjes_lm` is SmolLM3/RoPE only). Next wake: collect remaining `e015` tasks (`9024366_2`, `9024367_{0,3}`, `9024630_1`), sync remaining `niah_v2.json`, archive completed job IDs, generate 350M NIAH v2 figures, score predictions, check `>50%` 16k distractor gate, and pause when done.
+- 2026-12-13 wake 25: e015 partial (2/5 done; array `9024366` 2/2 COMPLETED in `3.36 GPU-h` vs `4.30 h` forecast, archived): `9024366_2` (`wstieltjes_q3_d2_xs/lr6e-4`) COMPLETED exit `0:0` in `02:05:31` (`2.09 GPU-h` vs `2.15 h` forecast; `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `2.57 GB`, `16k s/(s*tok)=1.142`, within `1.7%` of `e014` smoke `1.162`). Synced `results/lm1012/350m_fw25_rng/wstieltjes_q3_d2_xs/lr6e-4/niah_v2.json`: `2k/4k/8k/16k = 79.0/3.5/1.5/0.5%` (`int1-8 = 80.5/0.0/0.0/0.0%`, bin 9 `83.3/35.0/15.0/5.0%`, `logp -2.33 -> -14.10`). Both 350M `wstieltjes` checkpoints collapse past `2k` despite flat PG-19 loss at `lr6e-4`. Kept `e015` submitted and `9024367`/`9024630` in `jobs` (`9024367_{0,3}` at `02:16`, `9024630_1` at `01:58`, all 3 running `L=16384`). Nothing new submitted (all remaining 350M evals running; distractor gate awaits `e015` completion; `stieltjes_lm` base drift is SmolLM3/RoPE only). Next wake: collect `9024367_{0,3}` and `9024630_1`, sync remaining `niah_v2.json`, archive completed job IDs, generate 350M NIAH v2 figures, score predictions, check `>50%` 16k distractor gate, and pause when done.
