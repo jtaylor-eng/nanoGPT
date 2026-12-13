@@ -8,11 +8,10 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 18.95
+spent_gpu_hours: 20.94
 max_jobs_in_flight: 12
 jobs:
 - 9024968
-- 9024970
 - 9024971
 jobs_archived:
 - 8809342
@@ -34,7 +33,8 @@ jobs_archived:
 - 9024964
 - 9024965
 - 9024969
-last_wake: 2026-12-13 03:03:00
+- 9024970
+last_wake: 2026-12-13 03:42:00
 next_id: 6
 backend: null
 model: null
@@ -148,3 +148,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 - 2026-12-13 02:22  e005 partial wake: 3/10 jobs COMPLETED exit 0:0 (9024962 sm6 0.45 h, 9024963 sm12 0.44 h, 9024966 ws12_a 0.57 h; 1.46 GPU-h); synced & verified 10 JSONs under results/lm1012/350m_fw25_rng/ (ArXiv 64k: sm6 4.4623, sm12 4.6378, ws12 4.5883; PG-19 64k: sm6 3.7548, sm12 3.7919, ws12 3.9827; ArXiv/PG-19 128k: sm6 3.7920/3.7556, sm12 3.9498/3.8067); 7/10 jobs (9024964, 9024965, 9024967..9024971) still RUNNING on schedule; waiting on_jobs.
 - 2026-12-13 02:45  e005 partial wake: 4/10 jobs COMPLETED exit 0:0 (9024967 ws12_b 0.64 h; 2.11 GPU-h completed); synced & verified pg19_128k.json (3.9913, +0.2358 vs sm6) and arxiv_128k.json (3.9164, +0.1244 vs sm6 / -0.0334 vs sm12) for wstieltjes_q3_d2_xs/lr1.2e-3 (12/20 JSONs synced); 6/10 jobs (9024964, 9024965, 9024968..9024971) still RUNNING on their final lengths with >=45 min margin; waiting on_jobs.
 - 2026-12-13 03:03  e005 partial wake: 7/10 jobs COMPLETED exit 0:0 (9024964 ws6_a 1.01 h, 9024965 ws6_b 1.18 h, 9024969 ae_p64 1.07 h; 5.36 GPU-h completed); synced & verified 5 JSONs (17/20 synced): wstieltjes_q3_d2_xs/lr6e-4 ArXiv 64k=4.2277 (-0.2346 vs sm6), ArXiv 128k=3.6124 (-0.1797), PG-19 64k=3.7224 (-0.0324), PG-19 128k=3.7412 (-0.0144); asentmax_zi_xs/lr6e-4 PG-19 64k=3.7308 (-0.0240 vs sm6, +0.0084 behind ws6 after 32k->64k jump); 3/10 asentmax jobs (9024968, 9024970, 9024971) still RUNNING on final lengths with ~50 min margin; waiting on_jobs.
+- 2026-12-13 03:42  e005 partial wake: 8/10 jobs COMPLETED exit 0:0 (9024970 ae_p128 1.90 h vs 1.90 h est.; 7.26 GPU-h completed); synced & verified pg19_128k.json for asentmax_zi_xs/lr6e-4 (18/20 synced; all 5 checkpoints complete on PG-19 64k & 128k): PG-19 128k=3.7613 (+0.0057 worse than softmax_xs/lr6e-4 3.7556, +0.0201 worse than wstieltjes_q3_d2_xs/lr6e-4 3.7412; 16k->128k drift +0.1304 vs ws6 +0.0938 vs sm6 +0.0784, b15=3.813 vs sm6 3.774), inverting 125M PG-19 128k ordering; 2/10 asentmax ArXiv jobs (9024968, 9024971) still RUNNING on final lengths (~10-20 min left, ~65 min margin); waiting on_jobs.
