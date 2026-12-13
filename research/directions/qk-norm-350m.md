@@ -1,6 +1,7 @@
 ---
 slug: qk-norm-350m
-title: "Does QK-Norm eliminate 350M high-LR NoPE head collapse and NaN divergence for windowed Stieltjes and ASEntmax?"
+title: Does QK-Norm eliminate 350M high-LR NoPE head collapse and NaN divergence for
+  windowed Stieltjes and ASEntmax?
 project: nanogpt
 type: direction
 cluster: ascend
@@ -9,10 +10,10 @@ wake: on_jobs
 budget_gpu_hours: 100
 spent_gpu_hours: 0
 max_jobs_in_flight: 12
-jobs: []
+jobs: [9023603, 9023604]
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-12-13T00:08:00
+next_id: 2
 backend: agy
 model: gemini-4-neon-high
 effort: high
@@ -116,3 +117,4 @@ and NoPE head collapse counts (`< 1.5` keys at 512 and 16k).
 
 ## Log
 - 2026-12-12 23:59  brief written on stieltjes_lm@9d1621e and activated for first wake.
+- 2026-12-13 00:08  e001 implemented per-head QK-Norm (`00f577f`), passed local CPU tests + `run_lm.sh` wrapper smoke, submitted Tier-2 `debug-nextgen` probes `9023603` (125M + CUDA tests) and `9023604` (350M).
