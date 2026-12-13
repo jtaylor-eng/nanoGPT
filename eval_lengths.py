@@ -32,16 +32,19 @@ q_override = 0.0                 # >0: evaluate a Stieltjes checkpoint with this
 window_override = -1.0           # >=0: evaluate with this window d (0 = dense) instead of the trained one
 nope_cap = 0                     # >0: NoPE heads see only the last nope_cap keys (eager per-head path, slow at 16k)
 num_iter_override = 0         # >0: evaluate with a different Stieltjes Newton-sweep count
+rope_base_override = 0.0      # >0: override RoPE/LeRoPE base frequency theta at inference (ABF)
 device = 'cuda'
 for arg in sys.argv[1:]:
     k, v = arg.lstrip('-').split('=', 1)
     g = globals()[k]
     globals()[k] = type(g)(v) if not isinstance(g, str) else v
 
-ckpt = torch.load(os.path.join(out_dir, 'ckpt.pt'), map_location=device)
+ckpt = torch.load(os.path.join(out_dir, 'ckpt.pt'), map_location=device, weights_only=False)
 args = dict(ckpt['model_args'])
 if num_iter_override > 0:
     args['stieltjes_num_iter'] = num_iter_override
+if rope_base_override > 0:
+    args['rope_base'] = float(rope_base_override)
 model = GPT(GPTConfig(**args))
 sd = {k.removeprefix('_orig_mod.'): v for k, v in ckpt['model'].items()}
 model.load_state_dict(sd)
@@ -54,7 +57,7 @@ for a in attns:
         a.stieltjes_window = None if window_override == 0 else float(window_override)
     if nope_cap > 0:
         a.nope_cap = int(nope_cap); a.force_per_head = True
-args['eval_overrides'] = {'q': q_override, 'window': window_override, 'nope_cap': nope_cap}
+args['eval_overrides'] = {'q': q_override, 'window': window_override, 'nope_cap': nope_cap, 'rope_base': rope_base_override}
 ctx = torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16)
 val = np.memmap(data_file if data_file else os.path.join(data_dir, 'val.bin'), dtype=np.uint16, mode='r')
 
@@ -70,6 +73,8 @@ def windows(L, n):
     return torch.from_numpy(w)
 
 res = {'iter': ckpt['iter_num'], 'model_args': args, 'lengths': {}}
+if hasattr(model, 'lerope_alpha'):
+    res['lerope_alpha'] = model.lerope_alpha.detach().cpu().tolist()
 for L in [int(x) for x in lengths.split(',')]:
     if args['pos_emb'] == 'learned' and L > args['block_size']:
         continue

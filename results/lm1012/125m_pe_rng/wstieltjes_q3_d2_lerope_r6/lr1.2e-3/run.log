@@ -1,0 +1,742 @@
+[11-29 19:51:51] run_lm wstieltjes_q3_d2_lerope_r6 lr=1.2e-3 seed=1337 num_iter=15 host=a0165.ten.osc.edu job=8811554 commit=1135503
+NVIDIA A100-PCIE-40GB, 40960 MiB
+[11-29 19:51:53] data DATA_SRC=/fs/scratch/PAS2836/jacktaylor/nanogpt_data/fineweb25B train_tokens=2500000000 min=2490000000 extra='--batch_size=8 --gradient_accumulation_steps=32 --eval_iters=24 --final_eval_iters=200'
+/fs/scratch/PAS2836/jacktaylor/wt/nanogpt/pe-rope-lerope/train.py:229: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler = torch.cuda.amp.GradScaler(enabled=(dtype == 'float16'))
+Overriding config with /fs/scratch/PAS2836/jacktaylor/wt/nanogpt/pe-rope-lerope/config/lm_stieltjes_125m.py:
+# Stage 4: 125M (GPT-2 small shape), T=2048, 2.5B FineWeb tokens (20 tok/param), NAPE exp slopes on 6 of 12 heads.
+# 0.5M tokens per step (16 x 2048 x 16 accum); 4770 steps. Same optimizer settings as the 51M runs.
+dataset = 'fineweb10B'
+n_layer = 12
+n_head = 12
+n_embd = 768
+block_size = 2048
+bias = False
+dropout = 0.0
+pos_emb = 'nape'
+batch_size = 16
+gradient_accumulation_steps = 16
+max_iters = 4770
+lr_decay_iters = 4770
+warmup_iters = 250
+learning_rate = 1.2e-3     # overridden per job
+min_lr = 1.2e-4            # overridden per job (= lr / 10)
+beta1 = 0.9
+beta2 = 0.95
+weight_decay = 0.1
+grad_clip = 1.0
+eval_interval = 250
+eval_iters = 12                   # 12 x 16 x 2048 = 393k val tokens per periodic eval
+final_eval_iters = 100            # 3.3M val tokens for the selection number
+log_interval = 10
+always_save_checkpoint = True
+compile = True
+wandb_log = False
+
+Overriding: data_root = /tmp/fineweb25B
+Overriding: attn_type = stieltjes
+Overriding: stieltjes_q = 3.0
+Overriding: stieltjes_window = 2.0
+Overriding: pos_emb = lerope_r6
+Overriding: stieltjes_num_iter = 15
+Overriding: learning_rate = 0.0012
+Overriding: min_lr = 0.00011999999999999999
+Overriding: seed = 1337
+Overriding: out_dir = /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+Overriding: init_from = scratch
+Overriding: wall_limit_s = 13800
+Overriding: batch_size = 8
+Overriding: gradient_accumulation_steps = 32
+Overriding: eval_iters = 24
+Overriding: final_eval_iters = 200
+tokens per iteration will be: 524,288
+Initializing a new model from scratch
+defaulting to vocab_size of GPT-2 to 50304 (50257 rounded up for efficiency)
+number of parameters: 123.59M
+num decayed parameter tensors: 49, with 123,568,128 parameters
+num non-decayed parameter tensors: 26, with 19,232 parameters
+using fused AdamW: True
+compiling the model... (takes a ~minute)
+step 0: train loss 10.9415, val loss 10.9431
+iter 0: loss 10.9393, gnorm 12.227, time 24825.88ms, mfu -100.00%
+iter 10: loss 9.4870, gnorm 2.169, time 8658.21ms, mfu 18.79%
+iter 20: loss 8.7154, gnorm 1.601, time 8669.70ms, mfu 18.79%
+iter 30: loss 7.9309, gnorm 1.772, time 8571.68ms, mfu 18.80%
+iter 40: loss 7.3509, gnorm 1.033, time 8453.76ms, mfu 18.85%
+iter 50: loss 7.0852, gnorm 1.372, time 8524.56ms, mfu 18.87%
+iter 60: loss 6.8057, gnorm 0.710, time 8461.98ms, mfu 18.91%
+iter 70: loss 6.6915, gnorm 0.926, time 8412.62ms, mfu 18.95%
+iter 80: loss 6.5137, gnorm 0.712, time 8363.92ms, mfu 19.00%
+iter 90: loss 6.4719, gnorm 0.808, time 8286.20ms, mfu 19.06%
+iter 100: loss 6.3651, gnorm 0.924, time 8234.83ms, mfu 19.13%
+iter 110: loss 6.2925, gnorm 1.022, time 8180.18ms, mfu 19.21%
+iter 120: loss 6.1844, gnorm 0.677, time 8123.55ms, mfu 19.29%
+iter 130: loss 6.1057, gnorm 0.877, time 8100.75ms, mfu 19.37%
+iter 140: loss 6.0422, gnorm 0.742, time 8090.27ms, mfu 19.44%
+iter 150: loss 6.0543, gnorm 0.558, time 8006.13ms, mfu 19.53%
+iter 160: loss 5.9028, gnorm 0.998, time 7987.27ms, mfu 19.61%
+iter 170: loss 5.8598, gnorm 0.814, time 7945.70ms, mfu 19.70%
+iter 180: loss 5.7507, gnorm 0.402, time 7896.79ms, mfu 19.79%
+iter 190: loss 5.8316, gnorm 0.878, time 7872.81ms, mfu 19.88%
+iter 200: loss 5.7300, gnorm 0.663, time 7809.17ms, mfu 19.97%
+iter 210: loss 5.5637, gnorm 0.519, time 7789.26ms, mfu 20.06%
+iter 220: loss 5.6521, gnorm 0.675, time 7829.72ms, mfu 20.13%
+iter 230: loss 5.5734, gnorm 0.477, time 7734.59ms, mfu 20.22%
+iter 240: loss 5.4922, gnorm 0.562, time 7736.92ms, mfu 20.30%
+step 250: train loss 5.4546, val loss 5.4667
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 250: loss 5.5027, gnorm 0.544, time 14450.82ms, mfu 19.40%
+iter 260: loss 5.3858, gnorm 0.476, time 7680.59ms, mfu 19.58%
+iter 270: loss 5.3592, gnorm 0.662, time 7644.78ms, mfu 19.75%
+iter 280: loss 5.2943, gnorm 0.547, time 7597.64ms, mfu 19.91%
+iter 290: loss 5.2118, gnorm 0.457, time 7564.19ms, mfu 20.07%
+iter 300: loss 5.1728, gnorm 0.576, time 7582.26ms, mfu 20.21%
+iter 310: loss 5.1445, gnorm 0.333, time 7522.48ms, mfu 20.35%
+iter 320: loss 5.0757, gnorm 0.476, time 7547.35ms, mfu 20.47%
+iter 330: loss 5.0184, gnorm 0.473, time 7567.68ms, mfu 20.57%
+iter 340: loss 4.9185, gnorm 0.323, time 7554.45ms, mfu 20.67%
+iter 350: loss 4.9506, gnorm 0.445, time 7561.19ms, mfu 20.75%
+iter 360: loss 4.8107, gnorm 0.436, time 7547.38ms, mfu 20.83%
+iter 370: loss 4.8362, gnorm 0.465, time 7547.39ms, mfu 20.91%
+iter 380: loss 4.7290, gnorm 0.317, time 7516.72ms, mfu 20.98%
+iter 390: loss 4.7166, gnorm 0.351, time 7545.82ms, mfu 21.04%
+iter 400: loss 4.6421, gnorm 0.388, time 7546.79ms, mfu 21.09%
+iter 410: loss 4.6519, gnorm 0.380, time 7573.74ms, mfu 21.13%
+iter 420: loss 4.6238, gnorm 0.436, time 7503.41ms, mfu 21.18%
+iter 430: loss 4.5596, gnorm 0.361, time 7503.04ms, mfu 21.23%
+iter 440: loss 4.5509, gnorm 0.350, time 7534.37ms, mfu 21.27%
+iter 450: loss 4.5184, gnorm 0.318, time 7516.14ms, mfu 21.31%
+iter 460: loss 4.5203, gnorm 0.389, time 7475.75ms, mfu 21.35%
+iter 470: loss 4.5015, gnorm 0.411, time 7460.37ms, mfu 21.40%
+iter 480: loss 4.4617, gnorm 0.402, time 7493.35ms, mfu 21.43%
+iter 490: loss 4.4285, gnorm 0.293, time 7456.56ms, mfu 21.47%
+step 500: train loss 4.4240, val loss 4.3523
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 500: loss 4.3974, gnorm 0.292, time 14162.89ms, mfu 20.47%
+iter 510: loss 4.3327, gnorm 0.358, time 7395.78ms, mfu 20.62%
+iter 520: loss 4.3332, gnorm 0.306, time 7441.15ms, mfu 20.74%
+iter 530: loss 4.3261, gnorm 0.377, time 7413.31ms, mfu 20.86%
+iter 540: loss 4.3145, gnorm 0.269, time 7422.52ms, mfu 20.97%
+iter 550: loss 4.3253, gnorm 0.359, time 7434.90ms, mfu 21.06%
+iter 560: loss 4.3130, gnorm 0.327, time 7434.74ms, mfu 21.14%
+iter 570: loss 4.3219, gnorm 0.396, time 7418.96ms, mfu 21.22%
+iter 580: loss 4.2538, gnorm 0.393, time 7352.60ms, mfu 21.31%
+iter 590: loss 4.2168, gnorm 0.289, time 7408.18ms, mfu 21.38%
+iter 600: loss 4.2428, gnorm 0.290, time 7386.92ms, mfu 21.44%
+iter 610: loss 4.2725, gnorm 0.428, time 7372.15ms, mfu 21.50%
+iter 620: loss 4.1974, gnorm 0.282, time 7376.42ms, mfu 21.56%
+iter 630: loss 4.1706, gnorm 0.286, time 7385.26ms, mfu 21.60%
+iter 640: loss 4.1756, gnorm 0.275, time 7372.93ms, mfu 21.65%
+iter 650: loss 4.1866, gnorm 0.241, time 7351.97ms, mfu 21.70%
+iter 660: loss 4.1782, gnorm 0.322, time 7324.61ms, mfu 21.75%
+iter 670: loss 4.1361, gnorm 0.312, time 7390.03ms, mfu 21.78%
+iter 680: loss 4.1149, gnorm 0.277, time 7364.77ms, mfu 21.81%
+iter 690: loss 4.1079, gnorm 0.249, time 7358.76ms, mfu 21.84%
+iter 700: loss 4.1180, gnorm 0.443, time 7364.63ms, mfu 21.86%
+iter 710: loss 4.0947, gnorm 0.266, time 7365.31ms, mfu 21.88%
+iter 720: loss 4.1109, gnorm 0.364, time 7351.04ms, mfu 21.91%
+iter 730: loss 4.0511, gnorm 0.298, time 7325.43ms, mfu 21.94%
+iter 740: loss 4.1051, gnorm 0.384, time 7334.00ms, mfu 21.96%
+step 750: train loss 4.0717, val loss 4.0711
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 750: loss 4.0425, gnorm 0.301, time 13845.99ms, mfu 20.94%
+iter 760: loss 4.0323, gnorm 0.325, time 7296.36ms, mfu 21.08%
+iter 770: loss 4.0479, gnorm 0.399, time 7284.97ms, mfu 21.20%
+iter 780: loss 4.0318, gnorm 0.267, time 7329.33ms, mfu 21.30%
+iter 790: loss 4.0559, gnorm 0.291, time 7318.26ms, mfu 21.39%
+iter 800: loss 4.0623, gnorm 0.291, time 7262.43ms, mfu 21.49%
+iter 810: loss 3.9923, gnorm 0.407, time 7280.73ms, mfu 21.58%
+iter 820: loss 4.0515, gnorm 0.274, time 7276.58ms, mfu 21.66%
+iter 830: loss 4.0275, gnorm 0.343, time 7276.03ms, mfu 21.73%
+iter 840: loss 3.9933, gnorm 0.318, time 7271.85ms, mfu 21.79%
+iter 850: loss 3.9615, gnorm 0.304, time 7262.38ms, mfu 21.85%
+iter 860: loss 3.9582, gnorm 0.273, time 7257.54ms, mfu 21.91%
+iter 870: loss 4.0080, gnorm 0.264, time 7199.95ms, mfu 21.98%
+iter 880: loss 3.9801, gnorm 0.254, time 7218.18ms, mfu 22.03%
+iter 890: loss 3.9566, gnorm 0.372, time 7189.77ms, mfu 22.09%
+iter 900: loss 3.9231, gnorm 0.318, time 7235.36ms, mfu 22.13%
+iter 910: loss 3.9322, gnorm 0.292, time 7225.46ms, mfu 22.17%
+iter 920: loss 3.9718, gnorm 0.335, time 7216.01ms, mfu 22.21%
+iter 930: loss 3.9384, gnorm 0.363, time 7182.68ms, mfu 22.25%
+iter 940: loss 3.9391, gnorm 0.379, time 7167.22ms, mfu 22.29%
+iter 950: loss 3.9181, gnorm 0.308, time 7167.33ms, mfu 22.33%
+iter 960: loss 3.8985, gnorm 0.341, time 7121.27ms, mfu 22.39%
+iter 970: loss 3.9132, gnorm 0.323, time 7151.33ms, mfu 22.42%
+iter 980: loss 3.9213, gnorm 0.327, time 7132.34ms, mfu 22.46%
+iter 990: loss 3.9450, gnorm 0.235, time 7152.01ms, mfu 22.49%
+step 1000: train loss 3.9112, val loss 3.9466
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 1000: loss 3.9474, gnorm 0.405, time 13446.84ms, mfu 21.45%
+iter 1010: loss 3.9192, gnorm 0.265, time 7124.29ms, mfu 21.59%
+iter 1020: loss 3.9066, gnorm 0.280, time 7104.71ms, mfu 21.72%
+iter 1030: loss 3.8662, gnorm 0.280, time 7097.42ms, mfu 21.84%
+iter 1040: loss 3.8720, gnorm 0.274, time 7100.95ms, mfu 21.95%
+iter 1050: loss 3.8805, gnorm 0.289, time 7091.08ms, mfu 22.04%
+iter 1060: loss 3.9403, gnorm 0.380, time 7080.08ms, mfu 22.14%
+iter 1070: loss 3.8485, gnorm 0.334, time 7081.27ms, mfu 22.22%
+iter 1080: loss 3.8485, gnorm 0.349, time 7062.61ms, mfu 22.30%
+iter 1090: loss 3.8596, gnorm 0.322, time 7010.73ms, mfu 22.39%
+iter 1100: loss 3.8953, gnorm 0.336, time 7084.96ms, mfu 22.45%
+iter 1110: loss 3.8381, gnorm 0.359, time 7015.01ms, mfu 22.52%
+iter 1120: loss 3.8431, gnorm 0.297, time 7028.50ms, mfu 22.59%
+iter 1130: loss 3.8440, gnorm 0.295, time 7030.08ms, mfu 22.64%
+iter 1140: loss 3.8462, gnorm 0.331, time 7005.19ms, mfu 22.70%
+iter 1150: loss 3.8332, gnorm 0.337, time 7035.36ms, mfu 22.74%
+iter 1160: loss 3.8470, gnorm 0.340, time 7010.99ms, mfu 22.79%
+iter 1170: loss 3.8702, gnorm 0.381, time 7009.93ms, mfu 22.83%
+iter 1180: loss 3.8293, gnorm 0.291, time 6983.91ms, mfu 22.87%
+iter 1190: loss 3.8090, gnorm 0.294, time 6973.24ms, mfu 22.92%
+iter 1200: loss 3.8099, gnorm 0.314, time 7023.19ms, mfu 22.94%
+iter 1210: loss 3.8510, gnorm 0.280, time 7003.74ms, mfu 22.97%
+iter 1220: loss 3.8360, gnorm 0.403, time 6989.69ms, mfu 23.00%
+iter 1230: loss 3.8023, gnorm 0.443, time 6989.38ms, mfu 23.03%
+iter 1240: loss 3.8208, gnorm 0.333, time 7006.18ms, mfu 23.05%
+step 1250: train loss 3.7714, val loss 3.7804
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 1250: loss 3.8533, gnorm 0.364, time 13357.94ms, mfu 21.96%
+iter 1260: loss 3.7942, gnorm 0.320, time 6981.51ms, mfu 22.10%
+iter 1270: loss 3.7860, gnorm 0.336, time 7010.02ms, mfu 22.21%
+iter 1280: loss 3.7923, gnorm 0.267, time 6983.76ms, mfu 22.31%
+iter 1290: loss 3.8274, gnorm 0.289, time 6966.22ms, mfu 22.42%
+iter 1300: loss 3.8156, gnorm 0.450, time 6983.16ms, mfu 22.51%
+iter 1310: loss 3.7712, gnorm 0.284, time 6951.53ms, mfu 22.60%
+iter 1320: loss 3.7841, gnorm 0.285, time 6996.53ms, mfu 22.66%
+iter 1330: loss 3.7723, gnorm 0.332, time 6950.05ms, mfu 22.74%
+iter 1340: loss 3.7526, gnorm 0.273, time 6944.34ms, mfu 22.80%
+iter 1350: loss 3.7666, gnorm 0.244, time 6949.15ms, mfu 22.86%
+iter 1360: loss 3.7433, gnorm 0.311, time 6946.28ms, mfu 22.92%
+iter 1370: loss 3.7675, gnorm 0.299, time 6991.02ms, mfu 22.95%
+iter 1380: loss 3.7634, gnorm 0.281, time 6983.32ms, mfu 22.99%
+iter 1390: loss 3.7726, gnorm 0.275, time 6955.27ms, mfu 23.03%
+iter 1400: loss 3.7731, gnorm 0.280, time 6941.86ms, mfu 23.07%
+iter 1410: loss 3.7348, gnorm 0.411, time 6917.19ms, mfu 23.11%
+iter 1420: loss 3.7380, gnorm 0.313, time 6940.11ms, mfu 23.15%
+iter 1430: loss 3.7690, gnorm 0.329, time 6944.66ms, mfu 23.17%
+iter 1440: loss 3.7141, gnorm 0.360, time 6947.61ms, mfu 23.20%
+iter 1450: loss 3.7491, gnorm 0.326, time 6931.50ms, mfu 23.22%
+iter 1460: loss 3.7459, gnorm 0.354, time 6973.82ms, mfu 23.23%
+iter 1470: loss 3.7179, gnorm 0.280, time 6968.40ms, mfu 23.25%
+iter 1480: loss 3.7129, gnorm 0.359, time 6933.90ms, mfu 23.27%
+iter 1490: loss 3.7359, gnorm 0.393, time 6935.44ms, mfu 23.29%
+step 1500: train loss 3.7456, val loss 3.7085
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 1500: loss 3.7130, gnorm 0.293, time 13278.71ms, mfu 22.18%
+iter 1510: loss 3.7109, gnorm 0.285, time 6931.75ms, mfu 22.31%
+iter 1520: loss 3.7521, gnorm 0.265, time 6923.22ms, mfu 22.43%
+iter 1530: loss 3.7136, gnorm 0.330, time 6921.79ms, mfu 22.54%
+iter 1540: loss 3.7281, gnorm 0.274, time 6920.43ms, mfu 22.63%
+iter 1550: loss 3.7428, gnorm 0.298, time 6920.07ms, mfu 22.72%
+iter 1560: loss 3.7217, gnorm 0.339, time 6913.26ms, mfu 22.80%
+iter 1570: loss 3.7559, gnorm 0.262, time 6934.55ms, mfu 22.87%
+iter 1580: loss 3.6562, gnorm 0.263, time 6950.75ms, mfu 22.92%
+iter 1590: loss 3.7243, gnorm 0.391, time 6971.01ms, mfu 22.96%
+iter 1600: loss 3.6795, gnorm 0.270, time 6928.64ms, mfu 23.01%
+iter 1610: loss 3.6998, gnorm 0.310, time 6919.87ms, mfu 23.06%
+iter 1620: loss 3.6669, gnorm 0.308, time 6907.41ms, mfu 23.11%
+iter 1630: loss 3.7178, gnorm 0.298, time 6939.61ms, mfu 23.14%
+iter 1640: loss 3.7591, gnorm 0.314, time 6953.96ms, mfu 23.17%
+iter 1650: loss 3.7147, gnorm 0.301, time 6960.11ms, mfu 23.19%
+iter 1660: loss 3.7075, gnorm 0.421, time 6942.76ms, mfu 23.21%
+iter 1670: loss 3.6750, gnorm 0.252, time 6932.09ms, mfu 23.24%
+iter 1680: loss 3.7086, gnorm 0.420, time 6901.79ms, mfu 23.27%
+iter 1690: loss 3.7171, gnorm 0.285, time 6974.07ms, mfu 23.28%
+iter 1700: loss 3.7083, gnorm 0.395, time 6915.14ms, mfu 23.30%
+iter 1710: loss 3.7185, gnorm 0.313, time 6939.14ms, mfu 23.32%
+iter 1720: loss 3.6491, gnorm 0.291, time 6938.43ms, mfu 23.33%
+iter 1730: loss 3.6822, gnorm 0.336, time 6956.09ms, mfu 23.33%
+iter 1740: loss 3.7043, gnorm 0.352, time 6958.66ms, mfu 23.34%
+step 1750: train loss 3.6454, val loss 3.6727
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 1750: loss 3.6922, gnorm 0.324, time 13212.04ms, mfu 22.24%
+iter 1760: loss 3.7094, gnorm 0.289, time 6960.55ms, mfu 22.35%
+iter 1770: loss 3.6908, gnorm 0.302, time 6931.62ms, mfu 22.46%
+iter 1780: loss 3.6626, gnorm 0.273, time 6927.03ms, mfu 22.56%
+iter 1790: loss 3.6673, gnorm 0.244, time 6943.21ms, mfu 22.65%
+iter 1800: loss 3.7033, gnorm 0.374, time 6945.50ms, mfu 22.73%
+iter 1810: loss 3.6704, gnorm 0.302, time 6924.87ms, mfu 22.80%
+iter 1820: loss 3.6797, gnorm 0.335, time 6932.31ms, mfu 22.87%
+iter 1830: loss 3.6665, gnorm 0.327, time 6913.47ms, mfu 22.94%
+iter 1840: loss 3.6477, gnorm 0.263, time 6915.58ms, mfu 22.99%
+iter 1850: loss 3.6740, gnorm 0.308, time 6907.16ms, mfu 23.05%
+iter 1860: loss 3.6572, gnorm 0.292, time 6902.76ms, mfu 23.10%
+iter 1870: loss 3.6197, gnorm 0.299, time 6910.19ms, mfu 23.15%
+iter 1880: loss 3.6299, gnorm 0.328, time 6936.18ms, mfu 23.18%
+wall limit reached at iter 1883; checkpointing for resume
+[11-29 23:42:06] train exit 4
+[11-30 00:48:50] run_lm wstieltjes_q3_d2_lerope_r6 lr=1.2e-3 seed=1337 num_iter=15 host=a0170.ten.osc.edu job=8813919 commit=1135503
+NVIDIA A100-PCIE-40GB, 40960 MiB
+[11-30 00:48:53] data DATA_SRC=/fs/scratch/PAS2836/jacktaylor/nanogpt_data/fineweb25B train_tokens=2500000000 min=2490000000 extra='--batch_size=8 --gradient_accumulation_steps=32 --eval_iters=24 --final_eval_iters=200'
+/fs/scratch/PAS2836/jacktaylor/wt/nanogpt/pe-rope-lerope/train.py:229: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler = torch.cuda.amp.GradScaler(enabled=(dtype == 'float16'))
+Overriding config with /fs/scratch/PAS2836/jacktaylor/wt/nanogpt/pe-rope-lerope/config/lm_stieltjes_125m.py:
+# Stage 4: 125M (GPT-2 small shape), T=2048, 2.5B FineWeb tokens (20 tok/param), NAPE exp slopes on 6 of 12 heads.
+# 0.5M tokens per step (16 x 2048 x 16 accum); 4770 steps. Same optimizer settings as the 51M runs.
+dataset = 'fineweb10B'
+n_layer = 12
+n_head = 12
+n_embd = 768
+block_size = 2048
+bias = False
+dropout = 0.0
+pos_emb = 'nape'
+batch_size = 16
+gradient_accumulation_steps = 16
+max_iters = 4770
+lr_decay_iters = 4770
+warmup_iters = 250
+learning_rate = 1.2e-3     # overridden per job
+min_lr = 1.2e-4            # overridden per job (= lr / 10)
+beta1 = 0.9
+beta2 = 0.95
+weight_decay = 0.1
+grad_clip = 1.0
+eval_interval = 250
+eval_iters = 12                   # 12 x 16 x 2048 = 393k val tokens per periodic eval
+final_eval_iters = 100            # 3.3M val tokens for the selection number
+log_interval = 10
+always_save_checkpoint = True
+compile = True
+wandb_log = False
+
+Overriding: data_root = /tmp/fineweb25B
+Overriding: attn_type = stieltjes
+Overriding: stieltjes_q = 3.0
+Overriding: stieltjes_window = 2.0
+Overriding: pos_emb = lerope_r6
+Overriding: stieltjes_num_iter = 15
+Overriding: learning_rate = 0.0012
+Overriding: min_lr = 0.00011999999999999999
+Overriding: seed = 1337
+Overriding: out_dir = /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+Overriding: init_from = resume
+Overriding: wall_limit_s = 13800
+Overriding: batch_size = 8
+Overriding: gradient_accumulation_steps = 32
+Overriding: eval_iters = 24
+Overriding: final_eval_iters = 200
+tokens per iteration will be: 524,288
+Resuming training from /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+number of parameters: 123.59M
+num decayed parameter tensors: 49, with 123,568,128 parameters
+num non-decayed parameter tensors: 26, with 19,232 parameters
+using fused AdamW: True
+compiling the model... (takes a ~minute)
+restored RNG state from checkpoint at iter 1883
+iter 1890: loss 3.6027, gnorm 0.259, time 6761.45ms, mfu 24.06%
+iter 1900: loss 3.5927, gnorm 0.308, time 6796.56ms, mfu 24.05%
+iter 1910: loss 3.6736, gnorm 0.294, time 6826.01ms, mfu 24.02%
+iter 1920: loss 3.6702, gnorm 0.298, time 6826.97ms, mfu 24.00%
+iter 1930: loss 3.6492, gnorm 0.293, time 6840.19ms, mfu 23.98%
+iter 1940: loss 3.6353, gnorm 0.360, time 6841.26ms, mfu 23.96%
+iter 1950: loss 3.6677, gnorm 0.290, time 6829.08ms, mfu 23.95%
+iter 1960: loss 3.6293, gnorm 0.293, time 6845.98ms, mfu 23.93%
+iter 1970: loss 3.6321, gnorm 0.285, time 6808.12ms, mfu 23.93%
+iter 1980: loss 3.6333, gnorm 0.402, time 6819.75ms, mfu 23.92%
+iter 1990: loss 3.6291, gnorm 0.336, time 6819.82ms, mfu 23.91%
+step 2000: train loss 3.5986, val loss 3.6049
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 2000: loss 3.6302, gnorm 0.285, time 13883.65ms, mfu 22.69%
+iter 2010: loss 3.6440, gnorm 0.262, time 6836.60ms, mfu 22.80%
+iter 2020: loss 3.6193, gnorm 0.302, time 6828.36ms, mfu 22.90%
+iter 2030: loss 3.6455, gnorm 0.311, time 6842.25ms, mfu 22.99%
+iter 2040: loss 3.6125, gnorm 0.271, time 6859.16ms, mfu 23.06%
+iter 2050: loss 3.6398, gnorm 0.312, time 6808.48ms, mfu 23.15%
+iter 2060: loss 3.6177, gnorm 0.325, time 6846.48ms, mfu 23.21%
+iter 2070: loss 3.6221, gnorm 0.265, time 6829.02ms, mfu 23.27%
+iter 2080: loss 3.6557, gnorm 0.330, time 6822.00ms, mfu 23.33%
+iter 2090: loss 3.6602, gnorm 0.269, time 6836.48ms, mfu 23.37%
+iter 2100: loss 3.6653, gnorm 0.337, time 6854.01ms, mfu 23.41%
+iter 2110: loss 3.5866, gnorm 0.387, time 6872.28ms, mfu 23.44%
+iter 2120: loss 3.5924, gnorm 0.267, time 6826.47ms, mfu 23.47%
+iter 2130: loss 3.5959, gnorm 0.265, time 6832.42ms, mfu 23.51%
+iter 2140: loss 3.5658, gnorm 0.316, time 6858.54ms, mfu 23.53%
+iter 2150: loss 3.5643, gnorm 0.310, time 6878.77ms, mfu 23.54%
+iter 2160: loss 3.6275, gnorm 0.293, time 6839.09ms, mfu 23.57%
+iter 2170: loss 3.6185, gnorm 0.278, time 6834.35ms, mfu 23.59%
+iter 2180: loss 3.5750, gnorm 0.298, time 6847.88ms, mfu 23.61%
+iter 2190: loss 3.6246, gnorm 0.308, time 6835.60ms, mfu 23.62%
+iter 2200: loss 3.6015, gnorm 0.300, time 6839.27ms, mfu 23.64%
+iter 2210: loss 3.6238, gnorm 0.286, time 6818.30ms, mfu 23.66%
+iter 2220: loss 3.5723, gnorm 0.263, time 6851.73ms, mfu 23.67%
+iter 2230: loss 3.5824, gnorm 0.285, time 6834.63ms, mfu 23.68%
+iter 2240: loss 3.5865, gnorm 0.243, time 6821.39ms, mfu 23.70%
+step 2250: train loss 3.5838, val loss 3.5877
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 2250: loss 3.5849, gnorm 0.308, time 13038.88ms, mfu 22.58%
+iter 2260: loss 3.6116, gnorm 0.293, time 6843.43ms, mfu 22.70%
+iter 2270: loss 3.5790, gnorm 0.293, time 6855.32ms, mfu 22.80%
+iter 2280: loss 3.6119, gnorm 0.299, time 6815.59ms, mfu 22.91%
+iter 2290: loss 3.6193, gnorm 0.334, time 6850.66ms, mfu 22.99%
+iter 2300: loss 3.5804, gnorm 0.276, time 6885.37ms, mfu 23.05%
+iter 2310: loss 3.6533, gnorm 0.343, time 6866.37ms, mfu 23.12%
+iter 2320: loss 3.5817, gnorm 0.296, time 6880.29ms, mfu 23.17%
+iter 2330: loss 3.5973, gnorm 0.276, time 6828.79ms, mfu 23.23%
+iter 2340: loss 3.5616, gnorm 0.272, time 6817.23ms, mfu 23.30%
+iter 2350: loss 3.5989, gnorm 0.265, time 6863.59ms, mfu 23.34%
+iter 2360: loss 3.5503, gnorm 0.301, time 6832.39ms, mfu 23.38%
+iter 2370: loss 3.6188, gnorm 0.291, time 6853.89ms, mfu 23.42%
+iter 2380: loss 3.5843, gnorm 0.258, time 6829.52ms, mfu 23.46%
+iter 2390: loss 3.5784, gnorm 0.287, time 6872.17ms, mfu 23.48%
+iter 2400: loss 3.5921, gnorm 0.315, time 6852.96ms, mfu 23.51%
+iter 2410: loss 3.5785, gnorm 0.267, time 6830.09ms, mfu 23.54%
+iter 2420: loss 3.6071, gnorm 0.294, time 6836.30ms, mfu 23.56%
+iter 2430: loss 3.5500, gnorm 0.274, time 6834.55ms, mfu 23.59%
+iter 2440: loss 3.5552, gnorm 0.282, time 6853.37ms, mfu 23.60%
+iter 2450: loss 3.5479, gnorm 0.255, time 6868.11ms, mfu 23.61%
+iter 2460: loss 3.5516, gnorm 0.294, time 6857.84ms, mfu 23.62%
+iter 2470: loss 3.5639, gnorm 0.252, time 6864.01ms, mfu 23.63%
+iter 2480: loss 3.5915, gnorm 0.297, time 6867.87ms, mfu 23.63%
+iter 2490: loss 3.5461, gnorm 0.295, time 6845.37ms, mfu 23.65%
+step 2500: train loss 3.5804, val loss 3.5490
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 2500: loss 3.5654, gnorm 0.291, time 13082.13ms, mfu 22.53%
+iter 2510: loss 3.5439, gnorm 0.310, time 6893.62ms, mfu 22.63%
+iter 2520: loss 3.5628, gnorm 0.281, time 6847.13ms, mfu 22.75%
+iter 2530: loss 3.5699, gnorm 0.305, time 6853.60ms, mfu 22.84%
+iter 2540: loss 3.5360, gnorm 0.255, time 6824.79ms, mfu 22.94%
+iter 2550: loss 3.5371, gnorm 0.264, time 6865.56ms, mfu 23.02%
+iter 2560: loss 3.5475, gnorm 0.282, time 6839.42ms, mfu 23.09%
+iter 2570: loss 3.5675, gnorm 0.266, time 6835.59ms, mfu 23.17%
+iter 2580: loss 3.5584, gnorm 0.245, time 6836.68ms, mfu 23.23%
+iter 2590: loss 3.5313, gnorm 0.292, time 6866.34ms, mfu 23.27%
+iter 2600: loss 3.5477, gnorm 0.270, time 6856.76ms, mfu 23.32%
+iter 2610: loss 3.5238, gnorm 0.264, time 6868.08ms, mfu 23.36%
+iter 2620: loss 3.5090, gnorm 0.281, time 6868.28ms, mfu 23.39%
+iter 2630: loss 3.5088, gnorm 0.253, time 6864.78ms, mfu 23.42%
+iter 2640: loss 3.5445, gnorm 0.286, time 6861.16ms, mfu 23.45%
+iter 2650: loss 3.5037, gnorm 0.272, time 6863.63ms, mfu 23.47%
+iter 2660: loss 3.5322, gnorm 0.279, time 6863.36ms, mfu 23.50%
+iter 2670: loss 3.5193, gnorm 0.280, time 6865.76ms, mfu 23.52%
+iter 2680: loss 3.5479, gnorm 0.298, time 6851.83ms, mfu 23.54%
+iter 2690: loss 3.5791, gnorm 0.286, time 6865.16ms, mfu 23.55%
+iter 2700: loss 3.5642, gnorm 0.260, time 6872.17ms, mfu 23.57%
+iter 2710: loss 3.5231, gnorm 0.261, time 6855.74ms, mfu 23.58%
+iter 2720: loss 3.5851, gnorm 0.322, time 6880.22ms, mfu 23.59%
+iter 2730: loss 3.5333, gnorm 0.267, time 6887.10ms, mfu 23.59%
+iter 2740: loss 3.5201, gnorm 0.276, time 6898.46ms, mfu 23.59%
+step 2750: train loss 3.5544, val loss 3.5565
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 2750: loss 3.5249, gnorm 0.304, time 13119.87ms, mfu 22.47%
+iter 2760: loss 3.5288, gnorm 0.258, time 6869.05ms, mfu 22.59%
+iter 2770: loss 3.5103, gnorm 0.299, time 6862.27ms, mfu 22.70%
+iter 2780: loss 3.5276, gnorm 0.292, time 6875.27ms, mfu 22.80%
+iter 2790: loss 3.5103, gnorm 0.289, time 6875.76ms, mfu 22.88%
+iter 2800: loss 3.5275, gnorm 0.312, time 6860.28ms, mfu 22.97%
+iter 2810: loss 3.5032, gnorm 0.251, time 6879.75ms, mfu 23.03%
+iter 2820: loss 3.5110, gnorm 0.273, time 6864.91ms, mfu 23.10%
+iter 2830: loss 3.4983, gnorm 0.270, time 6881.92ms, mfu 23.15%
+iter 2840: loss 3.4940, gnorm 0.250, time 6854.06ms, mfu 23.21%
+iter 2850: loss 3.5035, gnorm 0.282, time 6889.29ms, mfu 23.25%
+iter 2860: loss 3.4921, gnorm 0.296, time 6867.90ms, mfu 23.30%
+iter 2870: loss 3.5086, gnorm 0.248, time 6877.22ms, mfu 23.33%
+iter 2880: loss 3.4879, gnorm 0.257, time 6877.52ms, mfu 23.36%
+iter 2890: loss 3.4822, gnorm 0.266, time 6880.12ms, mfu 23.39%
+iter 2900: loss 3.4937, gnorm 0.286, time 6867.31ms, mfu 23.42%
+iter 2910: loss 3.5322, gnorm 0.265, time 6888.55ms, mfu 23.44%
+iter 2920: loss 3.4804, gnorm 0.260, time 6854.24ms, mfu 23.47%
+iter 2930: loss 3.5187, gnorm 0.280, time 6860.09ms, mfu 23.49%
+iter 2940: loss 3.4703, gnorm 0.251, time 6877.76ms, mfu 23.51%
+iter 2950: loss 3.5256, gnorm 0.289, time 6882.52ms, mfu 23.52%
+iter 2960: loss 3.5093, gnorm 0.260, time 6876.63ms, mfu 23.54%
+iter 2970: loss 3.4572, gnorm 0.272, time 6836.39ms, mfu 23.56%
+iter 2980: loss 3.5300, gnorm 0.268, time 6880.99ms, mfu 23.57%
+iter 2990: loss 3.4879, gnorm 0.275, time 6880.36ms, mfu 23.58%
+step 3000: train loss 3.4530, val loss 3.4918
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 3000: loss 3.5300, gnorm 0.270, time 13162.48ms, mfu 22.45%
+iter 3010: loss 3.5048, gnorm 0.264, time 6919.76ms, mfu 22.56%
+iter 3020: loss 3.5000, gnorm 0.283, time 6872.22ms, mfu 22.67%
+iter 3030: loss 3.4744, gnorm 0.291, time 6862.57ms, mfu 22.77%
+iter 3040: loss 3.4846, gnorm 0.253, time 6899.64ms, mfu 22.85%
+iter 3050: loss 3.4764, gnorm 0.246, time 6871.42ms, mfu 22.94%
+iter 3060: loss 3.4918, gnorm 0.266, time 6875.38ms, mfu 23.01%
+iter 3070: loss 3.5130, gnorm 0.278, time 6893.11ms, mfu 23.07%
+iter 3080: loss 3.4752, gnorm 0.280, time 6936.69ms, mfu 23.11%
+iter 3090: loss 3.4577, gnorm 0.250, time 6877.89ms, mfu 23.16%
+iter 3100: loss 3.4843, gnorm 0.242, time 6899.64ms, mfu 23.20%
+iter 3110: loss 3.5071, gnorm 0.266, time 6891.16ms, mfu 23.24%
+iter 3120: loss 3.4704, gnorm 0.251, time 6905.05ms, mfu 23.27%
+iter 3130: loss 3.5001, gnorm 0.254, time 6871.80ms, mfu 23.31%
+iter 3140: loss 3.4775, gnorm 0.267, time 6904.04ms, mfu 23.34%
+iter 3150: loss 3.4770, gnorm 0.256, time 6896.45ms, mfu 23.36%
+iter 3160: loss 3.4576, gnorm 0.249, time 6889.29ms, mfu 23.39%
+iter 3170: loss 3.4880, gnorm 0.262, time 6880.20ms, mfu 23.41%
+iter 3180: loss 3.5019, gnorm 0.255, time 6898.31ms, mfu 23.43%
+iter 3190: loss 3.4485, gnorm 0.244, time 6873.33ms, mfu 23.45%
+iter 3200: loss 3.4659, gnorm 0.240, time 6886.42ms, mfu 23.47%
+iter 3210: loss 3.4996, gnorm 0.245, time 6905.66ms, mfu 23.48%
+iter 3220: loss 3.4931, gnorm 0.256, time 6897.57ms, mfu 23.49%
+iter 3230: loss 3.4887, gnorm 0.254, time 6871.20ms, mfu 23.51%
+iter 3240: loss 3.4338, gnorm 0.264, time 6860.06ms, mfu 23.53%
+step 3250: train loss 3.4522, val loss 3.4908
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 3250: loss 3.4608, gnorm 0.275, time 13173.98ms, mfu 22.41%
+iter 3260: loss 3.4266, gnorm 0.243, time 6860.58ms, mfu 22.54%
+iter 3270: loss 3.5005, gnorm 0.238, time 6897.20ms, mfu 22.64%
+iter 3280: loss 3.4673, gnorm 0.319, time 6882.44ms, mfu 22.74%
+iter 3290: loss 3.4218, gnorm 0.272, time 6910.40ms, mfu 22.82%
+iter 3300: loss 3.4892, gnorm 0.278, time 6878.10ms, mfu 22.91%
+iter 3310: loss 3.5025, gnorm 0.250, time 6900.79ms, mfu 22.97%
+iter 3320: loss 3.4576, gnorm 0.250, time 6891.67ms, mfu 23.04%
+iter 3330: loss 3.4408, gnorm 0.287, time 6898.48ms, mfu 23.09%
+iter 3340: loss 3.4715, gnorm 0.248, time 6892.92ms, mfu 23.14%
+iter 3350: loss 3.4430, gnorm 0.255, time 6909.06ms, mfu 23.18%
+iter 3360: loss 3.4376, gnorm 0.245, time 6888.31ms, mfu 23.22%
+iter 3370: loss 3.4877, gnorm 0.303, time 6915.35ms, mfu 23.25%
+iter 3380: loss 3.4702, gnorm 0.267, time 6888.88ms, mfu 23.29%
+iter 3390: loss 3.4491, gnorm 0.277, time 6874.55ms, mfu 23.33%
+iter 3400: loss 3.4664, gnorm 0.257, time 6876.05ms, mfu 23.36%
+iter 3410: loss 3.4740, gnorm 0.245, time 6883.45ms, mfu 23.39%
+iter 3420: loss 3.4328, gnorm 0.265, time 6870.27ms, mfu 23.42%
+iter 3430: loss 3.4471, gnorm 0.242, time 6891.89ms, mfu 23.44%
+iter 3440: loss 3.4289, gnorm 0.220, time 6875.03ms, mfu 23.46%
+iter 3450: loss 3.4742, gnorm 0.265, time 6875.42ms, mfu 23.48%
+iter 3460: loss 3.4415, gnorm 0.254, time 6898.47ms, mfu 23.49%
+iter 3470: loss 3.4507, gnorm 0.262, time 6889.28ms, mfu 23.50%
+iter 3480: loss 3.4779, gnorm 0.259, time 6870.83ms, mfu 23.52%
+iter 3490: loss 3.4774, gnorm 0.257, time 6833.83ms, mfu 23.55%
+step 3500: train loss 3.4433, val loss 3.4200
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 3500: loss 3.4441, gnorm 0.244, time 13198.84ms, mfu 22.42%
+iter 3510: loss 3.4645, gnorm 0.237, time 6876.28ms, mfu 22.55%
+iter 3520: loss 3.4731, gnorm 0.255, time 6886.30ms, mfu 22.65%
+iter 3530: loss 3.4170, gnorm 0.252, time 6884.16ms, mfu 22.75%
+iter 3540: loss 3.4326, gnorm 0.255, time 6874.49ms, mfu 22.84%
+iter 3550: loss 3.4774, gnorm 0.254, time 6902.08ms, mfu 22.92%
+iter 3560: loss 3.4676, gnorm 0.232, time 6920.96ms, mfu 22.97%
+iter 3570: loss 3.4468, gnorm 0.225, time 6877.41ms, mfu 23.04%
+iter 3580: loss 3.4403, gnorm 0.247, time 6894.58ms, mfu 23.10%
+iter 3590: loss 3.4991, gnorm 0.253, time 6934.06ms, mfu 23.13%
+iter 3600: loss 3.4524, gnorm 0.221, time 6851.99ms, mfu 23.19%
+iter 3610: loss 3.4317, gnorm 0.229, time 6895.75ms, mfu 23.23%
+iter 3620: loss 3.4512, gnorm 0.247, time 6852.68ms, mfu 23.28%
+iter 3630: loss 3.3847, gnorm 0.249, time 6893.37ms, mfu 23.32%
+iter 3640: loss 3.4611, gnorm 0.226, time 6888.89ms, mfu 23.35%
+iter 3650: loss 3.4201, gnorm 0.254, time 6884.48ms, mfu 23.37%
+iter 3660: loss 3.4464, gnorm 0.238, time 6895.06ms, mfu 23.40%
+iter 3670: loss 3.3983, gnorm 0.229, time 6899.77ms, mfu 23.41%
+iter 3680: loss 3.4313, gnorm 0.242, time 6861.77ms, mfu 23.44%
+iter 3690: loss 3.4221, gnorm 0.231, time 6858.05ms, mfu 23.47%
+iter 3700: loss 3.4615, gnorm 0.273, time 6875.10ms, mfu 23.49%
+iter 3710: loss 3.4220, gnorm 0.268, time 6885.89ms, mfu 23.50%
+iter 3720: loss 3.4309, gnorm 0.224, time 6892.00ms, mfu 23.51%
+iter 3730: loss 3.4238, gnorm 0.253, time 6909.15ms, mfu 23.52%
+iter 3740: loss 3.4053, gnorm 0.215, time 6894.31ms, mfu 23.52%
+step 3750: train loss 3.3953, val loss 3.4333
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 3750: loss 3.4253, gnorm 0.216, time 13233.73ms, mfu 22.40%
+iter 3760: loss 3.4282, gnorm 0.261, time 6907.77ms, mfu 22.52%
+iter 3770: loss 3.4268, gnorm 0.232, time 6887.30ms, mfu 22.63%
+iter 3780: loss 3.4380, gnorm 0.271, time 6875.49ms, mfu 22.73%
+iter 3790: loss 3.3971, gnorm 0.240, time 6916.05ms, mfu 22.81%
+iter 3800: loss 3.4282, gnorm 0.238, time 6918.16ms, mfu 22.88%
+iter 3810: loss 3.4222, gnorm 0.243, time 6900.72ms, mfu 22.95%
+iter 3820: loss 3.4184, gnorm 0.236, time 6879.91ms, mfu 23.02%
+iter 3830: loss 3.4301, gnorm 0.238, time 6874.09ms, mfu 23.08%
+iter 3840: loss 3.4300, gnorm 0.262, time 6909.20ms, mfu 23.13%
+iter 3850: loss 3.3806, gnorm 0.219, time 6899.11ms, mfu 23.17%
+iter 3860: loss 3.4330, gnorm 0.235, time 6876.24ms, mfu 23.22%
+iter 3870: loss 3.4061, gnorm 0.229, time 6858.93ms, mfu 23.27%
+iter 3880: loss 3.4134, gnorm 0.244, time 6869.48ms, mfu 23.31%
+wall limit reached at iter 3883; checkpointing for resume
+[11-30 04:39:09] train exit 4
+[11-30 05:11:23] run_lm wstieltjes_q3_d2_lerope_r6 lr=1.2e-3 seed=1337 num_iter=15 host=a0226.ten.osc.edu job=8815393 commit=1135503
+NVIDIA A100-PCIE-40GB, 40960 MiB
+[11-30 05:11:25] data DATA_SRC=/fs/scratch/PAS2836/jacktaylor/nanogpt_data/fineweb25B train_tokens=2500000000 min=2490000000 extra='--batch_size=8 --gradient_accumulation_steps=32 --eval_iters=24 --final_eval_iters=200'
+/fs/scratch/PAS2836/jacktaylor/wt/nanogpt/pe-rope-lerope/train.py:229: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler = torch.cuda.amp.GradScaler(enabled=(dtype == 'float16'))
+Overriding config with /fs/scratch/PAS2836/jacktaylor/wt/nanogpt/pe-rope-lerope/config/lm_stieltjes_125m.py:
+# Stage 4: 125M (GPT-2 small shape), T=2048, 2.5B FineWeb tokens (20 tok/param), NAPE exp slopes on 6 of 12 heads.
+# 0.5M tokens per step (16 x 2048 x 16 accum); 4770 steps. Same optimizer settings as the 51M runs.
+dataset = 'fineweb10B'
+n_layer = 12
+n_head = 12
+n_embd = 768
+block_size = 2048
+bias = False
+dropout = 0.0
+pos_emb = 'nape'
+batch_size = 16
+gradient_accumulation_steps = 16
+max_iters = 4770
+lr_decay_iters = 4770
+warmup_iters = 250
+learning_rate = 1.2e-3     # overridden per job
+min_lr = 1.2e-4            # overridden per job (= lr / 10)
+beta1 = 0.9
+beta2 = 0.95
+weight_decay = 0.1
+grad_clip = 1.0
+eval_interval = 250
+eval_iters = 12                   # 12 x 16 x 2048 = 393k val tokens per periodic eval
+final_eval_iters = 100            # 3.3M val tokens for the selection number
+log_interval = 10
+always_save_checkpoint = True
+compile = True
+wandb_log = False
+
+Overriding: data_root = /tmp/fineweb25B
+Overriding: attn_type = stieltjes
+Overriding: stieltjes_q = 3.0
+Overriding: stieltjes_window = 2.0
+Overriding: pos_emb = lerope_r6
+Overriding: stieltjes_num_iter = 15
+Overriding: learning_rate = 0.0012
+Overriding: min_lr = 0.00011999999999999999
+Overriding: seed = 1337
+Overriding: out_dir = /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+Overriding: init_from = resume
+Overriding: wall_limit_s = 13800
+Overriding: batch_size = 8
+Overriding: gradient_accumulation_steps = 32
+Overriding: eval_iters = 24
+Overriding: final_eval_iters = 200
+tokens per iteration will be: 524,288
+Resuming training from /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+number of parameters: 123.59M
+num decayed parameter tensors: 49, with 123,568,128 parameters
+num non-decayed parameter tensors: 26, with 19,232 parameters
+using fused AdamW: True
+compiling the model... (takes a ~minute)
+restored RNG state from checkpoint at iter 3883
+iter 3890: loss 3.3957, gnorm 0.222, time 6949.72ms, mfu 23.41%
+iter 3900: loss 3.4373, gnorm 0.233, time 7028.60ms, mfu 23.38%
+iter 3910: loss 3.4090, gnorm 0.244, time 7000.28ms, mfu 23.37%
+iter 3920: loss 3.4304, gnorm 0.232, time 6987.83ms, mfu 23.36%
+iter 3930: loss 3.3830, gnorm 0.234, time 7029.64ms, mfu 23.34%
+iter 3940: loss 3.3807, gnorm 0.228, time 6961.10ms, mfu 23.34%
+iter 3950: loss 3.4000, gnorm 0.228, time 6958.01ms, mfu 23.34%
+iter 3960: loss 3.4632, gnorm 0.267, time 7026.51ms, mfu 23.32%
+iter 3970: loss 3.4476, gnorm 0.236, time 7009.14ms, mfu 23.31%
+iter 3980: loss 3.4312, gnorm 0.235, time 6998.47ms, mfu 23.30%
+iter 3990: loss 3.4081, gnorm 0.236, time 6994.83ms, mfu 23.30%
+step 4000: train loss 3.4136, val loss 3.4435
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 4000: loss 3.4231, gnorm 0.243, time 13822.16ms, mfu 22.15%
+iter 4010: loss 3.4657, gnorm 0.243, time 7006.57ms, mfu 22.25%
+iter 4020: loss 3.4193, gnorm 0.212, time 6973.00ms, mfu 22.36%
+iter 4030: loss 3.3896, gnorm 0.229, time 7005.95ms, mfu 22.45%
+iter 4040: loss 3.4012, gnorm 0.245, time 6998.15ms, mfu 22.53%
+iter 4050: loss 3.4200, gnorm 0.244, time 6981.04ms, mfu 22.60%
+iter 4060: loss 3.3887, gnorm 0.233, time 6999.05ms, mfu 22.67%
+iter 4070: loss 3.4350, gnorm 0.230, time 6982.22ms, mfu 22.73%
+iter 4080: loss 3.4024, gnorm 0.235, time 6982.38ms, mfu 22.79%
+iter 4090: loss 3.3888, gnorm 0.235, time 6978.57ms, mfu 22.84%
+iter 4100: loss 3.4096, gnorm 0.257, time 7009.49ms, mfu 22.88%
+iter 4110: loss 3.4218, gnorm 0.241, time 7009.62ms, mfu 22.91%
+iter 4120: loss 3.4124, gnorm 0.231, time 7007.20ms, mfu 22.94%
+iter 4130: loss 3.4450, gnorm 0.222, time 7002.65ms, mfu 22.97%
+iter 4140: loss 3.4040, gnorm 0.227, time 6970.67ms, mfu 23.01%
+iter 4150: loss 3.3991, gnorm 0.232, time 6972.16ms, mfu 23.04%
+iter 4160: loss 3.4394, gnorm 0.222, time 6980.74ms, mfu 23.06%
+iter 4170: loss 3.3682, gnorm 0.210, time 6971.11ms, mfu 23.09%
+iter 4180: loss 3.4621, gnorm 0.228, time 6972.75ms, mfu 23.12%
+iter 4190: loss 3.4017, gnorm 0.217, time 6964.34ms, mfu 23.14%
+iter 4200: loss 3.4058, gnorm 0.243, time 6981.10ms, mfu 23.16%
+iter 4210: loss 3.3993, gnorm 0.215, time 7002.92ms, mfu 23.16%
+iter 4220: loss 3.4220, gnorm 0.233, time 6984.58ms, mfu 23.18%
+iter 4230: loss 3.4129, gnorm 0.240, time 7005.82ms, mfu 23.18%
+iter 4240: loss 3.4295, gnorm 0.240, time 7009.25ms, mfu 23.18%
+step 4250: train loss 3.3746, val loss 3.4142
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 4250: loss 3.3881, gnorm 0.224, time 13303.84ms, mfu 22.09%
+iter 4260: loss 3.4010, gnorm 0.234, time 7007.99ms, mfu 22.20%
+iter 4270: loss 3.4263, gnorm 0.237, time 7024.85ms, mfu 22.30%
+iter 4280: loss 3.4284, gnorm 0.214, time 6970.52ms, mfu 22.40%
+iter 4290: loss 3.4016, gnorm 0.232, time 6972.18ms, mfu 22.49%
+iter 4300: loss 3.3917, gnorm 0.243, time 6938.17ms, mfu 22.59%
+iter 4310: loss 3.4082, gnorm 0.235, time 6972.00ms, mfu 22.66%
+iter 4320: loss 3.4137, gnorm 0.223, time 6984.46ms, mfu 22.72%
+iter 4330: loss 3.4186, gnorm 0.237, time 7003.29ms, mfu 22.78%
+iter 4340: loss 3.4066, gnorm 0.227, time 7018.18ms, mfu 22.82%
+iter 4350: loss 3.3852, gnorm 0.218, time 6973.59ms, mfu 22.87%
+iter 4360: loss 3.3989, gnorm 0.217, time 7021.58ms, mfu 22.90%
+iter 4370: loss 3.4020, gnorm 0.236, time 6994.53ms, mfu 22.93%
+iter 4380: loss 3.3961, gnorm 0.230, time 7001.85ms, mfu 22.96%
+iter 4390: loss 3.3815, gnorm 0.222, time 6975.59ms, mfu 23.00%
+iter 4400: loss 3.4365, gnorm 0.224, time 6999.24ms, mfu 23.02%
+iter 4410: loss 3.4022, gnorm 0.208, time 6946.51ms, mfu 23.06%
+iter 4420: loss 3.3999, gnorm 0.224, time 7015.35ms, mfu 23.07%
+iter 4430: loss 3.4047, gnorm 0.235, time 6970.48ms, mfu 23.10%
+iter 4440: loss 3.3952, gnorm 0.236, time 6999.57ms, mfu 23.11%
+iter 4450: loss 3.4024, gnorm 0.241, time 6955.69ms, mfu 23.14%
+iter 4460: loss 3.3907, gnorm 0.216, time 6974.50ms, mfu 23.16%
+iter 4470: loss 3.4172, gnorm 0.217, time 7002.61ms, mfu 23.17%
+iter 4480: loss 3.3919, gnorm 0.220, time 6991.34ms, mfu 23.18%
+iter 4490: loss 3.3717, gnorm 0.215, time 6973.99ms, mfu 23.19%
+step 4500: train loss 3.4152, val loss 3.4060
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 4500: loss 3.3990, gnorm 0.223, time 13308.29ms, mfu 22.09%
+iter 4510: loss 3.3677, gnorm 0.216, time 7008.77ms, mfu 22.21%
+iter 4520: loss 3.4419, gnorm 0.228, time 6963.57ms, mfu 22.32%
+iter 4530: loss 3.4410, gnorm 0.237, time 7016.48ms, mfu 22.41%
+iter 4540: loss 3.3845, gnorm 0.221, time 7014.60ms, mfu 22.49%
+iter 4550: loss 3.4498, gnorm 0.228, time 6988.18ms, mfu 22.57%
+iter 4560: loss 3.4053, gnorm 0.230, time 6992.33ms, mfu 22.63%
+iter 4570: loss 3.3832, gnorm 0.228, time 7018.30ms, mfu 22.69%
+iter 4580: loss 3.4286, gnorm 0.220, time 7005.54ms, mfu 22.74%
+iter 4590: loss 3.3710, gnorm 0.214, time 7044.24ms, mfu 22.78%
+iter 4600: loss 3.3924, gnorm 0.208, time 6980.94ms, mfu 22.83%
+iter 4610: loss 3.4070, gnorm 0.218, time 7005.48ms, mfu 22.87%
+iter 4620: loss 3.3861, gnorm 0.217, time 6993.67ms, mfu 22.91%
+iter 4630: loss 3.3503, gnorm 0.224, time 7000.36ms, mfu 22.94%
+iter 4640: loss 3.4098, gnorm 0.212, time 6989.39ms, mfu 22.97%
+iter 4650: loss 3.3789, gnorm 0.218, time 6998.78ms, mfu 23.00%
+iter 4660: loss 3.3938, gnorm 0.213, time 6980.05ms, mfu 23.03%
+iter 4670: loss 3.3810, gnorm 0.243, time 6984.65ms, mfu 23.06%
+iter 4680: loss 3.3941, gnorm 0.220, time 6997.61ms, mfu 23.08%
+iter 4690: loss 3.3743, gnorm 0.234, time 6973.38ms, mfu 23.10%
+iter 4700: loss 3.3740, gnorm 0.237, time 6987.07ms, mfu 23.12%
+iter 4710: loss 3.3850, gnorm 0.241, time 6977.82ms, mfu 23.14%
+iter 4720: loss 3.4320, gnorm 0.253, time 6974.58ms, mfu 23.16%
+iter 4730: loss 3.4167, gnorm 0.237, time 6947.58ms, mfu 23.18%
+iter 4740: loss 3.3519, gnorm 0.210, time 7003.71ms, mfu 23.19%
+step 4750: train loss 3.3757, val loss 3.4369
+saving checkpoint to /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+iter 4750: loss 3.3809, gnorm 0.224, time 13261.87ms, mfu 22.09%
+iter 4760: loss 3.3762, gnorm 0.214, time 6952.47ms, mfu 22.22%
+iter 4770: loss 3.3932, gnorm 0.225, time 6976.68ms, mfu 22.33%
+final: train loss 3.3821, val loss 3.4016
+[11-30 06:56:27] train exit 0
+[sanity] val=3.4016 train=3.3821 gap=+0.0194 OK
+number of parameters: 123.59M
+L=512: val loss 3.5035 over 4096 seqs (11s); first/last bucket 4.216/3.398
+L=1024: val loss 3.4408 over 2048 seqs (13s); first/last bucket 3.944/3.356
+L=2048: val loss 3.4030 over 1024 seqs (18s); first/last bucket 3.743/3.377
+L=4096: val loss 3.3890 over 512 seqs (25s); first/last bucket 3.590/3.432
+stats L=512: last-quarter rows mean support 13.1 keys, entropy 1.760 nats
+stats L=4096: last-quarter rows mean support 21.9 keys, entropy 2.317 nats
+wrote /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+[11-30 06:57:56] eval exit 0
+number of parameters: 123.59M
+L=512: val loss 3.5035 over 4096 seqs (11s); first/last bucket 4.216/3.398
+L=1024: val loss 3.4408 over 2048 seqs (12s); first/last bucket 3.944/3.356
+L=2048: val loss 3.4030 over 1024 seqs (16s); first/last bucket 3.743/3.377
+L=4096: val loss 3.3890 over 512 seqs (23s); first/last bucket 3.590/3.432
+L=8192: val loss 4.5625 over 256 seqs (39s); first/last bucket 3.560/6.814
+L=16384: val loss 5.9187 over 128 seqs (69s); first/last bucket 3.498/7.453
+stats L=512: last-quarter rows mean support 13.7 keys, entropy 1.806 nats
+stats L=4096: last-quarter rows mean support 22.6 keys, entropy 2.342 nats
+stats L=16384: last-quarter rows mean support 38.7 keys, entropy 2.944 nats
+wrote /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+[11-30 07:01:25] eval16k exit 0
+number of parameters: 123.59M
+L=512: val loss 4.2788 over 128 seqs (1s); first/last bucket 5.324/4.060
+L=1024: val loss 4.0901 over 128 seqs (1s); first/last bucket 4.999/3.730
+L=2048: val loss 3.9020 over 128 seqs (2s); first/last bucket 4.681/3.764
+L=4096: val loss 3.8793 over 128 seqs (6s); first/last bucket 4.448/4.180
+L=8192: val loss 5.4697 over 128 seqs (20s); first/last bucket 4.279/8.329
+L=16384: val loss 7.0438 over 128 seqs (64s); first/last bucket 4.090/8.955
+stats L=512: last-quarter rows mean support 15.9 keys, entropy 1.910 nats
+stats L=16384: last-quarter rows mean support 38.4 keys, entropy 2.936 nats
+wrote /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+[11-30 07:03:35] arxiv exit 0
+number of parameters: 123.59M
+L=512: val loss 3.8011 over 128 seqs (1s); first/last bucket 4.536/3.645
+L=1024: val loss 3.7537 over 128 seqs (1s); first/last bucket 4.271/3.701
+L=2048: val loss 3.7070 over 128 seqs (2s); first/last bucket 4.054/3.695
+L=4096: val loss 3.6842 over 128 seqs (7s); first/last bucket 3.903/3.718
+L=8192: val loss 4.5971 over 128 seqs (22s); first/last bucket 3.801/6.302
+L=16384: val loss 5.6564 over 128 seqs (77s); first/last bucket 3.754/7.001
+wrote /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/wstieltjes_q3_d2_lerope_r6/lr1.2e-3
+[11-30 07:05:33] pg19 exit 0

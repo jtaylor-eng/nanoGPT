@@ -1,0 +1,33 @@
+[11-30 10:38:03] eval_abf asentmax_zi_rope_r12 lr=1.2e-3 seed=1337 rope_base=500000 host=a0145.ten.osc.edu job=8816983 commit=74d8027
+number of parameters: 123.81M
+L=512: val loss 3.5899 over 4096 seqs (14s); first/last bucket 4.243/3.512
+L=1024: val loss 3.5460 over 2048 seqs (17s); first/last bucket 3.986/3.487
+L=2048: val loss 3.5296 over 1024 seqs (25s); first/last bucket 3.792/3.531
+L=4096: val loss 3.5291 over 512 seqs (41s); first/last bucket 3.658/3.536
+L=8192: val loss 3.5368 over 256 seqs (72s); first/last bucket 3.642/3.544
+L=16384: val loss 3.5428 over 128 seqs (135s); first/last bucket 3.604/3.570
+stats L=512: last-quarter rows mean support 51.6 keys, entropy 2.330 nats
+stats L=4096: last-quarter rows mean support 120.5 keys, entropy 2.739 nats
+stats L=16384: last-quarter rows mean support 167.8 keys, entropy 2.825 nats
+wrote /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/asentmax_zi_rope_r12/lr1.2e-3
+[11-30 10:45:02] eval16k_abf exit 0
+number of parameters: 123.81M
+L=512: val loss 4.4220 over 128 seqs (1s); first/last bucket 5.409/4.192
+L=1024: val loss 4.2645 over 128 seqs (1s); first/last bucket 5.091/3.989
+L=2048: val loss 4.1363 over 128 seqs (3s); first/last bucket 4.777/4.100
+L=4096: val loss 4.1531 over 128 seqs (10s); first/last bucket 4.567/4.187
+L=8192: val loss 4.1635 over 128 seqs (36s); first/last bucket 4.422/4.264
+L=16384: val loss 4.2150 over 128 seqs (135s); first/last bucket 4.264/4.295
+stats L=512: last-quarter rows mean support 63.5 keys, entropy 2.600 nats
+stats L=16384: last-quarter rows mean support 216.1 keys, entropy 3.144 nats
+wrote /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/asentmax_zi_rope_r12/lr1.2e-3
+[11-30 10:49:57] arxiv_abf exit 0
+number of parameters: 123.81M
+L=512: val loss 3.9297 over 128 seqs (1s); first/last bucket 4.596/3.807
+L=1024: val loss 3.9049 over 128 seqs (1s); first/last bucket 4.337/3.893
+L=2048: val loss 3.8858 over 128 seqs (3s); first/last bucket 4.139/3.902
+L=4096: val loss 3.8814 over 128 seqs (10s); first/last bucket 4.008/3.874
+L=8192: val loss 3.9062 over 128 seqs (36s); first/last bucket 3.930/3.916
+L=16384: val loss 3.9295 over 128 seqs (135s); first/last bucket 3.905/3.990
+wrote /fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/125m_pe_rng/asentmax_zi_rope_r12/lr1.2e-3
+[11-30 10:53:10] pg19_abf exit 0
