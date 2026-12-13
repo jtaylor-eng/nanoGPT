@@ -7,15 +7,14 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 853.98
+spent_gpu_hours: 854.11
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
 effort: high
 max_turns: 120
 timeout_minutes: 60
-jobs:
-- 9023729
+jobs: []
 jobs_archived:
 - 8353512
 - 8365020
@@ -90,6 +89,7 @@ jobs_archived:
 - 8807917
 - 8807918
 - 8807919
+- 9023729
 last_wake: '2026-12-13T00:25:00-05:00'
 next_id: 14
 wakes: 44
