@@ -8,12 +8,21 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 100
-spent_gpu_hours: 0
+spent_gpu_hours: 0.85
 max_jobs_in_flight: 12
-jobs: [9023603, 9023604]
-jobs_archived: []
-last_wake: 2026-12-13T00:08:00
-next_id: 2
+jobs:
+- 9023966
+- 9023967
+- 9023968
+- 9023969
+- 9023970
+- 9023971
+- 9023972
+jobs_archived:
+- 9023603
+- 9023604
+last_wake: 2026-12-13 00:48:00
+next_id: 3
 backend: agy
 model: gemini-4-neon-high
 effort: high
@@ -118,3 +127,4 @@ and NoPE head collapse counts (`< 1.5` keys at 512 and 16k).
 ## Log
 - 2026-12-12 23:59  brief written on stieltjes_lm@9d1621e and activated for first wake.
 - 2026-12-13 00:08  e001 implemented per-head QK-Norm (`00f577f`), passed local CPU tests + `run_lm.sh` wrapper smoke, submitted Tier-2 `debug-nextgen` probes `9023603` (125M + CUDA tests) and `9023604` (350M).
+- 2026-12-13 00:48  e001 done (`9023603` 0.62 h, `9023604` 0.23 h; 0.85 GPU-h total): A100 parity/RNG tests `ALL OK`, 0% QK-Norm walltime overhead (125M wSt 8.96 h / 19.8 GB, ASE 13.37 h / 21.0 GB; 350M soft 22.09 h, wSt 22.12 h / 34.0 GB, AS-wSt 22.72 h); submitted e002 125M `lr=2.4e-3` gate chains at `529efde` (`qkn_e002_wst`: `9023966-9023968`, `qkn_e002_ase`: `9023969-9023972`, ~23.0 GPU-h est).
