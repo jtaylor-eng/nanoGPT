@@ -8,13 +8,10 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 17.42
+spent_gpu_hours: 18.95
 max_jobs_in_flight: 12
 jobs:
-- 9024964
-- 9024965
 - 9024968
-- 9024969
 - 9024970
 - 9024971
 jobs_archived:
@@ -34,7 +31,10 @@ jobs_archived:
 - 9024963
 - 9024966
 - 9024967
-last_wake: 2026-12-13 02:45:00
+- 9024964
+- 9024965
+- 9024969
+last_wake: 2026-12-13 03:03:00
 next_id: 6
 backend: null
 model: null
@@ -147,3 +147,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 - 2026-12-13 01:46  e004 (9023690, 0.37 h) exited 1:0 on a 1-line post-processing dict-mutation bug after 100% of GPU measurements completed and printed: 350M softmax Triton parity 2.44e-5 at 16k (8.9x faster than SDPA, 7.79 vs 19.31 GB), max VRAM 10.98 GB at 128k across all 3 families, wstieltjes it15 vs it30 converged (|dloss|=7.6e-5 on lr6e-4, 2.4e-4 on lr1.2e-3 — proving lr1.2e-3 degradation is genuine), and measured throughput projected 16.42 GPU-h at arxiv_128k=64d (over remaining 15.13 h) vs 11.74-12.78 GPU-h at arxiv_128k=32d. Submitted e005 full 5-checkpoint 350M suite (10 nextgen jobs 9024962..9024971 at 644f3bd, arxiv_128k=32d, SOFTMAX_STREAMING_THRESHOLD=4096, est. 11.7-12.8 GPU-h).
 - 2026-12-13 02:22  e005 partial wake: 3/10 jobs COMPLETED exit 0:0 (9024962 sm6 0.45 h, 9024963 sm12 0.44 h, 9024966 ws12_a 0.57 h; 1.46 GPU-h); synced & verified 10 JSONs under results/lm1012/350m_fw25_rng/ (ArXiv 64k: sm6 4.4623, sm12 4.6378, ws12 4.5883; PG-19 64k: sm6 3.7548, sm12 3.7919, ws12 3.9827; ArXiv/PG-19 128k: sm6 3.7920/3.7556, sm12 3.9498/3.8067); 7/10 jobs (9024964, 9024965, 9024967..9024971) still RUNNING on schedule; waiting on_jobs.
 - 2026-12-13 02:45  e005 partial wake: 4/10 jobs COMPLETED exit 0:0 (9024967 ws12_b 0.64 h; 2.11 GPU-h completed); synced & verified pg19_128k.json (3.9913, +0.2358 vs sm6) and arxiv_128k.json (3.9164, +0.1244 vs sm6 / -0.0334 vs sm12) for wstieltjes_q3_d2_xs/lr1.2e-3 (12/20 JSONs synced); 6/10 jobs (9024964, 9024965, 9024968..9024971) still RUNNING on their final lengths with >=45 min margin; waiting on_jobs.
+- 2026-12-13 03:03  e005 partial wake: 7/10 jobs COMPLETED exit 0:0 (9024964 ws6_a 1.01 h, 9024965 ws6_b 1.18 h, 9024969 ae_p64 1.07 h; 5.36 GPU-h completed); synced & verified 5 JSONs (17/20 synced): wstieltjes_q3_d2_xs/lr6e-4 ArXiv 64k=4.2277 (-0.2346 vs sm6), ArXiv 128k=3.6124 (-0.1797), PG-19 64k=3.7224 (-0.0324), PG-19 128k=3.7412 (-0.0144); asentmax_zi_xs/lr6e-4 PG-19 64k=3.7308 (-0.0240 vs sm6, +0.0084 behind ws6 after 32k->64k jump); 3/10 asentmax jobs (9024968, 9024970, 9024971) still RUNNING on final lengths with ~50 min margin; waiting on_jobs.
