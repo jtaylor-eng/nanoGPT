@@ -8,7 +8,7 @@ status: active
 wake: on_jobs
 budget_gpu_hours: 100
 spent_gpu_hours: 0
-max_jobs_in_flight: 4
+max_jobs_in_flight: 12
 jobs: []
 jobs_archived: []
 last_wake: null
@@ -16,30 +16,103 @@ next_id: 1
 backend: agy
 model: gemini-4-neon-high
 effort: high
+timeout_minutes: 60
 ---
 # Does QK-Norm eliminate 350M high-LR NoPE head collapse and NaN divergence for windowed Stieltjes and ASEntmax?
 
 Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
 direction on the next tick when `now`, otherwise only when a listed job finishes).
 `jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
-they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop. `model`/`effort`/`max_turns`/`timeout_minutes` override the registry defaults for this direction only (null = registry). Optional `max_wakes: N` pauses the direction after N wakes.
+they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop.
 
 ## Goal
-What question this direction answers and what result would settle it.
+In `lm350m-qdf e012` (350M `24L x 16H x 1024`, `T=2048`, 2.5B unique `fineweb25B` tokens, seed `1337`), `softmax_xs`
+gains `-0.034` nats at `lr=1.2e-3` (`val@2048 = 3.248` vs `3.282` at `6e-4`), whereas both sparse maps fail at `1.2e-3`:
+- `asentmax_zi_xs lr=1.2e-3` NaN-diverged twice (`e002`/`e003`; same NaN at `125M lr=2.4e-3`).
+- `wstieltjes_q3_d2_xs lr=1.2e-3` collapsed **53% of NoPE heads** (`101/192 < 1.5` keys on ArXiv 16k; `15%` at `125M lr=2.4e-3`),
+  degrading ArXiv 16k to `4.209` (worse than softmax `4.121`) and `val@2048` to `3.274`. Even at `6e-4`, `wstieltjes` still
+  has `8.3%` (`16/192`) collapsed early-layer NoPE heads, and both 350M sparse maps step up at `2k->4k` on ArXiv (`15k-16k`
+  tail `3.791/3.905` vs 125M `3.510/3.581`).
+
+This direction tests whether adding **per-head QK-Norm** (RMSNorm over `head_dim` on `Q` and `K` before attention) solves
+sparse-attention scaling stability:
+1. Does QK-Norm eliminate high-LR NoPE head collapse (`< 5%` heads `< 1.5` keys) and NaN divergence at `125M lr=2.4e-3`
+   and `350M lr=1.2e-3`?
+2. At `350M lr=1.2e-3`, does QK-Norm let `wstieltjes_q3_d2_xs` / `aswstieltjes_q3_d2_zi_xs` match `softmax_xs + QK-Norm`
+   at `val@2048` (within `±0.015` nats) while beating `e012`'s best 350M ArXiv 16k (`asentmax 6e-4`: `3.780`) and closing
+   the 350M `2k->4k` step-up?
+
+Settled by: (a) cheap 125M `lr=2.4e-3` stress-test gate (`wstieltjes_q3_d2_xs_qkn` & `asentmax_zi_xs_qkn` vs known
+unnormalized failures), followed (if gate passes) by (b) 350M `lr=1.2e-3` 3-row comparison (`softmax_xs_qkn`,
+`wstieltjes_q3_d2_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn`) on `val@2048`, `FineWeb 16k`, `ArXiv 2k->16k`, `PG-19 16k`,
+and NoPE head collapse counts (`< 1.5` keys at 512 and 16k).
 
 ## Theory
-Why it might work. Cite the proposal / paper sections. Note the strongest counter-argument.
+- **Why QK-Norm should fix 350M sparse collapse:** Windowed Stieltjes's truncation rule (`x_top - x_j < d - 1`, proposal
+  `context/stieltjes_proposal.tex` §3.1) and 1.5-entmax's threshold depend directly on pre-attention QK logit scale. Without
+  QK-Norm, Q/K norms grow with model depth, width, and LR (`125M lr=2.4e-3` and `350M lr=1.2e-3` hit the same collapse
+  boundary shifted 2x down with width), inflating logit spread until a single key dominates the `d=2` window (`sup -> 1`,
+  zeroing gradients on all other keys -> permanent head collapse, or bf16 overflow/NaN in entmax). Per-head RMSNorm on `Q`
+  and `K` (`q = rmsnorm(q)`, `k = rmsnorm(k)` with learnable per-dim scale initialized to `1.0`, zero weight decay) keeps
+  pre-attention dot products $O(1)$ across depth, width, and LR.
+- **Strongest counter-argument:** RMSNorm fixes $\|q\|_2 = \|k\|_2 = \sqrt{d_h}$ at init, which may compress early logit
+  gaps relative to `d=2` (making Stieltjes denser and slower to sharpen copy heads unless the learnable gain grows), and
+  QK-Norm may also improve `softmax_xs` at `val@2048` — hence the mandatory matched `softmax_xs_qkn` control at 350M.
 
 ## Hypothesis backlog
-Ordered. The agent takes from the top unless results change the plan, and records why
-when it deviates.
-1.
-2.
+1. **e001, implementation + unit tests + Tier-2 125M/350M throughput & logit-scale probe (~0.8 GPU-h).**
+   - Add `qk_norm: bool = False` (default `False`) to `GPTConfig` and `CausalSelfAttention` in `model.py`: per-head
+     RMSNorm over `head_dim` (eps `1e-6`, fp32 variance, learnable 1D `weight` of shape `(head_dim,)` initialized to ones
+     so `configure_optimizers` automatically excludes it from weight decay), applied to `q` and `k` right after reshape
+     and **before** RoPE/AS scaling/attention.
+   - Add `_qkn` suffix in `osc/rows.sh` (e.g., `softmax_xs_qkn`, `wstieltjes_q3_d2_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn`,
+     `asentmax_zi_xs_qkn`), leaving all existing row names bit-identical.
+   - Add `tests/test_qk_norm.py`: verify (a) `qk_norm=False` is bit-identical to `stieltjes_lm`, (b) Q/K RMS = 1 at init,
+     (c) `q_norm.weight`/`k_norm.weight` get nonzero gradient and zero weight decay, (d) eager == Triton parity, (e) RNG
+     save/restore produces bit-identical batches.
+   - Tier-2 `debug-nextgen` 50-step probe at **125M** (`lr=2.4e-3`) and **350M** (`lr=1.2e-3`) via `osc/run_lm.sh` for
+     `{softmax_xs_qkn, wstieltjes_q3_d2_xs_qkn, aswstieltjes_q3_d2_zi_xs_qkn, asentmax_zi_xs_qkn}`: measure exact tok/s,
+     peak VRAM, step-50 QK logit std, and exact GPU-h estimates for e002 and e003.
+   - **Prediction:** all tests pass (95%); QK-Norm adds `<= 5%` step time and `< 0.5 GB` VRAM (`125M`: wSt `~8.8 h`, ASE
+     `~13.5 h`; `350M`: softmax `~22.5 h`, wSt `~21-23 h`, AS-wSt `~22-24 h`) (85%); zero NaNs in 50-step smokes (90%).
+2. **e002, cheap 125M high-LR (`lr=2.4e-3`) stress-test gate (~22 GPU-h).**
+   - Test both known 125M `lr=2.4e-3` failure modes on clean `fineweb25B` (1 epoch, 4770 steps, seed `1337`, `RESULTS_TAG=125m_qkn_rng`,
+     exact `125m_fw25_rng` protocol + 4 evals + NoPE collapse diagnostic):
+     1. `wstieltjes_q3_d2_xs_qkn` (`lr=2.4e-3`, ~9 GPU-h; unnormalized baseline `e007`: `val=3.414`, `ArXiv 16k=4.503` collapse, `15%` collapsed NoPE heads)
+     2. `asentmax_zi_xs_qkn` (`lr=2.4e-3`, ~13.5 GPU-h; unnormalized baseline `e007`: NaN divergence @ iter 1690)
+   - **Gate to proceed to e003 (350M):** `wstieltjes_q3_d2_xs_qkn` at `125M lr=2.4e-3` avoids ArXiv 16k collapse
+     (`ArXiv 16k <= 3.80` vs `4.503`, `< 3%` collapsed NoPE heads) AND achieves `val@2048 <= 3.405` (within `+0.010` of
+     unnormalized `softmax_xs lr=2.4e-3` `3.395`).
+   - **Prediction:** `wstieltjes_q3_d2_xs_qkn` passes the gate (`ArXiv 16k` in `3.55-3.75`, `val@2048 <= 3.400`, `< 2%`
+     collapsed NoPE heads) (75%); `asentmax_zi_xs_qkn` trains cleanly without NaN at `2.4e-3` and reaches `ArXiv 16k <= 3.70` (70%).
+3. **e003, 350M `lr=1.2e-3` head-to-head (~67 GPU-h, ONLY if e002 gate passes).**
+   - Exact `lm350m-qdf e012` protocol (`config/lm_stieltjes_350m.py`, `RESULTS_TAG=350m_qkn_rng`, `fineweb25B` 1 epoch,
+     4770 steps, seed `1337`, `lr=1.2e-3`, `final_eval_iters=200`, RNG restore, 4-point audit, 4 evals + NoPE collapse
+     diagnostic at 512 and 16k):
+     1. `softmax_xs_qkn` (`lr=1.2e-3`, ~22.5 GPU-h — matched QK-Norm control)
+     2. `wstieltjes_q3_d2_xs_qkn` (`lr=1.2e-3`, ~21.5 GPU-h — direct comparison to `e012` collapsed `4.209`)
+     3. `aswstieltjes_q3_d2_zi_xs_qkn` (`lr=1.2e-3`, ~22.5 GPU-h — adaptive scale + QK-Norm)
+   - **Prediction:** all 3 complete without NaN and `val - train <= 0.08` (85%); both Stieltjes `_qkn` rows cut 350M `1.2e-3`
+     NoPE collapse from `53%` to `< 5%` (80%), land within `±0.015` nats of `softmax_xs_qkn` at `val@2048` (65%), and beat
+     `e012`'s best 350M ArXiv 16k (`asentmax 6e-4`: `3.780`) with `ArXiv 16k <= 3.70` (60%).
+   - Pause after e003 (remaining budget ~8–10 GPU-h) for user decision on adding `asentmax_zi_xs_qkn` at 350M (+35 h) or
+     running 64k/128k & NIAH v2 on the `_qkn` checkpoints.
+4. **If e002 gate fails:** pause immediately (saving ~67 GPU-h), report QK-norm/logit diagnostics and learned `weight` norms,
+   and leave options for the user (e.g., unit-scale QK-Norm with fixed gain or wider `d`).
 
 ## Constraints
-- Files the agent may change:
-- Fixed protocol (data, eval, seeds, metric, checkpoint selection):
-- Per-experiment ceiling (GPU-hours, walltime):
+- **Files the agent may change:** `model.py` (additive `qk_norm` flag only), `osc/rows.sh` (additive `_qkn` suffix only),
+  `tests/test_qk_norm.py`, new `osc/probe_qkn.sbatch` / `osc/submit_qkn_*.sh` scripts, `research/`.
+- **Files it may not change:** `train.py`, `stieltjes/*`, `eval_lengths.py`, `config/*`, `osc/env.sh`, `osc/run_lm.sh`.
+- **Fixed protocol:** `fineweb25B` (`DATA_SRC=$SCRATCH/nanogpt_data/fineweb25B`, `MIN_TRAIN_TOKENS=2490000000`, verify
+  `train_tokens=2500000000` and `val - train <= 0.08` on every run), `T=2048`, 2.5B tokens, 4770 steps, seed `1337`,
+  `NUM_ITER=15`, `final_eval_iters=200`, `WALL_LIMIT_S=13800`, `--time=4:15:00`, `--exclude=a0339`, segments chained with
+  `--dependency=afterany`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Verify `restored RNG state` on every resume.
+- **Per-experiment ceiling:** 72 GPU-h per batch (total `budget_gpu_hours: 100`). Pass Tier-1/Tier-2 wrapper smoke via
+  `osc/run_lm.sh` before any Tier-3 submission.
+- **Deliverables:** copy finished json/jsonl/run.log files into `results/lm1012/{125m_qkn_rng,350m_qkn_rng}/<row>/lr<lr>/`
+  (never commit `ckpt.pt`); generate PNGs `figures/qkn_125m_gate.png` and `figures/qkn_350m_lengths.png` (length curves +
+  layer-wise NoPE collapse comparison against `e012`).
 
 ## Log
-One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
+- 2026-12-12 23:59  brief written on stieltjes_lm@9d1621e and activated for first wake.
