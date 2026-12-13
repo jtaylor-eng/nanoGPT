@@ -1,0 +1,10 @@
+{
+  "mode": "softmax",
+  "layers": "nope9",
+  "patched_indices": [],
+  "stieltjes_q": 3.0,
+  "stieltjes_window": 8.0,
+  "stieltjes_num_iter": 15,
+  "logit_scale": 1.0,
+  "as_zero_init": 0.05
+}

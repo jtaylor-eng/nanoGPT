@@ -1,0 +1,18 @@
+{
+  "model_id": "HuggingFaceTB/SmolLM3-3B-Base",
+  "adapter_dir": "/fs/scratch/PAS2836/jacktaylor/smollm3_results/e004/native_softmax_lora",
+  "patch_meta": {
+    "mode": "softmax",
+    "patched_indices": []
+  },
+  "lambada_openai": {
+    "n_examples": 5153,
+    "correct": 3592,
+    "acc_pct": 69.707,
+    "word_nll": 1.39334,
+    "word_ppl": 4.028,
+    "tok_ppl": 3.021,
+    "total_cont_tokens": 6494,
+    "eval_s": 36.47
+  }
+}

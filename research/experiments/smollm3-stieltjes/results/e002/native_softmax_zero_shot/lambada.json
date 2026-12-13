@@ -1,0 +1,18 @@
+{
+  "model_id": "HuggingFaceTB/SmolLM3-3B-Base",
+  "adapter_dir": "",
+  "patch_meta": {
+    "mode": "softmax",
+    "patched_indices": []
+  },
+  "lambada_openai": {
+    "n_examples": 5153,
+    "correct": 3594,
+    "acc_pct": 69.746,
+    "word_nll": 1.38473,
+    "word_ppl": 3.994,
+    "tok_ppl": 3.001,
+    "total_cont_tokens": 6494,
+    "eval_s": 20.88
+  }
+}
