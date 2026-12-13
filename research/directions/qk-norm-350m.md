@@ -8,12 +8,10 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 100
-spent_gpu_hours: 8.58
+spent_gpu_hours: 16.57
 max_jobs_in_flight: 12
 jobs:
-- 9023967
 - 9023968
-- 9023970
 - 9023971
 - 9023972
 jobs_archived:
@@ -21,7 +19,9 @@ jobs_archived:
 - 9023604
 - 9023966
 - 9023969
-last_wake: 2026-12-13 04:43:00
+- 9023967
+- 9023970
+last_wake: 2026-12-13 08:42:00
 next_id: 3
 backend: agy
 model: gemini-4-neon-high
@@ -129,3 +129,4 @@ and NoPE head collapse counts (`< 1.5` keys at 512 and 16k).
 - 2026-12-13 00:08  e001 implemented per-head QK-Norm (`00f577f`), passed local CPU tests + `run_lm.sh` wrapper smoke, submitted Tier-2 `debug-nextgen` probes `9023603` (125M + CUDA tests) and `9023604` (350M).
 - 2026-12-13 00:48  e001 done (`9023603` 0.62 h, `9023604` 0.23 h; 0.85 GPU-h total): A100 parity/RNG tests `ALL OK`, 0% QK-Norm walltime overhead (125M wSt 8.96 h / 19.8 GB, ASE 13.37 h / 21.0 GB; 350M soft 22.09 h, wSt 22.12 h / 34.0 GB, AS-wSt 22.72 h); submitted e002 125M `lr=2.4e-3` gate chains at `529efde` (`qkn_e002_wst`: `9023966-9023968`, `qkn_e002_ase`: `9023969-9023972`, ~23.0 GPU-h est).
 - 2026-12-13 04:43  e002 seg-1 audit (`9023966` wst 3.84 h exit 4 -> iter 2063, step 2000 `train 3.5847 / val 3.5948`; `9023969` ase 3.84 h exit 4 -> iter 1369, step 1250 `train 3.8176 / val 3.7938`; both `fineweb25B` `2.5B` tokens, zero NaNs): archived `9023966`/`9023969`, seg-2 (`9023967`/`9023970`) running and resumed cleanly; waiting on remaining e002 segments before e003 gate decision.
+- 2026-12-13 08:42  e002 seg-2 audit (`9023967` wst 3.84 h exit 4 -> iter 4138, `restored RNG state` verified at 2063, step 4000 `train 3.3994 / val 3.4283`; `9023970` ase 3.84 h exit 4 -> iter 2757, `restored RNG state` verified at 1369, crossed unnormalized `e007` NaN point 1690 cleanly with zero NaNs, step 2750 `train 3.4829 / val 3.5375`): archived `9023967`/`9023970`; seg-3 (`9023968` wst past iter 4240, will finish train+evals in ~1.3 h; `9023971` ase past iter 2820) running cleanly; waiting on e002 completion for e003 gate decision.
