@@ -8,14 +8,11 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 25
-spent_gpu_hours: 9.87
+spent_gpu_hours: 15.35
 max_jobs_in_flight: 12
 jobs:
-- 9024962
-- 9024963
 - 9024964
 - 9024965
-- 9024966
 - 9024967
 - 9024968
 - 9024969
@@ -34,7 +31,10 @@ jobs_archived:
 - 8812140
 - 8812141
 - 9023690
-last_wake: 2026-12-13 01:46:00
+- 9024962
+- 9024963
+- 9024966
+last_wake: 2026-12-13 02:22:00
 next_id: 6
 backend: null
 model: null
@@ -145,3 +145,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 2026-12-12 23:57  user decision: Proceed with e004: lm350m-qdf e012 is complete (5 clean checkpoints in 350m_fw25_rng: softmax_xs/{lr6e-4,lr1.2e-3}, wstieltjes_q3_d2_xs/{lr6e-4,lr1.2e-3}, asentmax_zi_xs/lr6e-4). Run a brief 350M VRAM/throughput probe at 64k/128k if needed, then run the e003 64k/128k suite (arxiv_64k, pg19_64k, arxiv_128k max_docs=64, pg19_128k) on all 5 clean 350M checkpoints inside the remaining 15.49 GPU-h budget (do not wait for new lm350m-qdf runs). Write predictions before submitting, sync JSONs to results/lm1012/350m_fw25_rng/, generate 350M 64k/128k PNGs, and pause when scored.
 - 2026-12-13 00:18  e004 submitted (job 9023690 on Tier-2 debug-nextgen at 832e47d, est. 0.35-0.55 GPU-h): verified all 5 clean 350m_fw25_rng checkpoints exist (iter=4771, val-train <= 0.051) and base drift on stieltjes_lm is orthogonal (RoPE/LeRoPE only); probing 350M 2k-128k throughput, peak VRAM, 16k Triton parity, and wstieltjes lr6e-4/lr1.2e-3 solver convergence (it15 vs it30) so e005 fits strictly inside remaining 15.49 GPU-h budget.
 - 2026-12-13 01:46  e004 (9023690, 0.37 h) exited 1:0 on a 1-line post-processing dict-mutation bug after 100% of GPU measurements completed and printed: 350M softmax Triton parity 2.44e-5 at 16k (8.9x faster than SDPA, 7.79 vs 19.31 GB), max VRAM 10.98 GB at 128k across all 3 families, wstieltjes it15 vs it30 converged (|dloss|=7.6e-5 on lr6e-4, 2.4e-4 on lr1.2e-3 — proving lr1.2e-3 degradation is genuine), and measured throughput projected 16.42 GPU-h at arxiv_128k=64d (over remaining 15.13 h) vs 11.74-12.78 GPU-h at arxiv_128k=32d. Submitted e005 full 5-checkpoint 350M suite (10 nextgen jobs 9024962..9024971 at 644f3bd, arxiv_128k=32d, SOFTMAX_STREAMING_THRESHOLD=4096, est. 11.7-12.8 GPU-h).
+- 2026-12-13 02:22  e005 partial wake: 3/10 jobs COMPLETED exit 0:0 (9024962 sm6 0.45 h, 9024963 sm12 0.44 h, 9024966 ws12_a 0.57 h; 1.46 GPU-h); synced & verified 10 JSONs under results/lm1012/350m_fw25_rng/ (ArXiv 64k: sm6 4.4623, sm12 4.6378, ws12 4.5883; PG-19 64k: sm6 3.7548, sm12 3.7919, ws12 3.9827; ArXiv/PG-19 128k: sm6 3.7920/3.7556, sm12 3.9498/3.8067); 7/10 jobs (9024964, 9024965, 9024967..9024971) still RUNNING on schedule; waiting on_jobs.
