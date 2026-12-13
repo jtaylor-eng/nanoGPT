@@ -13,7 +13,7 @@
 # lines (relative to $DE_REPO; default: the 10 e001 runs). EXTRA= passes extra eval_downstream.py args (smoke: --limit=50).
 set -uo pipefail
 export SCRATCH=/fs/scratch/PAS2836/$USER
-DE_REPO=$SCRATCH/wt/nanogpt/downstream-eval
+DE_REPO=${REPO:-$SCRATCH/wt/nanogpt/downstream-eval}
 source $DE_REPO/osc/env.sh
 REPO=$DE_REPO VENV=$SCRATCH/venvs/nanogpt-eval
 export HF_DATASETS_OFFLINE=1 TIKTOKEN_CACHE_DIR=$SCRATCH/.tiktoken-cache

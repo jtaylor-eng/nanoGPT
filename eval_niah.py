@@ -158,10 +158,13 @@ for L in [int(v) for v in lengths.split(',')]:
     rng = np.random.default_rng([seed, L])
     samples = [make_sample(L, i, rng) for i in range(n_per_length)]
     bs = max(1, batch_tokens // L)
+    if torch.cuda.is_available() and device.startswith('cuda'):
+        torch.cuda.reset_peak_memory_stats(device)
     t0 = time.time()
     scored = []
     for k in range(0, len(samples), bs):
         scored += score(samples[k:k + bs])
+    max_mem_gb = float(torch.cuda.max_memory_allocated(device) / 1e9) if (torch.cuda.is_available() and device.startswith('cuda')) else 0.0
     acc = np.mean([r['correct'] for r in scored])
     acc_dir = np.mean([r['correct_direct'] for r in scored])
     by_bin = [float(np.mean([r['correct'] for r, s in zip(scored, samples) if s['actual_bin'] == b]))
@@ -172,12 +175,13 @@ for L in [int(v) for v in lengths.split(',')]:
                              acc_space=float(np.mean([r['correct_space'] for r in scored])),
                              mean_n_gen=float(np.mean([r['n_gen'] for r in scored])),
                              first_ws_rate=float(np.mean([r['first_tok'].strip() == '' for r in scored])),
+                             max_mem_gb=round(max_mem_gb, 3),
                              acc_by_bin=by_bin, n=len(scored), eval_s=time.time() - t0,
                              samples=[dict(num=s['num'], bin=s['bin'], actual_bin=s['actual_bin'],
                                            depth=round(s['depth_tok'], 4), **r)
                                       for s, r in zip(samples, scored)])
     print(f'L={L}: acc {acc:.3f} (direct {acc_dir:.3f})  logp {res["lengths"][L]["mean_logp"]:.2f}  '
-          f'tok/sample {res["lengths"][L]["mean_n_gen"]:.2f}  by bin '
+          f'tok/sample {res["lengths"][L]["mean_n_gen"]:.2f}  mem {max_mem_gb:.1f}GB  by bin '
           + ' '.join(f'{a:.2f}' for a in by_bin) + f'  ({time.time() - t0:.0f}s)', flush=True)
 
 if gen_check > 0:
