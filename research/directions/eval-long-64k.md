@@ -10,7 +10,17 @@ wake: on_jobs
 budget_gpu_hours: 25
 spent_gpu_hours: 9.87
 max_jobs_in_flight: 12
-jobs: []
+jobs:
+- 9024962
+- 9024963
+- 9024964
+- 9024965
+- 9024966
+- 9024967
+- 9024968
+- 9024969
+- 9024970
+- 9024971
 jobs_archived:
 - 8809342
 - 8811525
@@ -24,8 +34,8 @@ jobs_archived:
 - 8812140
 - 8812141
 - 9023690
-last_wake: 2026-12-13 00:18:00
-next_id: 5
+last_wake: 2026-12-13 01:46:00
+next_id: 6
 backend: null
 model: null
 effort: null
@@ -134,3 +144,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 - 2026-11-29 23:28  e003 done (9/9 nextgen jobs 8812133..8812141 exit 0:0, 8.93 GPU-h vs 9.21 est; total 9.51/25 GPU-h); pulled all 24 JSONs and generated arxiv_to_64k.png, pg19_to_128k.png, bucket_loss_64k.png. Key 125M results: adaptive sparse maps stay flat through 64k/128k (ArXiv 64k vs softmax 4.748: asentmax 3.850 [-0.898], aswstieltjes 3.905 [-0.842], wstieltjes 3.981 [-0.766], ssmax 4.361 [-0.386], adatemp 4.715 [-0.033]; ArXiv 128k vs softmax 4.323: asentmax 3.564 [-0.759], aswstieltjes 3.631 [-0.691], wstieltjes 3.768 [-0.554]; PG-19 128k vs softmax 3.916: asentmax 3.762 [-0.154], aswstieltjes 3.790 [-0.127], wstieltjes 3.880 [-0.036] turning over and crossing softmax in final 104k–128k buckets); AS-wStieltjes recovers 67–77% of the 128k gap to ASEntmax at 3.1× speed. PAUSED per pre-committed backlog gate: checked ascend 350m_fw25_rng/*/*/TRAIN_DONE (none ready; lm350m-qdf e012 still running segments 2–11); resume for e004 (15.49 GPU-h reserved) once lm350m-qdf e012 completes.
 2026-12-12 23:57  user decision: Proceed with e004: lm350m-qdf e012 is complete (5 clean checkpoints in 350m_fw25_rng: softmax_xs/{lr6e-4,lr1.2e-3}, wstieltjes_q3_d2_xs/{lr6e-4,lr1.2e-3}, asentmax_zi_xs/lr6e-4). Run a brief 350M VRAM/throughput probe at 64k/128k if needed, then run the e003 64k/128k suite (arxiv_64k, pg19_64k, arxiv_128k max_docs=64, pg19_128k) on all 5 clean 350M checkpoints inside the remaining 15.49 GPU-h budget (do not wait for new lm350m-qdf runs). Write predictions before submitting, sync JSONs to results/lm1012/350m_fw25_rng/, generate 350M 64k/128k PNGs, and pause when scored.
 - 2026-12-13 00:18  e004 submitted (job 9023690 on Tier-2 debug-nextgen at 832e47d, est. 0.35-0.55 GPU-h): verified all 5 clean 350m_fw25_rng checkpoints exist (iter=4771, val-train <= 0.051) and base drift on stieltjes_lm is orthogonal (RoPE/LeRoPE only); probing 350M 2k-128k throughput, peak VRAM, 16k Triton parity, and wstieltjes lr6e-4/lr1.2e-3 solver convergence (it15 vs it30) so e005 fits strictly inside remaining 15.49 GPU-h budget.
+- 2026-12-13 01:46  e004 (9023690, 0.37 h) exited 1:0 on a 1-line post-processing dict-mutation bug after 100% of GPU measurements completed and printed: 350M softmax Triton parity 2.44e-5 at 16k (8.9x faster than SDPA, 7.79 vs 19.31 GB), max VRAM 10.98 GB at 128k across all 3 families, wstieltjes it15 vs it30 converged (|dloss|=7.6e-5 on lr6e-4, 2.4e-4 on lr1.2e-3 — proving lr1.2e-3 degradation is genuine), and measured throughput projected 16.42 GPU-h at arxiv_128k=64d (over remaining 15.13 h) vs 11.74-12.78 GPU-h at arxiv_128k=32d. Submitted e005 full 5-checkpoint 350M suite (10 nextgen jobs 9024962..9024971 at 644f3bd, arxiv_128k=32d, SOFTMAX_STREAMING_THRESHOLD=4096, est. 11.7-12.8 GPU-h).
