@@ -4,14 +4,14 @@ title: Does the long-document loss advantage show up as retrieval at length and 
   LAMBADA? (needle tasks and lm-eval on the existing 125M checkpoints)
 project: nanogpt
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 50
-spent_gpu_hours: 39.05
+spent_gpu_hours: 41.08
 max_jobs_in_flight: 12
-jobs:
-- 9024630
+jobs: []
 jobs_archived:
+- 9024630
 - 9024367
 - 9024366
 - 9023629
@@ -38,7 +38,7 @@ jobs_archived:
 - 8808011
 - 8808322
 - 8808573
-last_wake: '2026-12-13T04:45:00-05:00'
+last_wake: '2026-12-13T07:05:00-05:00'
 next_id: 16
 model: null
 effort: null
@@ -173,3 +173,4 @@ retrieval even at 2k, in which case the task is uninformative at this size and b
 - 2026-12-13 wake 24: e015 partial (1/5 done): `9024366_4` (`wstieltjes_q3_d2_xs/lr1.2e-3`) COMPLETED exit `0:0` in `01:16:22` (`1.27 GPU-h` vs `2.15 h` forecast; `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `2.57 GB`, `16k s/(s*tok)=0.660` = `1.76x` faster than `lr6e-4` smoke `1.162`). Synced `results/lm1012/350m_fw25_rng/wstieltjes_q3_d2_xs/lr1.2e-3/niah_v2.json`: `2k/4k/8k/16k = 73.0/1.5/0.0/0.0%` (`logp -2.72 -> -15.66`, `0%` interior past `2k`). Kept `e015` submitted and `9024366`/`9024367`/`9024630` in `jobs` while the other 4 tasks run `L=16384`; `9024630_1` (`asentmax_zi_xs/lr6e-4`) finished `L=8192` at `3.0%` (`logp -12.18`, bin 9 only `30%`, `3720s`), confirming `0.0%` interior accuracy across bins `0–8` at `8k` on all 5/5 350M checkpoints despite `+3.6–4.7 nat` sparse `logp` margin over `softmax_xs/lr6e-4` (`-16.88`). Nothing new submitted (all 5 `e015` tasks complete or running; distractor gate awaits completion; base drift on `stieltjes_lm` is SmolLM3/RoPE only). Next wake: collect remaining `e015` tasks (`9024366_2`, `9024367_{0,3}`, `9024630_1`), sync remaining `niah_v2.json`, archive completed job IDs, generate 350M NIAH v2 figures, score predictions, check `>50%` 16k distractor gate, and pause when done.
 - 2026-12-13 wake 25: e015 partial (2/5 done; array `9024366` 2/2 COMPLETED in `3.36 GPU-h` vs `4.30 h` forecast, archived): `9024366_2` (`wstieltjes_q3_d2_xs/lr6e-4`) COMPLETED exit `0:0` in `02:05:31` (`2.09 GPU-h` vs `2.15 h` forecast; `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `2.57 GB`, `16k s/(s*tok)=1.142`, within `1.7%` of `e014` smoke `1.162`). Synced `results/lm1012/350m_fw25_rng/wstieltjes_q3_d2_xs/lr6e-4/niah_v2.json`: `2k/4k/8k/16k = 79.0/3.5/1.5/0.5%` (`int1-8 = 80.5/0.0/0.0/0.0%`, bin 9 `83.3/35.0/15.0/5.0%`, `logp -2.33 -> -14.10`). Both 350M `wstieltjes` checkpoints collapse past `2k` despite flat PG-19 loss at `lr6e-4`. Kept `e015` submitted and `9024367`/`9024630` in `jobs` (`9024367_{0,3}` at `02:16`, `9024630_1` at `01:58`, all 3 running `L=16384`). Nothing new submitted (all remaining 350M evals running; distractor gate awaits `e015` completion; `stieltjes_lm` base drift is SmolLM3/RoPE only). Next wake: collect `9024367_{0,3}` and `9024630_1`, sync remaining `niah_v2.json`, archive completed job IDs, generate 350M NIAH v2 figures, score predictions, check `>50%` 16k distractor gate, and pause when done.
 - 2026-12-13 wake 26: e015 partial (4/5 done; array `9024367` 2/2 COMPLETED exit `0:0` in `7.10 GPU-h` vs `7.22 h` forecast, archived; both `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `14.76 GB`, `16k s/(s*tok)=2.217/2.222` within `0.4%` of `e014` smoke `2.227`): `9024367_0` (`softmax_xs/lr6e-4`, `3.53 GPU-h`) `2k/4k/8k/16k = 76.0/8.5/4.5/2.0%` (`int1-8 = 74.2/0.6/0.0/0.0%`, bin 9 `91.7/80.0/45.0/20.0%`, `logp -2.74 -> -17.68`); `9024367_3` (`softmax_xs/lr1.2e-3`, `3.57 GPU-h`) `= 95.0/8.0/2.5/0.5%` (`int1-8 = 96.2/0.0/0.0/0.0%`, bin 9 `91.7/80.0/25.0/5.0%`, `logp -1.70 -> -17.70`). Synced both `niah_v2.json` locally. At `16k` matched `lr6e-4`, `wstieltjes_q3_d2_xs` keeps `+3.58 nats` higher `logp` (`-14.10` vs `-17.68`) and runs `1.94x` faster (`5.8x` less VRAM) than `softmax_xs`, yet both collapse to `0.0%` interior accuracy. Kept `e015` submitted and `9024630` in `jobs` (`9024630_1` `asentmax_zi_xs/lr6e-4` RUNNING `L=16384` at `03:21`, ~`2 h` left). Nothing new submitted (final 350M eval running; distractor gate awaits `e015` completion; `stieltjes_lm` base drift is SmolLM3/RoPE only). Next wake: collect `9024630_1`, sync `asentmax_zi_xs/lr6e-4/niah_v2.json`, archive `9024630`, finalize `e015` & score predictions, generate 350M NIAH v2 figures, check `>50%` 16k distractor gate, and pause.
+- 2026-12-13 wake 27: e015 DONE (`9024630_1` `asentmax_zi_xs/lr6e-4` COMPLETED exit `0:0` in `05:19:35` = `5.33 GPU-h` vs `5.17–5.40 h` forecast, `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `2.57 GB`, `16k s/(s*tok)=3.032`; archived `9024630`; total `e015 = 15.79 GPU-h` vs `16.7–16.9 h` forecast; predictions `9/11` strict; spent `41.08 / 50 GPU-h`). Synced `results/lm1012/350m_fw25_rng/asentmax_zi_xs/lr6e-4/niah_v2.json` (all 5/5 350M `lmeval.json` and `niah_v2.json` now local), generated `figures/niah_v2_350m_vs_length.png` and `figures/niah_v2_350m_depth.png` (`figures/plot_niah_v2_350m.py`), updated `RESULTS.md`. Complete 350M S-NIAH v2 (`n=200/length`, `2k/4k/8k/16k`, `16k logp`): `softmax_xs/lr6e-4` `76.0/8.5/4.5/2.0%` (`-17.68`), `asentmax_zi_xs/lr6e-4` `91.0/10.0/3.0/1.5%` (`-13.18`, `+4.50 nats` over softmax), `wstieltjes_q3_d2_xs/lr6e-4` `79.0/3.5/1.5/0.5%` (`-14.10`, `+3.58 nats`), `softmax_xs/lr1.2e-3` `95.0/8.0/2.5/0.5%` (`-17.70`), `wstieltjes_q3_d2_xs/lr1.2e-3` `73.0/1.5/0.0/0.0%` (`-15.66`) — `0.0%` interior (bins 1–8) at `8k–16k` across all 5/5 checkpoints despite strong `2k` retrieval (`73–95%`) and `+3.6–4.5 nat` sparse `logp` margins at `16k`. Pre-registered distractor-needle gate (`> 50%` overall at `16k`) NOT met (`max = 2.0%`). PAUSED per user reopen instruction (all 350M evals + figures complete; user decision: (a) mark direction `done` and merge into `stieltjes_lm`, (b) run 350M vs 125M head/attention diagnostics to explain why 125M `wstieltjes` extrapolated on 2/3 seeds while 350M collapsed past `2k`, or (c) evaluate newer `stieltjes_lm` RoPE/LeRoPE + NoPE ratio checkpoints on S-NIAH v2 within remaining `8.92 GPU-h`).
