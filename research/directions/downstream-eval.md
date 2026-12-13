@@ -4,12 +4,15 @@ title: Does the long-document loss advantage show up as retrieval at length and 
   LAMBADA? (needle tasks and lm-eval on the existing 125M checkpoints)
 project: nanogpt
 cluster: ascend
-status: paused
+status: active
 wake: on_jobs
 budget_gpu_hours: 50
 spent_gpu_hours: 23.98
 max_jobs_in_flight: 12
-jobs: []
+jobs:
+- 9023628
+- 9023629
+- 9023630
 jobs_archived:
 - 8369321
 - 8369150
@@ -32,8 +35,8 @@ jobs_archived:
 - 8808011
 - 8808322
 - 8808573
-last_wake: '2026-11-29T19:35:00-05:00'
-next_id: 13
+last_wake: '2026-12-13T00:18:00-05:00'
+next_id: 15
 model: null
 effort: null
 wakes: 5
@@ -158,3 +161,5 @@ retrieval even at 2k, in which case the task is uninformative at this size and b
 - 2026-11-29 wake 16: e008 DONE (8807673 4/4 exit 0, 4.50 GPU-h vs 4.41 est., archived; gen_check 20/20 all 4 rows; predictions 8/11 strict, 2 misses by 0.5 pt). 8807673_1 (asentmax_zi_xs/lr1.2e-3) finished in 1h58m03s (1.97 GPU-h): 2k/4k/8k/16k = 69.5/15.0/10.0/4.0% (16k interior bins 1-8 = 1.2%, bin 9 = 25%, logp -2.89 -> -8.21, 16k 1.146 s/(s*tok)). Complete e008 primary table (lr1.2e-3 s1337, n=200): softmax 64.5/5.5/3.5/1.5% (16k interior 0.0%), ASEntmax 69.5/15.0/10.0/4.0% (1.2%), wStieltjes q3/d2 88.0/53.0/51.0/47.0% (50.3%), AS-wStieltjes q3/d2 80.5/66.5/54.5/41.5% (43.5%); Stieltjes 2.2-2.3x faster per token than ASEntmax at 16k. Copied asentmax niah_v2.json locally, generated figures/niah_v2_vs_length.png and figures/niah_v2_depth.png (plot_niah_v2.py), updated RESULTS.md. Nothing new submitted: all 10 remaining clean 125m_fw25_rng checkpoints are already in flight (e009 8808010, e010 8808011, e011 8808322, e012 8808573; in-flight e011 lr6e-4 8k: wSt 51.0% vs ASE 22.0% vs sm 3.5%), and distractor-needle gate (>50% at 16k) is deferred until e011/e012 finish. Next wake: finalize e009-e012 as they complete, refresh niah_v2 figures with full 3-seed + LR results, and decide distractor-needle gate vs done.
 - 2026-11-29 wake 17: 3 more tasks COMPLETED exit 0 (gen_check 20/20 all 3; copied all 3 niah_v2.json locally; updated e009/e010/e011, RESULTS.md, and figures/niah_v2_vs_length.png): e009 8808010_4 (softmax_xs/lr1.2e-3_s1, 1.36 GPU-h) 2k/4k/8k/16k = 74.0/8.0/4.0/2.0% (16k interior 0.0%); e010 8808011_5 (softmax_xs/lr1.2e-3_s2, 1.39 GPU-h) = 21.5/4.5/2.0/0.5% (16k interior 0.0%) — completing 3-seed softmax_xs/lr1.2e-3 (mean 53.3/6.0/3.2/1.3%, SD 28.0/1.8/1.0/0.8 pt, 0.0% interior at 8k-16k on 3/3 seeds vs wStieltjes 3-seed 83.3/33.8/29.3/22.5%, SD 4.5/21.2/24.0/22.8 pt); e011 8808322_14 (wstieltjes_q3_d2_xs/lr6e-4, 0.79 GPU-h) = 80.5/73.0/51.0/24.0% (16k interior 20.5%, highest 4k of any checkpoint; still below 50% distractor gate at 16k). In-flight e012 (8808573) early logs: softmax/lr2.4e-3 83.0/6.5/4.0% (2k-8k), wStieltjes/lr2.4e-3 collapses at 72.5/2.0/2.0% (logp -19.6 at 8k), wStieltjes d=1.5/lr1.2e-3 87.5/18.5% (2k-4k). 7 tasks still RUNNING across 8808010_6, 8808011_7, 8808322_11,12, 8808573_10,13,15 (all 4 array IDs kept in jobs). Nothing new submitted (all 16 clean 125m_fw25_rng runs done or running; distractor gate awaits remaining finishes). Next wake: finalize e009-e012 as arrays finish, archive completed job IDs, update figures with full 3-seed + LR sweep, and apply distractor gate (>50% at 16k) vs done.
 - 2026-11-29 wake 18: ALL 4 remaining arrays COMPLETED exit 0 (16/16 clean 125m_fw25_rng checkpoints done; archived 8808010/8808011/8808322/8808573; copied all 7 remaining niah_v2.json locally; updated e009-e012, RESULTS.md, figures/niah_v2_vs_length.png & niah_v2_depth.png; spent 23.98 / 50 GPU-h). Finalized: e009 (4.09 GPU-h, 5/9 pred) ASEntmax _s1 = 80.5/12.0/5.0/2.5% (gen_check 19/20, 16k int 0.6%); e010 (4.33 GPU-h, 4/10 pred) ASEntmax _s2 = 18.5/2.0/2.0/0.5% -> 3-seed lr1.2e-3 means 2k/4k/8k/16k (16k int): softmax 53.3/6.0/3.2/1.3% (0.0%), ASEntmax 56.2/9.7/5.7/2.3% (0.6%), wStieltjes q3/d2 83.3/33.8/29.3/22.5% (23.2%, SD 22.8 pt); e011 (3.89 GPU-h, 7/8 pred) lr6e-4: softmax 70.0/6.5/3.5/1.0%, ASEntmax 52.0/41.5/22.0/17.0% (16k int 13.0%, bin 0 = 53%), wStieltjes 80.5/73.0/51.0/24.0% (int 20.5%); e012 (2.68 GPU-h, 6/12 pred): softmax lr2.4e-3 83.0/6.5/4.0/1.5% (0.0% int), wStieltjes lr2.4e-3 collapses 72.5/2.0/2.0/0.5% (pg19_16k 3.872), wStieltjes d=1.5 lr1.2e-3 87.5/18.5/11.0/6.0% (int 5.6%). Pre-committed distractor-needle gate (>50% overall at 16k) NOT met (max 47.0% on wStieltjes q3/d2 lr1.2e-3 s1337, int 50.3%; AS-wStieltjes 41.5%). PAUSED (backlog empty; user decision: (a) mark 125M direction done and merge, (b) run distractor needles on the two ~42-47% s1337 Stieltjes checkpoints despite <50% gate, or (c) reopen for 350M NIAH v2 once lm350m checkpoints finish).
+2026-12-12 23:57  user decision: (c) Reopen for clean 350M checkpoints (TAG=350m_fw25_rng: softmax_xs/{lr6e-4,lr1.2e-3}, wstieltjes_q3_d2_xs/{lr6e-4,lr1.2e-3}, asentmax_zi_xs/lr6e-4, all TRAIN_DONE). Run (1) eval_downstream.py (lambada_openai + hellaswag) on all 5 (~0.5 GPU-h on debug-nextgen) and (2) eval_niah.py v2 (n=200/length, 2k/4k/8k/16k, exact 5-digit match, gen_check=20) on all 5 after a quick n=20 350M VRAM/throughput smoke (~6-10 GPU-h total, fits remaining 26.02 GPU-h). If any 350M checkpoint exceeds 50% overall at 16k, run the pre-registered distractor-needle follow-up (3 decoy needles) inside remaining budget. Write predictions before submitting, sync JSONs to results/lm1012/350m_fw25_rng/, generate 350M NIAH v2 + LAMBADA figures, and pause when done.
+- 2026-12-13 wake 19 (reopened by user for 350M): verified all 5 clean `350m_fw25_rng` checkpoints (`iter=4771`, `data_root=/tmp/fineweb25B`, `val-train=0.046-0.051`, pure `nape`, `TRAIN_DONE`; note `stieltjes_lm` base drift is RoPE/SmolLM3 only and does not affect NAPE/Stieltjes kernels). Added peak CUDA VRAM logging (`max_mem_gb`) to `eval_niah.py`, `DE_REPO=${REPO:-...}` to `osc/eval_lmeval.sbatch`, and 5-run manifest `e013_runs_350m.txt` (Tier-1 `gpu-run` exit 75 reserved; passed empty-dir CPU smoke). Checked out `9559ffb` on ascend and submitted on `debug-nextgen`: e013 LAMBADA+HellaSwag smoke `9023628` (array 2, `--limit=40`) -> full `9023629` (array 0-4, `afterok:9023628`, 0:25, est. ~0.50 GPU-h); e014 350M NIAH v2 `n=20` VRAM/throughput smoke `9023630` (array 0-2 primary `lr6e-4` trio, 0:55, est. ~0.85-1.15 GPU-h from 350M `pg19.json` forward rates). All pending behind 2 running `debug-nextgen` jobs (`QOSMaxJobsPerUserLimit`). Next wake: collect e013 (sync 5 `lmeval.json`, plot `figures/lambada_350m_clean.png`, score predictions) and e014 (verify `gen_check >= 19/20`, peak VRAM, 16k `s/(s*tok)`, score predictions), then size `nextgen` walltime from e014 and submit e015 full `n=200` NIAH v2 on all 5 350M checkpoints.
