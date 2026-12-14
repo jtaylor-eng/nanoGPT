@@ -4,19 +4,17 @@ title: Windowed stieltjes does better at 51M than softmax and ASEntmax at 51M pa
   but not 125M. Is 125M a fluke? (trying ~350M params)
 project: nanogpt
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 896.5
+spent_gpu_hours: 897.36
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
 effort: high
 max_turns: 120
 timeout_minutes: 60
-jobs:
-- 9025073
-- 9025074
+jobs: []
 jobs_archived:
 - 8353512
 - 8365020
@@ -97,7 +95,9 @@ jobs_archived:
 - 9025070
 - 9025071
 - 9025072
-last_wake: '2026-12-14T04:45:00-05:00'
+- 9025073
+- 9025074
+last_wake: '2026-12-14T05:45:00-05:00'
 next_id: 15
 wakes: 44
 ---
@@ -241,3 +241,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-13 23:05  e014 segment 5 task 0 (9025072_0 aswstieltjes 6e-4, a0105) ended: exit 4 = planned wall-limit checkpoint (3.8525 h / 19.22 GPU-h cumulative across segs 1-5; e014 finished 34.58 GPU-h), ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + num_iter=15 + as/zi=0.05 + `restored RNG state` (3469; 4/4 resumes) confirmed, no NaN/OOM | stop iter 4391 (+922 iters, med 35.2k tok/s, 379 iters left -> finishes seg 6 in ~1.87 h incl. 4 evals, total ~21.09 GPU-h); periodic val @3500/3750/4000/4250 3.3948/3.2704/3.3063/3.3243 (gaps +0.0636/-0.0346/+0.0488/+0.0637, mean +0.0263; paired-window lockstep within +0.0055..+0.0081 of e012 asentmax 6e-4 at 1.69x speed) | 9025072_1 (wstieltjes 3e-4, a0374) RUNNING cleanly (~40 min, fineweb25B + iter continuity 3351->3490, 32.2k tok/s, 29.37 GB, grad_norm 0.276; checkpoints ~02:13) | budget on track: projected 21.09 + 22.05 = 43.14 GPU-h <= 45.89 pre-e014 remaining (+2.75 h margin, both finish seg 6) | 9025072 stays in jobs while _1 runs; 9025073-9025074 PENDING (Dependency) | nothing new submitted (e014 in flight; remote checkout stays at ec09f81)
 2026-12-14 02:23  e014 segment 5 task 1 (9025072_1 wstieltjes 3e-4, a0374) ended: exit 4 = planned wall-limit checkpoint (3.8422 h / 19.20 GPU-h cumulative across segs 1-5; seg 5 total 7.69 h, e014 finished 38.42 GPU-h, 892.53/900 spent), ckpt.pt 4.24 GB written, fineweb25B (2.5B tok) + num_iter=15 + `restored RNG state` (3351; 4/4 resumes) confirmed, no NaN/OOM | stop iter 4199 (+848 iters, med 32.3k tok/s, 29.37 GB, max grad_norm 0.326, 571 iters left -> finishes seg 6 in ~2.87 h incl. 4 evals, total ~22.07 GPU-h); periodic val @3500/3750/4000 3.4117/3.3687/3.4036 (gaps -0.0052/-0.0461/+0.0280, mean +0.0078, max +0.0697 <= 0.08; paired-window lockstep +0.084..+0.089 behind e012 wstieltjes 6e-4) | budget on track: projected 21.08 + 22.07 = 43.15 GPU-h (4.73 h left vs 7.47 h remaining, +2.74 h margin, both finish seg 6) | 9025072 archived | segment 6 (9025073_0-1) PENDING (Priority, ETA 02:43); 9025074 PENDING (Dependency) | nothing new submitted (e014 in flight; remote checkout stays at ec09f81)
 2026-12-14 04:45  e014 aswstieltjes_q3_d2_zi_xs 6e-4 done (9025073_0 exit 0, 1.93 h seg 6, 21.15 GPU-h total incl. 4 evals — faster than SDPA softmax 22.26 h and 1.63x faster than asentmax 34.54 h; full 4-point audit passed: fineweb25B 2.5B tok, 5/5 resumes logged `restored RNG state`, val-train gap +0.0498 <= 0.08, eval token parity exact; provisional Priority-1 scorecard 4/5 hit): train@2048 3.249 / val@2048 3.299 (ties asentmax 6e-4 3.293 & wstieltjes 6e-4 3.291), FW 16k 3.287 (-0.009 vs asentmax, -0.023 vs wstieltjes), ArXiv 2k/16k 3.799/3.676 (-0.123 monotonically decreasing — beats asentmax 6e-4 3.780 by -0.104, wstieltjes 6e-4 3.891 by -0.215, softmax 1.2e-3 4.121 by -0.445; 15k-16k tail 3.626 vs asentmax 3.791 & softmax 4.290), PG-19 2k/16k 3.627/3.637 (-0.020 vs asentmax 3.657, -0.036 vs wstieltjes 3.673, -0.082 vs softmax 3.719); mechanism surprise: ArXiv 16k NoPE sup<1.5 is 24/192 (12.5%, > wstieltjes 6e-4 16/192), all in early layers 2-9 with 0/112 collapsed in deep layers 10-23 | local results synced, figures/e014_lengths.png + figures/e014_per_pos_nope.png + RESULTS.md updated | 9025073_1 (wstieltjes 3e-4, a0360) RUNNING cleanly (2.06 h, iter 4670/4770, 33.1k tok/s, 29.37 GB, ETA ~05:25, projected combined e014 43.17 GPU-h <= 45.89 remaining); 9025073-9025074 stay in jobs | nothing new submitted (remote checkout stays at ec09f81; pause after 9025073_1 is scored)
+2026-12-14 05:45  e014 done (9025073_1 wstieltjes_q3_d2_xs 3e-4 COMPLETED exit 0 in 2.91 h seg 6, 22.11 GPU-h total; spare 9025074_[0-1] cancelled while PENDING at 0.00 h; full e014 43.26 GPU-h vs 45.89 remaining; both runs passed 4-point audit: fineweb25B 2.5B tok, 10/10 resumes logged `restored RNG state`, val-train +0.050/+0.036 <= 0.08, eval token parity exact; prediction 10/11 HIT): wstieltjes 3e-4 train@2048 3.343 / val@2048 3.380 (+0.088 vs 6e-4), FW 16k 3.394, ArXiv 2k/16k 3.896/3.831 (-0.066, beats wstieltjes 6e-4 3.891 by -0.060; 15k-16k tail 3.789 matches asentmax 6e-4 3.791), PG-19 2k/16k 3.710/3.743, ArXiv 16k NoPE collapse eliminated 0/192 (0.0%, mean sup 48.8, vs 16/192 at 6e-4 & 101/192 at 1.2e-3). Combined verdict: lowering LR fixes fixed-window collapse monotonically at a steep val@2048 cost (+0.088), whereas adaptive scaling (`aswstieltjes 6e-4`, 21.15 h — faster than SDPA softmax 22.26 h and 1.63x faster than asentmax 34.54 h) avoids the tradeoff and wins every 350M long-context eval (ArXiv 16k 3.676, -0.104 vs asentmax, -0.445 vs softmax; PG-19 16k 3.637; FW 16k 3.287) with 0/112 deep-layer collapse (layers 10-23) | local results synced, figures/e014_lengths.png + figures/e014_per_pos_nope.png + RESULTS.md regenerated; 9025073-9025074 archived, jobs=[] | paused: pre-committed user decision gate (2026-12-12) and budget exhausted (897.36/900 GPU-h, 2.64 remaining). Options: (a) mark direction `done` and write up/merge 51M/125M/350M results; (b) raise budget +25 GPU-h for `aswstieltjes_q3_d2_zi_xs lr=1.2e-3` (~20-21 h) to test whether adaptive scale closes the +0.051 val@2048 gap to softmax 1.2e-3 without collapse; (c) raise budget for 350M seeds or ssmax_xs baseline. Recommend (b) if budget allows, otherwise (a).
