@@ -10,7 +10,9 @@ wake: on_jobs
 budget_gpu_hours: 25
 spent_gpu_hours: 21.37
 max_jobs_in_flight: 12
-jobs: []
+jobs:
+- 9051455
+- 9051456
 jobs_archived:
 - 8809342
 - 8811525
@@ -34,8 +36,8 @@ jobs_archived:
 - 9024970
 - 9024968
 - 9024971
-last_wake: 2026-12-13 04:05:00
-next_id: 6
+last_wake: 2026-12-14 17:26:00
+next_id: 7
 backend: null
 model: null
 effort: null
@@ -151,3 +153,4 @@ This direction extends validation to **32k, 64k, and 128k** (no training — rea
 - 2026-12-13 03:42  e005 partial wake: 8/10 jobs COMPLETED exit 0:0 (9024970 ae_p128 1.90 h vs 1.90 h est.; 7.26 GPU-h completed); synced & verified pg19_128k.json for asentmax_zi_xs/lr6e-4 (18/20 synced; all 5 checkpoints complete on PG-19 64k & 128k): PG-19 128k=3.7613 (+0.0057 worse than softmax_xs/lr6e-4 3.7556, +0.0201 worse than wstieltjes_q3_d2_xs/lr6e-4 3.7412; 16k->128k drift +0.1304 vs ws6 +0.0938 vs sm6 +0.0784, b15=3.813 vs sm6 3.774), inverting 125M PG-19 128k ordering; 2/10 asentmax ArXiv jobs (9024968, 9024971) still RUNNING on final lengths (~10-20 min left, ~65 min margin); waiting on_jobs.
 - 2026-12-13 04:05  e005 done (10/10 nextgen jobs 9024962..9024971 exit 0:0, 11.50 GPU-h vs 11.7-12.8 est; total 21.37/25.00 GPU-h): finished final 2 asentmax ArXiv jobs (9024968 ae_a64 2.14 h, 9024971 ae_a128 2.10 h), synced all 20/20 verified JSONs under results/lm1012/350m_fw25_rng/, and generated 350M PNGs (arxiv_to_64k_350m.png, pg19_to_128k_350m.png, bucket_loss_64k_350m.png, scale_125m_vs_350m.png). Key 350M results (lr6e-4 vs softmax_xs/lr6e-4): ArXiv 64k (4.4623) asentmax 4.1047 (-0.3576), wstieltjes 4.2277 (-0.2346); ArXiv 128k (3.7920) asentmax 3.5494 (-0.2426), wstieltjes 3.6124 (-0.1797); PG-19 64k (3.7548) wstieltjes 3.7224 (-0.0324), asentmax 3.7308 (-0.0240); PG-19 128k (3.7556) wstieltjes 3.7412 (-0.0144), asentmax 3.7613 (+0.0057). Surprise: between 16k and 64k/128k at 350M, asentmax drifts steeper than fixed wstieltjes on 4/4 cohorts (inverting 125M), while wstieltjes runs 3.3x-3.7x faster and finishes #1 on PG-19 64k/128k. PAUSED per 2026-12-12 user decision (backlog complete, 3.63 GPU-h remaining).
 2026-12-14 17:04  user decision: Evaluate the new 350M winner from lm350m-qdf e014: 350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4 (TRAIN_DONE verified) on the exact e005 64k/128k suite (arxiv_64k 128 docs, pg19_64k 64 docs, arxiv_128k max_docs=32, pg19_128k 29 docs; est ~2.2 GPU-h, fits remaining 3.63 GPU-h budget). Write predictions before submitting, sync the 4 JSONs to results/lm1012/350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4/, update the 350M 64k/128k figures and RESULTS.md with this row alongside e005, and pause when done.
+- 2026-12-14 17:26  e006 submitted (2 Tier-3 nextgen jobs 9051455, 9051456 at 6df3fb8, est. 2.15-2.45 GPU-h inside 3.63 GPU-h remaining): verified 350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4 hygiene (TRAIN_DONE, iter=4771, fineweb25B 2.5B tok, 5/5 resumes restored RNG, val-train=0.0498; 16k baselines ArXiv 3.6758, PG-19 3.6367, 16k speed 1.005x-1.031x wstieltjes) and orthogonal stieltjes_lm drift (pe-rope-lerope, smollm3-stieltjes); Tier-1 desktop GPU smoke of osc/eval_long_suite.sbatch passed (fresh + skip); running exact e005 64k/128k suite (arxiv_64k 128d, pg19_64k 64d, pg19_128k 29d, arxiv_128k 32d); waiting on_jobs.
