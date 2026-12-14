@@ -7,7 +7,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 900
-spent_gpu_hours: 889.32
+spent_gpu_hours: 892.53
 max_jobs_in_flight: 16
 backend: agy
 model: gemini-4-neon-high
@@ -15,7 +15,6 @@ effort: high
 max_turns: 120
 timeout_minutes: 60
 jobs:
-- 9025072
 - 9025073
 - 9025074
 jobs_archived:
@@ -97,7 +96,8 @@ jobs_archived:
 - 9025069
 - 9025070
 - 9025071
-last_wake: '2026-12-13T23:05:00-05:00'
+- 9025072
+last_wake: '2026-12-14T02:23:00-05:00'
 next_id: 15
 wakes: 44
 ---
@@ -239,3 +239,4 @@ One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobid
 2026-12-13 13:45  e014 segment 3 (9025070_0-1) ended: both exit 4 = planned wall-limit checkpoint (7.68 GPU-h: 3.842 + 3.843 h; 23.05 cumulative), ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + num_iter=15 + `restored RNG state` (1664/1639) confirmed in both run.logs (paired-window val-train lockstep <= +0.070), no NaN/OOM | stop iters: aswstieltjes 6e-4 2561 (+897 iters, 33.5k->34.8k tok/s, seg 4 34.5k; val@2500 3.466, gap +0.038, +0.009 behind e012 asentmax 6e-4 3.456 at 1.65x speed), wstieltjes 3e-4 2490 (+851 iters, 32.3-32.7k, seg 4 32.7k; val@2500 3.590, gap +0.067, +0.086 behind e012 wstieltjes 6e-4 3.504) | budget on track: conservative seg-3 projection 21.27 + 22.10 = 43.37 GPU-h <= 45.89 pre-e014 remaining (+2.52 h margin, both finish seg 6) | 9025070 archived | segment 4 (9025071_0-1) RUNNING cleanly on a0279/a0188 (fineweb25B + iter continuity 2561->2620 / 2490->2540 verified; buffered `restored RNG state` to verify at seg 4 end); 9025072-9025074 PENDING (Dependency) | nothing new submitted (e014 in flight; remote checkout stays at ec09f81)
 2026-12-13 17:25  e014 segment 4 (9025071_0-1) ended: both exit 4 = planned wall-limit checkpoint (7.68 GPU-h: 3.843 + 3.839 h; 30.73 cumulative, 884.84/900 spent), ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + num_iter=15 + `restored RNG state` (2561/2490; 3/3 resumes) confirmed in both run.logs, no NaN/OOM | stop iters: aswstieltjes 6e-4 3469 (+908 iters, med 34.6k tok/s; val@3250 3.407, mean gap +0.0237, +0.007 behind e012 asentmax 6e-4 3.400 at 1.66x speed; @3250 gap +0.0865 matches paired e012 asentmax +0.0882), wstieltjes 3e-4 3351 (+861 iters, med 32.9k tok/s; val@3250 3.467, mean gap +0.0102, max +0.0697, +0.082 behind e012 wstieltjes 6e-4 3.385) | budget on track: conservative seg-4 projection 21.16 + 21.97 = 43.13 GPU-h (12.40 h left vs 15.16 h remaining, +2.76 h margin, both finish seg 6) | 9025071 archived | segment 5 (9025072_0-1) PENDING (Priority, ETA 12-14 00:58); 9025073-9025074 PENDING (Dependency) | nothing new submitted (e014 in flight; remote checkout stays at ec09f81)
 2026-12-13 23:05  e014 segment 5 task 0 (9025072_0 aswstieltjes 6e-4, a0105) ended: exit 4 = planned wall-limit checkpoint (3.8525 h / 19.22 GPU-h cumulative across segs 1-5; e014 finished 34.58 GPU-h), ckpt.pt 4.0 GB written, fineweb25B (2.5B tok) + num_iter=15 + as/zi=0.05 + `restored RNG state` (3469; 4/4 resumes) confirmed, no NaN/OOM | stop iter 4391 (+922 iters, med 35.2k tok/s, 379 iters left -> finishes seg 6 in ~1.87 h incl. 4 evals, total ~21.09 GPU-h); periodic val @3500/3750/4000/4250 3.3948/3.2704/3.3063/3.3243 (gaps +0.0636/-0.0346/+0.0488/+0.0637, mean +0.0263; paired-window lockstep within +0.0055..+0.0081 of e012 asentmax 6e-4 at 1.69x speed) | 9025072_1 (wstieltjes 3e-4, a0374) RUNNING cleanly (~40 min, fineweb25B + iter continuity 3351->3490, 32.2k tok/s, 29.37 GB, grad_norm 0.276; checkpoints ~02:13) | budget on track: projected 21.09 + 22.05 = 43.14 GPU-h <= 45.89 pre-e014 remaining (+2.75 h margin, both finish seg 6) | 9025072 stays in jobs while _1 runs; 9025073-9025074 PENDING (Dependency) | nothing new submitted (e014 in flight; remote checkout stays at ec09f81)
+2026-12-14 02:23  e014 segment 5 task 1 (9025072_1 wstieltjes 3e-4, a0374) ended: exit 4 = planned wall-limit checkpoint (3.8422 h / 19.20 GPU-h cumulative across segs 1-5; seg 5 total 7.69 h, e014 finished 38.42 GPU-h, 892.53/900 spent), ckpt.pt 4.24 GB written, fineweb25B (2.5B tok) + num_iter=15 + `restored RNG state` (3351; 4/4 resumes) confirmed, no NaN/OOM | stop iter 4199 (+848 iters, med 32.3k tok/s, 29.37 GB, max grad_norm 0.326, 571 iters left -> finishes seg 6 in ~2.87 h incl. 4 evals, total ~22.07 GPU-h); periodic val @3500/3750/4000 3.4117/3.3687/3.4036 (gaps -0.0052/-0.0461/+0.0280, mean +0.0078, max +0.0697 <= 0.08; paired-window lockstep +0.084..+0.089 behind e012 wstieltjes 6e-4) | budget on track: projected 21.08 + 22.07 = 43.15 GPU-h (4.73 h left vs 7.47 h remaining, +2.74 h margin, both finish seg 6) | 9025072 archived | segment 6 (9025073_0-1) PENDING (Priority, ETA 02:43); 9025074 PENDING (Dependency) | nothing new submitted (e014 in flight; remote checkout stays at ec09f81)
