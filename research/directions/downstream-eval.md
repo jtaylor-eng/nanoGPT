@@ -7,12 +7,12 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 50
-spent_gpu_hours: 41.08
+spent_gpu_hours: 41.12
 max_jobs_in_flight: 12
 jobs:
-- 9051597
 - 9051598
 jobs_archived:
+- 9051597
 - 9024630
 - 9024367
 - 9024366
@@ -40,7 +40,7 @@ jobs_archived:
 - 8808011
 - 8808322
 - 8808573
-last_wake: '2026-12-14T17:30:00-05:00'
+last_wake: '2026-12-14T17:43:00-05:00'
 next_id: 18
 model: null
 effort: null
@@ -178,3 +178,4 @@ retrieval even at 2k, in which case the task is uninformative at this size and b
 - 2026-12-13 wake 27: e015 DONE (`9024630_1` `asentmax_zi_xs/lr6e-4` COMPLETED exit `0:0` in `05:19:35` = `5.33 GPU-h` vs `5.17–5.40 h` forecast, `gen_check=20/20`, `acc==acc_direct==acc_space`, peak VRAM `2.57 GB`, `16k s/(s*tok)=3.032`; archived `9024630`; total `e015 = 15.79 GPU-h` vs `16.7–16.9 h` forecast; predictions `9/11` strict; spent `41.08 / 50 GPU-h`). Synced `results/lm1012/350m_fw25_rng/asentmax_zi_xs/lr6e-4/niah_v2.json` (all 5/5 350M `lmeval.json` and `niah_v2.json` now local), generated `figures/niah_v2_350m_vs_length.png` and `figures/niah_v2_350m_depth.png` (`figures/plot_niah_v2_350m.py`), updated `RESULTS.md`. Complete 350M S-NIAH v2 (`n=200/length`, `2k/4k/8k/16k`, `16k logp`): `softmax_xs/lr6e-4` `76.0/8.5/4.5/2.0%` (`-17.68`), `asentmax_zi_xs/lr6e-4` `91.0/10.0/3.0/1.5%` (`-13.18`, `+4.50 nats` over softmax), `wstieltjes_q3_d2_xs/lr6e-4` `79.0/3.5/1.5/0.5%` (`-14.10`, `+3.58 nats`), `softmax_xs/lr1.2e-3` `95.0/8.0/2.5/0.5%` (`-17.70`), `wstieltjes_q3_d2_xs/lr1.2e-3` `73.0/1.5/0.0/0.0%` (`-15.66`) — `0.0%` interior (bins 1–8) at `8k–16k` across all 5/5 checkpoints despite strong `2k` retrieval (`73–95%`) and `+3.6–4.5 nat` sparse `logp` margins at `16k`. Pre-registered distractor-needle gate (`> 50%` overall at `16k`) NOT met (`max = 2.0%`). PAUSED per user reopen instruction (all 350M evals + figures complete; user decision: (a) mark direction `done` and merge into `stieltjes_lm`, (b) run 350M vs 125M head/attention diagnostics to explain why 125M `wstieltjes` extrapolated on 2/3 seeds while 350M collapsed past `2k`, or (c) evaluate newer `stieltjes_lm` RoPE/LeRoPE + NoPE ratio checkpoints on S-NIAH v2 within remaining `8.92 GPU-h`).
 2026-12-14 17:04  user decision: Evaluate the new 350M winner from lm350m-qdf e014: 350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4 (TRAIN_DONE verified) on (1) eval_downstream.py (lambada_openai + hellaswag, ~0.05 GPU-h on debug-nextgen) and (2) eval_niah.py v2 (n=200/length, 2k/4k/8k/16k, exact 5-digit match, gen_check=20, ~2.1-2.5 GPU-h on nextgen, leaving ~6.4 GPU-h untouched for qk-norm-350m checkpoints later). Write predictions before submitting, sync lmeval.json and niah_v2.json to results/lm1012/350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4/, update the 350M LAMBADA and NIAH v2 figures and RESULTS.md alongside e013/e015, and pause when done.
 - 2026-12-14 wake 28 (reopened by user for 350M `aswstieltjes_q3_d2_zi_xs/lr6e-4`): verified `350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4` on OSC (`TRAIN_DONE`, `iter=4771`, `data_root=/tmp/fineweb25B`, `train_tokens=2.5B`, all 5 resumes logged `restored RNG state`, `train=3.2492`, `val=3.2989`, `val-train=0.0498`, `PG-19 2k->16k = 3.6273 -> 3.6367 (+0.0094)`, `ArXiv 2k->16k = 3.7988 -> 3.6758 (-0.1230)`, pure `nape` + `stieltjes` + `as`, `stieltjes_lm` base drift is RoPE/LeRoPE/SmolLM3 only). Passed Tier-1 desktop GPU empty-dir smoke (`gpu-run`, 353.94M `aswstieltjes` `eval_niah.py` up to `L=16384`: peak VRAM `2.492 GB`, `gen_check 1/1`, `e016_runs_350m_asw.txt` verified). Checked out `d04ef6a` on ascend and submitted: `e016` `9051597` (`de_lmeval350_asw`, `debug-nextgen`, `0:15:00`, est. `~0.04 GPU-h`) and `e017` `9051598` (`de_niah350_asw`, `nextgen`, `3:30:00`, `afterok:9051597`, est. `~2.10–2.40 GPU-h` from `pg19.json` `147.59 s` vs `wstieltjes` `146.84 s` -> `2.09 h`, preserving `~6.5+ GPU-h` for `qk-norm-350m`). Next wake: collect `e016` (`9051597`) and `e017` (`9051598`), sync `lmeval.json` and `niah_v2.json` to `results/lm1012/350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4/`, update 350M LAMBADA and NIAH v2 figures and `RESULTS.md`, score predictions, and pause when done.
+- 2026-12-14 wake 29: `e016` DONE (`9051597_0` `aswstieltjes_q3_d2_zi_xs/lr6e-4` COMPLETED exit `0:0` in `00:02:20` = `0.04 GPU-h`, `eval_s=113.05 s`, archived `9051597`; predictions `3/4` strict; spent `41.12 / 50 GPU-h`). Synced `results/lm1012/350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4/lmeval.json`, updated `figures/lambada_350m_clean.png` (`figures/plot_lambada_350m.py`) and `RESULTS.md`. Zero-shot full-set (`5153`/`10042`): LAMBADA `26.18 +- 0.61 %` / ppl `69.93 +- 2.86`, HellaSwag `acc_norm` `31.44 +- 0.46 %` — tracks `val@2048 = 3.2989` across all 6 clean 350M runs (`r(val, ppl) = +0.892`, `r(val, acc) = -0.888`), lifting `+1.44 pt` / `-18.6` ppl / `+1.91 pt` HS over 125M `aswstieltjes` while confirming `e006`'s 125M adaptive-scale LAMBADA-ppl hint does not replicate at 350M. Nothing new submitted (`e017` `9051598_[0]` `de_niah350_asw` dependency satisfied, PENDING `Priority` on `nextgen`; `stieltjes_lm` base drift is RoPE/LeRoPE/SmolLM3 only). Next wake: collect `e017` (`9051598`), sync `niah_v2.json`, update 350M NIAH v2 figures and `RESULTS.md`, score predictions, and pause per user instruction.
