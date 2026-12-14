@@ -8,10 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 100
-spent_gpu_hours: 35.03
+spent_gpu_hours: 46.56
 max_jobs_in_flight: 12
 jobs:
-- 9029440
 - 9029441
 - 9029442
 - 9029443
@@ -28,7 +27,8 @@ jobs_archived:
 - 9023971
 - 9029439
 - 9023972
-last_wake: 2026-12-13 14:44:00
+- 9029440
+last_wake: 2026-12-13 21:22:00
 next_id: 4
 backend: agy
 model: gemini-4-neon-high
@@ -141,3 +141,4 @@ and NoPE head collapse counts (`< 1.5` keys at 512 and 16k).
 - 2026-12-13 12:22  e002 `asentmax_zi_xs_qkn` seg-3 audit (`9023971_0` 3.84 h exit `4:0` -> iter `4123`, `restored RNG state` verified at `2757`, `fineweb25B`/`2.5B` tokens verified, step 4000 `train 3.4114 / val 3.4472`, zero NaNs): archived `9023971`, final seg-4 `9023972_0` RUNNING (`647` steps + evals left, `~2.2 h`); mid-run check on `e003` seg-1 (`9029439_{0,1,2}` RUNNING cleanly at iter `460-470`, `31.1-31.7k tok/s`, zero NaNs); waiting on `9023972` and `e003` segments.
 - 2026-12-13 14:02  e003 seg-1 audit (`9029439_{0,1,2}` 3.84 h x 3 = `11.52 GPU-h`, exit `4:0`, `fineweb25B`/`2.5B` tokens, 350M `24L x 16H x 1024`, `4.0G` ckpts saved cleanly, zero NaNs): `softmax_xs_qkn` iter `817` (step 750 `4.0088 / 3.9704`), `wstieltjes_q3_d2_xs_qkn` iter `825` (step 750 `4.0248 / 3.9857`), `aswstieltjes_q3_d2_zi_xs_qkn` iter `816` (step 750 `3.9718 / 3.9533`); archived `9029439`, seg-2 `9029440_[0-2]` PENDING (Priority), `e002` `asentmax_zi_xs_qkn` final seg-4 `9023972_0` RUNNING at iter `4720+` (~30 min left); waiting on `9023972` and `e003` segments.
 - 2026-12-13 14:44  e002 DONE (`22.66 GPU-h` total): `asentmax_zi_xs_qkn` (`9023972_0`, `2.13 h` exit `0:0`, `13.65 GPU-h` total) passed 4/4 audit checks (`fineweb25B`/`2.5B`, RNG restored at `1369/2757/4123`, zero NaNs, `val@2048=3.3666` gap `+0.0001`), achieving best 125M `val@2048` (`3.3666`), `FW 16k=3.4062`, `PG-19 16k=3.7049`, and `0/72 (0.0%)` collapsed NoPE heads, but QK-Norm over-densified 1.5-entmax at 16k (`mean_NoPE=309.1` keys vs `wst` `90.9`), yielding `ArXiv 2k->16k=3.8820->3.8831` (`+0.121` nats worse than `wstieltjes_q3_d2_xs_qkn` `3.7625`); regenerated `RESULTS.md` and `figures/qkn_125m_gate.png`, archived `9023972`; waiting on `e003` seg-2+ (`9029440`–`9029445`, seg-2 PENDING est `18:07`).
+- 2026-12-13 21:22  e003 seg-2 audit (`9029440_{0,1,2}` `3.84+3.85+3.84=11.53 GPU-h`, exit `4:0`, `23.05 GPU-h` cumulative on `e003`, `46.56/100 GPU-h` total): verified `fineweb25B`/`2.5B` tokens, `restored RNG state` at `817/825/816`, `4.0G` ckpts saved cleanly, zero NaNs: `softmax_xs_qkn` iter `1650` (step 1500 `3.5584 / 3.5558`), `wstieltjes_q3_d2_xs_qkn` iter `1666` (step 1500 `3.5737 / 3.5721`), `aswstieltjes_q3_d2_zi_xs_qkn` iter `1613` (step 1500 `3.6006 / 3.6325`); archived `9029440`, waiting on `e003` seg-3+ (`9029441`–`9029445`, seg-3 PENDING Priority est `2026-12-14 00:54`).
