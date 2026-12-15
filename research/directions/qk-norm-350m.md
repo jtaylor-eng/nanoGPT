@@ -5,14 +5,12 @@ title: Does QK-Norm eliminate 350M high-LR NoPE head collapse and NaN divergence
 project: nanogpt
 type: direction
 cluster: ascend
-status: active
+status: paused
 wake: on_jobs
 budget_gpu_hours: 100
-spent_gpu_hours: 90.31
+spent_gpu_hours: 90.88
 max_jobs_in_flight: 12
-jobs:
-- 9029444
-- 9029445
+jobs: []
 jobs_archived:
 - 9023603
 - 9023604
@@ -28,7 +26,9 @@ jobs_archived:
 - 9029441
 - 9029442
 - 9029443
-last_wake: 2026-12-15 09:24:00
+- 9029444
+- 9029445
+last_wake: 2026-12-15 10:05:00
 next_id: 4
 backend: agy
 model: gemini-4-neon-high
@@ -148,3 +148,4 @@ and NoPE head collapse counts (`< 1.5` keys at 512 and 16k).
 - 2026-12-14 18:45  e003 seg-5 complete audit (`9029443_{0,1,2}` `3.84+3.85+3.85=11.53 GPU-h`, exit `4:0`, `57.64 GPU-h` cumulative on `e003`, `81.15/100 GPU-h` total): verified `fineweb25B`/`2.5B` tokens, `data_root=/tmp/fineweb25B`, `restored RNG state` (`3282`/`3382`/`3264`), `4.0G` ckpts saved cleanly, `nan_inf=0` across all 3 rows: `softmax_xs_qkn` iter `4097` (step 4000 `3.2255 / 3.2712`, `673` left), `wstieltjes_q3_d2_xs_qkn` iter `4241` (step 4000 `3.2335 / 3.2744`, `529` left), `aswstieltjes_q3_d2_zi_xs_qkn` iter `4102` (step 4000 `3.2095 / 3.2598`, `668` left); archived `9029443`, waiting on seg-6 (`9029444`, PENDING Priority; all 3 rows on track to finish training + 4 evals in seg-6) and seg-7 (`9029445`).
 - 2026-12-15 09:05  e003 seg-6 partial audit (`9029444_1` `wstieltjes_q3_d2_xs_qkn` `2.76 h` exit `0:0`, `21.98 GPU-h` total) COMPLETE and passed 4/4 audit checks (`fineweb25B`/`2.5B`, RNG restored on all 5 resumes, `nan_inf=0`, equal eval token counts): `val@2048=3.2462` (`train=3.1972`, `gap=+0.0491`), `FW 16k=3.2429`, `ArXiv 2k->4k->16k=3.7092->3.6294->3.4685` (`15k-16k` tail `3.4147`, `-0.740` vs unnorm `4.2087`, `-0.312` vs `e012` best `3.7801`), `PG-19 16k=3.5462`, `0/192 (0.0%)` collapsed NoPE heads (`min=12.93 / mean=61.0`); copied results locally and plotted preliminary `figures/qkn_350m_lengths.png`. Kept `9029444` in `jobs`: `9029444_0` `softmax_xs_qkn` finished training (`val@2048=3.2413`, `gap=+0.0504`, `FW 16k=3.2373`) and is finishing `arxiv`/`pg19` evals (`~7 min` left); `9029444_2` `aswstieltjes_q3_d2_zi_xs_qkn` RUNNING at `iter 4660/4770` (`~50 min` left); seg-7 `9029445` PENDING Dependency.
 - 2026-12-15 09:24  e003 seg-6 partial audit (`9029444_0` `softmax_xs_qkn` `3.55 h` exit `0:0`, `22.76 GPU-h` total) COMPLETE and passed 4/4 audit checks (`fineweb25B`/`2.5B`, RNG restored on all 5 resumes, `nan_inf=0`, equal eval token counts): `val@2048=3.2413` (`train=3.1909`, `gap=+0.0504`), `FW 16k=3.2373`, `ArXiv 2k->4k->16k=3.7228->3.7372->4.0812` (`15k-16k` tail `4.3553`), `PG-19 16k=3.6055` (`wstieltjes_q3_d2_xs_qkn` matches `val@2048` within `+0.0049` nats while beating `softmax_xs_qkn` by `-0.6127` nats on ArXiv 16k, `-0.9406` on the `15k-16k` tail, and `-0.0593` on PG-19 16k); copied results locally and regenerated `figures/qkn_350m_lengths.png`. Kept `9029444`/`9029445` in `jobs`: `9029444_2` `aswstieltjes_q3_d2_zi_xs_qkn` RUNNING at `iter 4730/4770` (`~26 min` left incl. evals).
+- 2026-12-15 10:05  e003 DONE (`67.37 GPU-h` total; `90.88 / 100 GPU-h` cumulative): `aswstieltjes_q3_d2_zi_xs_qkn` (`9029444_2` `3.43 h` exit `0:0`, `22.64 GPU-h` total) passed 4/4 audit checks (`fineweb25B`/`2.5B`, RNG restored on all 5 resumes, `nan_inf=0`, equal eval token counts): `val@2048=3.2544` (`train=3.2002`, `gap=+0.0542`; `FW 2k=3.2365`), `FW 16k=3.2494`, `ArXiv 2k->4k->16k=3.7163->3.6825->3.5637` (`15k-16k` tail `3.5146`), `PG-19 16k=3.5566`, `0/192 (0.0%)` collapsed NoPE heads (`min=12.40 / mean=58.1`). Plain `wstieltjes_q3_d2_xs_qkn` is the clear 350M winner (`val@2048=3.2462` vs `softmax_xs_qkn` `3.2413`, `ArXiv 16k=3.4685` vs `aswst` `3.5637` and `softmax_xs_qkn` `4.0812`, `PG-19 16k=3.5462`, `0/192` collapsed). Cancelled redundant seg-7 `9029445` (`0.00 h`), archived `9029444`/`9029445`, copied task-2 results locally, regenerated `RESULTS.md` and `figures/qkn_350m_lengths.png`. **PAUSED** per pre-committed post-`e003` gate (`9.12 GPU-h` remaining) for user decision: (a) 64k/128k & NIAH v2 on existing 350M `_qkn` checkpoints within remaining budget, (b) top up budget (+35 h) for `asentmax_zi_xs_qkn` at 350M `lr=1.2e-3`, or (c) multi-seed/merge into `stieltjes_lm`.
