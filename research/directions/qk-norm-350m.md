@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 100
-spent_gpu_hours: 81.15
+spent_gpu_hours: 89.77
 max_jobs_in_flight: 12
 jobs:
 - 9029444
@@ -28,7 +28,7 @@ jobs_archived:
 - 9029441
 - 9029442
 - 9029443
-last_wake: 2026-12-14 18:45:00
+last_wake: 2026-12-15 09:05:00
 next_id: 4
 backend: agy
 model: gemini-4-neon-high
@@ -146,3 +146,4 @@ and NoPE head collapse counts (`< 1.5` keys at 512 and 16k).
 - 2026-12-14 07:23  e003 seg-4 audit (`9029442_{0,1,2}` `3.84+3.84+3.84=11.53 GPU-h`, exit `4:0`, `46.11 GPU-h` cumulative on `e003`, `69.62/100 GPU-h` total): verified `fineweb25B`/`2.5B` tokens, `restored RNG state` at `2468/2517/2438`, `4.0G` ckpts saved cleanly, zero NaNs/infs: `softmax_xs_qkn` iter `3282` (step 3250 `3.3458 / 3.3380`), `wstieltjes_q3_d2_xs_qkn` iter `3382` (step 3250 `3.3521 / 3.3432`), `aswstieltjes_q3_d2_zi_xs_qkn` iter `3264` (step 3000 `3.3692 / 3.3530`, step 3250 `3.2759 / 3.3624`); archived `9029442`, waiting on segs 5–7 (`9029443`–`9029445`, seg-5 PENDING Priority est `2026-12-14 14:00`).
 - 2026-12-14 18:02  e003 seg-5 partial audit (`9029443_0` `softmax_xs_qkn` `3.84 h` exit `4:0` -> iter `4097`, verified `fineweb25B`/`2.5B` tokens, `data_root=/tmp/fineweb25B`, `restored RNG state` at `3282`, `4.0G` ckpt saved, `nan_inf=0`, step 4000 `3.2255 / 3.2712`; `9029443_1` `wstieltjes_q3_d2_xs_qkn` RUNNING at iter `4140+`, step 4000 `3.2335 / 3.2744`; `9029443_2` `aswstieltjes_q3_d2_zi_xs_qkn` RUNNING at iter `3990+`, step 3750 `3.2569 / 3.2264`): kept `9029443` in `jobs` until `_1`/`_2` finish (~25 min); all 3 rows on track to finish training + 4 evals in seg-6 (`9029444`).
 - 2026-12-14 18:45  e003 seg-5 complete audit (`9029443_{0,1,2}` `3.84+3.85+3.85=11.53 GPU-h`, exit `4:0`, `57.64 GPU-h` cumulative on `e003`, `81.15/100 GPU-h` total): verified `fineweb25B`/`2.5B` tokens, `data_root=/tmp/fineweb25B`, `restored RNG state` (`3282`/`3382`/`3264`), `4.0G` ckpts saved cleanly, `nan_inf=0` across all 3 rows: `softmax_xs_qkn` iter `4097` (step 4000 `3.2255 / 3.2712`, `673` left), `wstieltjes_q3_d2_xs_qkn` iter `4241` (step 4000 `3.2335 / 3.2744`, `529` left), `aswstieltjes_q3_d2_zi_xs_qkn` iter `4102` (step 4000 `3.2095 / 3.2598`, `668` left); archived `9029443`, waiting on seg-6 (`9029444`, PENDING Priority; all 3 rows on track to finish training + 4 evals in seg-6) and seg-7 (`9029445`).
+- 2026-12-15 09:05  e003 seg-6 partial audit (`9029444_1` `wstieltjes_q3_d2_xs_qkn` `2.76 h` exit `0:0`, `21.98 GPU-h` total) COMPLETE and passed 4/4 audit checks (`fineweb25B`/`2.5B`, RNG restored on all 5 resumes, `nan_inf=0`, equal eval token counts): `val@2048=3.2462` (`train=3.1972`, `gap=+0.0491`), `FW 16k=3.2429`, `ArXiv 2k->4k->16k=3.7092->3.6294->3.4685` (`15k-16k` tail `3.4147`, `-0.740` vs unnorm `4.2087`, `-0.312` vs `e012` best `3.7801`), `PG-19 16k=3.5462`, `0/192 (0.0%)` collapsed NoPE heads (`min=12.93 / mean=61.0`); copied results locally and plotted preliminary `figures/qkn_350m_lengths.png`. Kept `9029444` in `jobs`: `9029444_0` `softmax_xs_qkn` finished training (`val@2048=3.2413`, `gap=+0.0504`, `FW 16k=3.2373`) and is finishing `arxiv`/`pg19` evals (`~7 min` left); `9029444_2` `aswstieltjes_q3_d2_zi_xs_qkn` RUNNING at `iter 4660/4770` (`~50 min` left); seg-7 `9029445` PENDING Dependency.
