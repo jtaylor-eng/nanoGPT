@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate e005 350M long-document (up to 64k/128k) figures + 125M vs 350M comparison."""
+"""Generate e005/e006 350M long-document (up to 64k/128k) figures + 125M vs 350M comparison."""
 import json
 import os
 import matplotlib
@@ -18,6 +18,7 @@ ROWS_350 = [
     ("softmax_xs", "lr1.2e-3", "softmax (NAPE) lr=1.2e-3", "#ff9896", "o", "--"),
     ("wstieltjes_q3_d2_xs", "lr6e-4", "wStieltjes q3/d2 lr=6e-4", "#1f77b4", "D", "-"),
     ("wstieltjes_q3_d2_xs", "lr1.2e-3", "wStieltjes q3/d2 lr=1.2e-3", "#aec7e8", "D", "--"),
+    ("aswstieltjes_q3_d2_zi_xs", "lr6e-4", "AS-wStieltjes q3/d2 lr=6e-4", "#17becf", "P", "-"),
     ("asentmax_zi_xs", "lr6e-4", "ASEntmax lr=6e-4", "#2ca02c", "v", "-"),
 ]
 
@@ -178,6 +179,8 @@ def plot_scale_delta(out_path):
              "125M ASEntmax (lr=1.2e-3)", "#2ca02c", "v", "--", 1.7),
             (np.array([d350[("wstieltjes_q3_d2_xs", "lr6e-4")]["lengths"][str(L)]["val_loss"] for L in lens]) - sm350,
              "350M wStieltjes q3/d2 (lr=6e-4)", "#1f77b4", "D", "-", 2.3),
+            (np.array([d350[("aswstieltjes_q3_d2_zi_xs", "lr6e-4")]["lengths"][str(L)]["val_loss"] for L in lens]) - sm350,
+             "350M AS-wStieltjes q3/d2 (lr=6e-4)", "#17becf", "P", "-", 2.3),
             (np.array([d350[("asentmax_zi_xs", "lr6e-4")]["lengths"][str(L)]["val_loss"] for L in lens]) - sm350,
              "350M ASEntmax (lr=6e-4)", "#2ca02c", "v", "-", 2.3),
         ]
@@ -196,10 +199,10 @@ def plot_scale_delta(out_path):
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.955),
-               ncol=3, frameon=True, framealpha=0.95)
+               ncol=4, frameon=True, framealpha=0.95)
     fig.suptitle("Scale comparison (125M vs 350M): Sparse-attention gain over softmax through 64k and 128k",
                  fontsize=12.5, fontweight="bold", y=0.992)
-    fig.tight_layout(rect=[0, 0, 1, 0.88])
+    fig.tight_layout(rect=[0, 0, 1, 0.87])
     fig.savefig(out_path)
     plt.close(fig)
     print(f"wrote {out_path}")
