@@ -1,0 +1,7 @@
+# Clean 350M runs (tag 350m_fw25_rng, all TRAIN_DONE, iter 4771, seed 1337)
+# Primary matched-LR trio (lr6e-4) first (indices 0-2), then lr1.2e-3 pair (indices 3-4)
+softmax_xs/lr6e-4
+asentmax_zi_xs/lr6e-4
+wstieltjes_q3_d2_xs/lr6e-4
+softmax_xs/lr1.2e-3
+wstieltjes_q3_d2_xs/lr1.2e-3
