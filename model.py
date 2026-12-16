@@ -407,16 +407,27 @@ class CausalSelfAttention(nn.Module):
             self.scale_beta.weight.zero_(); self.scale_gamma.weight.zero_(); self.scale_gamma.bias.zero_()
             self.scale_beta.bias.fill_(math.log(math.expm1(eps)))
 
-    def _apply_scale(self, q, x, k=None):
+    def _apply_scale(self, q, x, k=None, pos_offset=0):
         B, H, T, D = q.shape
         if self.attn_scale == 'adatemp':
             # adaptive-temperature softmax on the NoPE heads: their logits are q.k / sqrt(D) with no bias, so
             # softmax(logits * beta) is the ordinary softmax path with the query times beta (per query, from the
             # entropy of the unscaled row). ALiBi heads stay plain softmax.
             qs = q[:, H - self.n_scaled:]
-            ent = _row_entropy(qs, k[:, H - self.n_scaled:], 1.0 / math.sqrt(self.head_dim))
+            ks = k[:, H - self.n_scaled:]
+            if pos_offset > 0 or T != ks.shape[2]:
+                with torch.autocast(q.device.type, enabled=False):
+                    s = (qs.float() @ ks.float().transpose(-2, -1)) * (1.0 / math.sqrt(self.head_dim))
+                    if T > 1:
+                        q_pos = torch.arange(pos_offset, pos_offset + T, device=q.device)
+                        k_pos = torch.arange(ks.shape[2], device=q.device)
+                        s = s.masked_fill(k_pos[None, :] > q_pos[:, None], float('-inf'))
+                    p = F.softmax(s, dim=-1)
+                    ent = -(p * torch.log(p.clamp_min(1e-30))).sum(-1)
+            else:
+                ent = _row_entropy(qs, ks, 1.0 / math.sqrt(self.head_dim))
             return torch.cat((q[:, :H - self.n_scaled], qs * adatemp_beta(ent).unsqueeze(-1).to(q.dtype)), dim=1)
-        log_pos = torch.log(torch.arange(2, T + 2, device=q.device, dtype=torch.float32)).view(1, 1, T, 1)
+        log_pos = torch.log(torch.arange(2 + pos_offset, 2 + pos_offset + T, device=q.device, dtype=torch.float32)).view(1, 1, T, 1)
         if self.attn_scale == 'ssmax':
             scaler = (self.ssmax_s.float().view(1, -1, 1, 1) * log_pos).to(q.dtype)
             return torch.cat((q[:, :H - self.n_scaled], q[:, H - self.n_scaled:] * scaler), dim=1)
@@ -485,8 +496,9 @@ class CausalSelfAttention(nn.Module):
         out.update({k + '_tail': v[:, :, tail].mean().cpu() for k, v in (('entropy', ent), ('support', nnz), ('pmax', pmax))})
         return out
 
-    def forward(self, x, rope=None):
+    def forward(self, x, rope=None, past_kv=None, use_cache=False):
         B, T, C = x.size() # batch size, sequence length, embedding dimensionality (n_embd)
+        pos_offset = 0 if past_kv is None else past_kv[0].shape[2]
 
         # calculate query, key, values for all heads in batch and move head forward to be the batch dim
         q, k, v  = self.c_attn(x).split(self.n_embd, dim=2)
@@ -499,7 +511,7 @@ class CausalSelfAttention(nn.Module):
         if self.pos_emb_mode in ('rope', 'lerope') and self.pe_n_heads > 0:
             if rope is None:
                 inv_freq = rope_base_inv_freq(self.head_dim, self.rope_base, device=q.device)
-                freqs = torch.outer(torch.arange(T, device=q.device, dtype=torch.float32), inv_freq)
+                freqs = torch.outer(torch.arange(pos_offset, pos_offset + T, device=q.device, dtype=torch.float32), inv_freq)
                 cos = freqs.cos().view(1, 1, T, -1)
                 sin = freqs.sin().view(1, 1, T, -1)
             else:
@@ -511,13 +523,39 @@ class CausalSelfAttention(nn.Module):
                 n_pe = self.pe_n_heads
                 q = torch.cat((apply_rope(q[:, :n_pe], cos, sin), q[:, n_pe:]), dim=1)
                 k = torch.cat((apply_rope(k[:, :n_pe], cos, sin), k[:, n_pe:]), dim=1)
+        if past_kv is not None:
+            k = torch.cat((past_kv[0], k), dim=2)
+            v = torch.cat((past_kv[1], v), dim=2)
+        present = (k, v) if use_cache else None
         eager = self.collect_stats or self.force_per_head
         if self.attn_scale in ('as', 'ssmax') or (self.attn_scale == 'adatemp' and not eager):
-            q = self._apply_scale(q, x, k)
+            q = self._apply_scale(q, x, k, pos_offset=pos_offset)
         if self.capture_qk:
             self.last_qk = (q.detach(), k.detach())
 
-        if eager:
+        if past_kv is not None:
+            # Incremental KV-cache decode (T_q << T_total): O(T_q * T_total) exact fp32 map over cached K/V.
+            T_tot = k.shape[2]
+            with torch.autocast(q.device.type, enabled=False):
+                s = (q.float() @ k.float().transpose(-2, -1)) * (1.0 / math.sqrt(self.head_dim))
+                q_pos = torch.arange(pos_offset, pos_offset + T, device=q.device)
+                k_pos = torch.arange(T_tot, device=q.device)
+                if self.pos_emb_mode == 'nape':
+                    diff = (k_pos[None, :] - q_pos[:, None]).clamp(max=0).float()
+                    s = s + self.nape_slopes.float().view(1, -1, 1, 1) * diff.view(1, 1, T, T_tot)
+                if T > 1:
+                    causal = k_pos[None, :] <= q_pos[:, None]
+                    s = s.masked_fill(~causal.view(1, 1, T, T_tot),
+                                      float('-inf') if self.attn_type in ('softmax', 'entmax') else -1e30)
+                if self.attn_type == 'softmax':
+                    att = F.softmax(s, dim=-1)
+                elif self.attn_type == 'entmax':
+                    att = _entmax_bisect(s, alpha=self.entmax_alpha, dim=-1, n_iter=50)
+                else:
+                    att = stieltjes_normalize(s, q=self.stieltjes_q, num_iter=self.stieltjes_num_iter,
+                                              window=self.stieltjes_window)
+            y = att.to(v.dtype) @ v
+        elif eager:
             # materialised eager path, one head at a time (a 16k x 16k fp32 map is 1 GB per head)
             ys, stats = [], []
             for h in range(self.n_head):
@@ -561,6 +599,8 @@ class CausalSelfAttention(nn.Module):
 
         # output projection
         y = self.resid_dropout(self.c_proj(y))
+        if use_cache:
+            return y, present
         return y
 
 class MLP(nn.Module):
@@ -588,7 +628,12 @@ class Block(nn.Module):
         self.ln_2 = LayerNorm(config.n_embd, bias=config.bias)
         self.mlp = MLP(config)
 
-    def forward(self, x, rope=None):
+    def forward(self, x, rope=None, past_kv=None, use_cache=False):
+        if use_cache:
+            a, present = self.attn(self.ln_1(x), rope=rope, past_kv=past_kv, use_cache=True)
+            x = x + a
+            x = x + self.mlp(self.ln_2(x))
+            return x, present
         x = x + self.attn(self.ln_1(x), rope=rope)
         x = x + self.mlp(self.ln_2(x))
         return x
@@ -680,15 +725,35 @@ class GPT(nn.Module):
         elif isinstance(module, nn.Embedding):
             torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
-    def _rope_cos_sin(self, t, device):
+    def _rope_cos_sin(self, t, device, pos_offset=0):
         if self.pos_emb_mode not in ('rope', 'lerope') or self.pe_n_heads == 0:
             return None
         inv_freq = self.rope_base_inv_freq.float()
         if self.pos_emb_mode == 'lerope':
             inv_freq = inv_freq * torch.exp(self.lerope_alpha.float().clamp(-20.0, 20.0))
-        pos = torch.arange(t, device=device, dtype=torch.float32)
+        pos = torch.arange(pos_offset, pos_offset + t, device=device, dtype=torch.float32)
         freqs = torch.outer(pos, inv_freq)
         return freqs.cos().view(1, 1, t, -1), freqs.sin().view(1, 1, t, -1)
+
+    def forward_kv(self, idx, past_kvs=None):
+        """Inference forward with KV cache. Returns (last_token_logits, new_past_kvs)."""
+        device = idx.device
+        b, t = idx.size()
+        pos_offset = 0 if past_kvs is None else past_kvs[0][0].shape[2]
+        tok_emb = self.transformer.wte(idx)
+        if self.pos_emb_mode == 'learned':
+            assert pos_offset + t <= self.config.block_size, f"seq len {pos_offset + t} > block_size {self.config.block_size}"
+            pos = torch.arange(pos_offset, pos_offset + t, dtype=torch.long, device=device)
+            tok_emb = tok_emb + self.transformer.wpe(pos)
+        rope = self._rope_cos_sin(t, device, pos_offset=pos_offset)
+        x = self.transformer.drop(tok_emb)
+        new_kvs = []
+        for i, block in enumerate(self.transformer.h):
+            pkv = None if past_kvs is None else past_kvs[i]
+            x, nkv = block(x, rope=rope, past_kv=pkv, use_cache=True)
+            new_kvs.append(nkv)
+        x = self.transformer.ln_f(x)
+        return self.lm_head(x[:, [-1], :]), new_kvs
 
     def forward(self, idx, targets=None, return_all_logits=False):
         device = idx.device

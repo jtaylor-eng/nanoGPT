@@ -1,0 +1,8 @@
+350m_fw25_rng/softmax_xs/lr6e-4
+350m_fw25_rng/asentmax_zi_xs/lr6e-4
+350m_fw25_rng/wstieltjes_q3_d2_xs/lr6e-4
+350m_fw25_rng/aswstieltjes_q3_d2_zi_xs/lr6e-4
+350m_qkn_rng/softmax_xs_qkn/lr1.2e-3
+350m_qkn_rng/wstieltjes_q3_d2_xs_qkn/lr1.2e-3
+350m_qkn_rng/aswstieltjes_q3_d2_zi_xs_qkn/lr1.2e-3
+125m_fw25_rng/asentmax_zi_xs/lr1.2e-3
