@@ -71,6 +71,19 @@ def parse_pos_emb(pos_emb, n_head, pe_n_heads=-1):
     raise ValueError(f"pos_emb {pos_emb!r}")
 
 
+def parse_attn_scale(attn_scale, qk_norm=False):
+    """Resolve (attn_scale_mode, qk_norm). Supports 'none', 'as', 'ssmax', 'adatemp',
+    and CLI shorthands '<mode>_qkn' / 'qkn' (used by osc/rows.sh without editing train.py)."""
+    valid = ('none', 'as', 'ssmax', 'adatemp')
+    if attn_scale in valid:
+        return attn_scale, bool(qk_norm)
+    if attn_scale == 'qkn':
+        return 'none', True
+    if attn_scale.endswith('_qkn') and attn_scale[:-4] in valid and attn_scale != 'none_qkn':
+        return attn_scale[:-4], True
+    raise ValueError(f"attn_scale {attn_scale!r}")
+
+
 def rope_base_inv_freq(head_dim, base=10000.0, device=None):
     assert head_dim % 2 == 0, f"RoPE requires even head_dim, got {head_dim}"
     return 1.0 / (float(base) ** (torch.arange(0, head_dim, 2, device=device, dtype=torch.float32) / head_dim))
@@ -302,6 +315,20 @@ class LayerNorm(nn.Module):
     def forward(self, input):
         return F.layer_norm(input, self.weight.shape, self.weight, self.bias, 1e-5)
 
+
+class RMSNorm(nn.Module):
+    """Per-head RMSNorm over the last dim (fp32 variance, learnable 1D weight, no bias)."""
+
+    def __init__(self, ndim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(ndim))
+        self.eps = float(eps)
+
+    def forward(self, x):
+        xf = x.float()
+        inv_rms = torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return (xf * inv_rms * self.weight.float()).to(x.dtype)
+
 class CausalSelfAttention(nn.Module):
 
     def __init__(self, config):
@@ -334,10 +361,11 @@ class CausalSelfAttention(nn.Module):
         self.stieltjes_window = None if config.stieltjes_window <= 0 else float(config.stieltjes_window)
         self.stieltjes_num_iter = int(config.stieltjes_num_iter)
         self.stieltjes_impl = config.stieltjes_impl
-        # adaptive length scale on the NoPE heads (all heads if learned or 0% NoPE)
-        self.attn_scale = config.attn_scale
-        if self.attn_scale not in ('none', 'as', 'ssmax', 'adatemp'):
-            raise ValueError(f"attn_scale {self.attn_scale!r}")
+        # adaptive length scale on the NoPE heads (all heads if learned or 0% NoPE) + optional per-head QK-Norm
+        self.attn_scale, self.qk_norm = parse_attn_scale(config.attn_scale, config.qk_norm)
+        if self.qk_norm:
+            self.q_norm = RMSNorm(self.head_dim, eps=1e-6)
+            self.k_norm = RMSNorm(self.head_dim, eps=1e-6)
         if self.attn_scale != 'none':
             if self.pos_emb_mode in ('nape', 'rope', 'lerope') and self.pe_n_heads < config.n_head:
                 self.n_scaled = config.n_head - self.pe_n_heads
@@ -465,6 +493,9 @@ class CausalSelfAttention(nn.Module):
         k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
         q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
         v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)
+        if self.qk_norm:
+            q = self.q_norm(q)
+            k = self.k_norm(k)
         if self.pos_emb_mode in ('rope', 'lerope') and self.pe_n_heads > 0:
             if rope is None:
                 inv_freq = rope_base_inv_freq(self.head_dim, self.rope_base, device=q.device)
@@ -582,9 +613,9 @@ class GPTConfig:
     stieltjes_window: float = 0.0   # d; 0 = dense
     stieltjes_num_iter: int = 30
     stieltjes_impl: str = 'triton'  # 'triton' | 'eager'
-    attn_scale: str = 'none'        # 'none' | 'as' (adapt-softplus-tanh on NoPE heads) | 'ssmax' (s_h log(pos+2), NoPE heads)
-                                    # | 'adatemp' (adaptive-temperature softmax, arXiv 2410.01104, NoPE heads)
+    attn_scale: str = 'none'        # 'none' | 'as' | 'ssmax' | 'adatemp' (or 'qkn' / '<mode>_qkn' CLI shorthands)
     attn_scale_zero_init: float = 0.0  # >0: zero-init the AS projections, scaler = 1 + eps at step 0
+    qk_norm: bool = False           # per-head RMSNorm on Q and K before RoPE/AS/attention
 
 class GPT(nn.Module):
 
