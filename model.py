@@ -34,6 +34,12 @@ try:
     from entmax import entmax_bisect as _entmax_bisect                        # eager reference (pip entmax)
 except Exception:
     _entmax_bisect = None
+try:
+    import triton
+    import triton.language as tl
+except Exception:
+    triton = None
+    tl = None
 
 
 _ROPE_RE = re.compile(r'^(rope|lerope)_r(\d+)$')
@@ -124,6 +130,93 @@ def _stieltjes_fused(q, k, v, sm_scale, sq, num_iter, window, slopes):
     return _triton_stieltjes(q.contiguous(), k.contiguous(), v.contiguous(), causal=True, sm_scale=sm_scale,
                              stieltjes_q=sq, num_iter=num_iter, window=window, alibi_slopes=slopes)
 
+
+# --- O(T)-memory causal FlashAttention-2 forward with NAPE/ALiBi slopes (inference for T > 16k) ---
+if triton is not None:
+    @triton.jit
+    def _softmax_nape_fwd_kernel(
+        Q, K, V, O, Slopes,
+        stride_qb, stride_qh, stride_qm, stride_qk,
+        stride_kb, stride_kh, stride_kn, stride_kk,
+        stride_vb, stride_vh, stride_vn, stride_vk,
+        stride_ob, stride_oh, stride_om, stride_ok,
+        sm_scale, N_CTX, H,
+        HEAD_DIM: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,
+    ):
+        pid_m = tl.program_id(0)
+        pid_bh = tl.program_id(1)
+        b = pid_bh // H
+        h = pid_bh % H
+
+        offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+        offs_d = tl.arange(0, HEAD_DIM)
+        q_mask = offs_m < N_CTX
+
+        q_ptrs = Q + b * stride_qb + h * stride_qh + offs_m[:, None] * stride_qm + offs_d[None, :] * stride_qk
+        q_block = tl.load(q_ptrs, mask=q_mask[:, None], other=0.0)
+        slope = tl.load(Slopes + h).to(tl.float32)
+
+        m_i = tl.full([BLOCK_M], -float('inf'), dtype=tl.float32)
+        l_i = tl.zeros([BLOCK_M], dtype=tl.float32)
+        acc = tl.zeros([BLOCK_M, HEAD_DIM], dtype=tl.float32)
+
+        k_base = K + b * stride_kb + h * stride_kh
+        v_base = V + b * stride_vb + h * stride_vh
+        max_n = tl.minimum((pid_m + 1) * BLOCK_M, N_CTX)
+
+        for start_n in tl.range(0, max_n, BLOCK_N):
+            offs_n = start_n + tl.arange(0, BLOCK_N)
+            k_mask = offs_n < N_CTX
+            k_ptrs = k_base + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kk
+            v_ptrs = v_base + offs_n[:, None] * stride_vn + offs_d[None, :] * stride_vk
+            k_block = tl.load(k_ptrs, mask=k_mask[:, None], other=0.0)
+            v_block = tl.load(v_ptrs, mask=k_mask[:, None], other=0.0)
+
+            qk = tl.dot(q_block, tl.trans(k_block), input_precision="ieee") * sm_scale
+            diff = (offs_n[None, :] - offs_m[:, None]).to(tl.float32)
+            qk = qk + slope * tl.minimum(diff, 0.0)
+            valid = (offs_n[None, :] < N_CTX) & (offs_m[:, None] >= offs_n[None, :])
+            qk = tl.where(valid, qk, -float('inf'))
+
+            m_ij = tl.max(qk, axis=1)
+            m_new = tl.maximum(m_i, m_ij)
+            m_safe = tl.where(m_new == -float('inf'), 0.0, m_new)
+            alpha = tl.exp(m_i - m_safe)
+            p = tl.exp(qk - m_safe[:, None])
+
+            l_i = l_i * alpha + tl.sum(p, axis=1)
+            acc = acc * alpha[:, None] + tl.dot(p.to(v_block.dtype), v_block, input_precision="ieee")
+            m_i = m_new
+
+        o_block = (acc / tl.where(l_i > 0.0, l_i, 1.0)[:, None]).to(O.dtype.element_ty)
+        o_ptrs = O + b * stride_ob + h * stride_oh + offs_m[:, None] * stride_om + offs_d[None, :] * stride_ok
+        tl.store(o_ptrs, o_block, mask=q_mask[:, None])
+
+
+@torch.compiler.disable
+def _softmax_nape_fused(q, k, v, sm_scale, slopes):
+    q = q.contiguous()
+    k = k.contiguous()
+    v = v.contiguous()
+    B, H, T, D = q.shape
+    assert D in {16, 32, 64, 128, 256}, f"unsupported head_dim {D}"
+    o = torch.empty_like(q)
+    sl = slopes.reshape(-1).to(device=q.device, dtype=torch.float32).contiguous()
+    BLOCK_M = 64
+    BLOCK_N = 64 if (q.element_size() <= 2 and D <= 64) else 32
+    grid = (triton.cdiv(T, BLOCK_M), B * H)
+    _softmax_nape_fwd_kernel[grid](
+        q, k, v, o, sl,
+        q.stride(0), q.stride(1), q.stride(2), q.stride(3),
+        k.stride(0), k.stride(1), k.stride(2), k.stride(3),
+        v.stride(0), v.stride(1), v.stride(2), v.stride(3),
+        o.stride(0), o.stride(1), o.stride(2), o.stride(3),
+        sm_scale, T, H,
+        HEAD_DIM=D, BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N,
+    )
+    return o
+
+
 # --- adaptive-temperature softmax (arXiv 2410.01104, Fig. 7 "Our implementation of adaptive temperature in JAX") ---
 ADATEMP_POLY = (-0.037, 0.481, -2.3, 4.917, -1.791)   # poly_fit, highest degree first (jnp.polyval); beta = 1 / theta
 ADATEMP_CHUNK = 1 << 26                               # entries of the transient score block in _RowEntropy (256 MB fp32)
@@ -198,7 +291,6 @@ class _RowEntropy(torch.autograd.Function):
 def _row_entropy(q, k, scale):
     return _RowEntropy.apply(q, k, scale)
 
-
 class LayerNorm(nn.Module):
     """ LayerNorm but with an optional bias. PyTorch doesn't support simply bias=False """
 
@@ -266,11 +358,12 @@ class CausalSelfAttention(nn.Module):
         self.capture_qk = False      # set by residual_probe.py: keep the (scaled) q, k of the last forward
         self.last_qk = None
         # diagnostics (eval only): force the per-head eager path; per-head q / window overrides (tensors of shape (H,)
-        # or None); cap NoPE heads (slope == 0) to the last nope_cap keys (0 = no cap)
+        # or None); cap NoPE heads (slope == 0) to the last nope_cap keys (0 = no cap); O(T) Triton softmax+NAPE cutoff
         self.force_per_head = False
         self.head_q = None
         self.head_window = None
         self.nope_cap = 0
+        self.softmax_streaming_threshold = 16384
         if not self.flash:
             print("WARNING: using slow attention. Flash Attention requires PyTorch >= 2.0")
             # causal mask to ensure that attention is only applied to the left in the input sequence
@@ -416,9 +509,13 @@ class CausalSelfAttention(nn.Module):
             y = _stieltjes_fused(q, k, v, 1.0 / math.sqrt(self.head_dim), self.stieltjes_q,
                                  self.stieltjes_num_iter, self.stieltjes_window, slopes)
         elif self.pos_emb_mode == 'nape':
-            # softmax + NAPE: additive bias with the causal -inf folded in (mem-efficient SDPA backend)
-            mask = nape_bias(self.nape_slopes, T, q.device, q.dtype, causal_fill=float('-inf'))
-            y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=self.dropout if self.training else 0)
+            if (not self.training) and q.is_cuda and triton is not None and T > self.softmax_streaming_threshold:
+                # O(T)-memory fused causal FlashAttention-2 with NAPE/ALiBi slopes (avoids O(T^2) nape_bias OOM > 16k)
+                y = _softmax_nape_fused(q, k, v, 1.0 / math.sqrt(self.head_dim), self.nape_slopes)
+            else:
+                # softmax + NAPE: additive bias with the causal -inf folded in (mem-efficient SDPA backend)
+                mask = nape_bias(self.nape_slopes, T, q.device, q.dtype, causal_fill=float('-inf'))
+                y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=self.dropout if self.training else 0)
         elif self.flash:
             # efficient attention using Flash Attention CUDA kernels
             y = torch.nn.functional.scaled_dot_product_attention(q, k, v, attn_mask=None, dropout_p=self.dropout if self.training else 0, is_causal=True)
