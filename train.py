@@ -449,7 +449,8 @@ while True:
             running_mfu = mfu if running_mfu == -1.0 else 0.9*running_mfu + 0.1*mfu
         gn_str = f", gnorm {gnormf:.3f}" if grad_norm is not None else ""
         print(f"iter {iter_num}: loss {lossf:.4f}{gn_str}, time {dt*1000:.2f}ms, mfu {running_mfu*100:.2f}%")
-        log_kw = dict(kind='train', iter=iter_num, loss=lossf, dt_ms=dt * 1000, tok_per_s=tokens_per_iter / dt, lr=lr)
+        mem_gb = torch.cuda.max_memory_allocated() / 2**30 if device_type == 'cuda' else 0.0
+        log_kw = dict(kind='train', iter=iter_num, loss=lossf, dt_ms=dt * 1000, tok_per_s=tokens_per_iter / dt, lr=lr, mem_gb=mem_gb)
         if grad_norm is not None:
             log_kw['grad_norm'] = gnormf
         log_metrics(**log_kw)
