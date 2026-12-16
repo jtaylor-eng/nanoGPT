@@ -17,6 +17,8 @@
 
 set -euo pipefail
 source "$REPO/osc/env.sh"
+VENV=${EVAL_VENV:-$SCRATCH/venvs/nanogpt-eval}
+export TIKTOKEN_CACHE_DIR=${TIKTOKEN_CACHE_DIR:-$SCRATCH/.tiktoken-cache}
 
 RUNS_FILE=${RUNS_FILE:?pass RUNS_FILE}
 ESSAY_JSON=${ESSAY_JSON:-$SCRATCH/nanogpt_data/ruler/PaulGrahamEssays.json}
