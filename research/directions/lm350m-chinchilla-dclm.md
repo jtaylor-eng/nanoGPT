@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 18.18
+spent_gpu_hours: 19.99
 max_jobs_in_flight: 20
 jobs:
 - 9120085
@@ -32,7 +32,7 @@ jobs:
 jobs_archived:
 - 9119347
 - 9119348
-last_wake: 2026-12-17 08:48:00
+last_wake: 2026-12-17 09:03:00
 next_id: 4
 backend: agy
 model: null
@@ -99,3 +99,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-16 20:42  `9119347` (`dclm_prep`, 0 GPU, `0.36 h`) COMPLETED cleanly: built verified `dclm_edu_8B` (`8,597,071,556` train tok, `30,000,397` val tok, `0` dup IDs, raw parquets cleaned); archived `9119347`; `9119348` (`chinchilla_probe`) still RUNNING, keeping `wake: on_jobs`.
 - 2026-12-16 21:08  `9119348` (`chinchilla_probe`, `0.27 GPU-h`) COMPLETED cleanly (`n_fail=0`, all unit tests + 5x 50-step A100 probes PASS, peak VRAM `30.66–34.95 GB`, `ssmax_xs_qkn` `63.43 h`, `wstieltjes_q3_d2_xs_qkn` `63.85 h`, `asentmax_zi_xs_qkn` `95.86 h`); closed `e001` (HIT) and archived `9119348`; submitted `e002` Batch 1 at `e819a40` (`.sha/e819a40`): 5-row QK-Norm 1-Chinchilla sweep (`softmax_xs_qkn`, `ssmax_xs_qkn`, `asentmax_zi_xs_qkn`, `wstieltjes_q3_d2_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn`, `lr=1.2e-3`, `seed=1337`) segs 1–10 (`9120085`..`9120094`, `--array=0-4`, `4:15:00`, `WALL_LIMIT_S=13800`, `~192 GPU-h`); set `wake: on_jobs`.
 - 2026-12-17 08:48  `9120085_0` (`chin_e002_s1` `softmax_xs_qkn`, `3.85 h`, `exit=4:0`) hit planned `WALL_LIMIT_S=13800` at `iter 813` (`ckpt.pt` 4.0 GB saved, `e500 gap=+0.0355`); audited all 5 `e002` seg-1 rows (`dclm_edu_8B` `8.597B` tok, `0` NaN, `e500` gaps `-0.0173..+0.0508`, `wstieltjes_q3_d2_xs_qkn` fastest at `16.29 s/step` / `61.1 h` proj; `9120085_1..4` still RUNNING, keeping `9120085` active); submitted overlapping `e003` Batch 1 at `cbe1ad4` (`.sha/cbe1ad4`, Tier-1 GPU wrapper smoke PASS): 4-row unnormalized sweep (`softmax_xs`, `asentmax_zi_xs`, `wstieltjes_q3_d2_xs`, `aswstieltjes_q3_d2_zi_xs`, `lr=3e-4`, `min_lr=3e-5`, `warmup_iters=1350`, `seed=1337`) segs 1–8 (`9132647`..`9132654`, `--array=0-3`, `4:15:00`, `WALL_LIMIT_S=13800`, `~123 GPU-h`, `18/20` jobs in flight); set `wake: on_jobs`.
+- 2026-12-17 09:03  `9120085_1` (`ssmax_xs_qkn`, `3.85 h`, `exit=4:0`, `iter 816`) and `9120085_2` (`asentmax_zi_xs_qkn`, `3.85 h`, `exit=4:0`, `iter 542`) hit planned `WALL_LIMIT_S=13800` cleanly (`ckpt.pt` 4.0 GB saved, `0` NaN; `9120085_3..4` still RUNNING at `3.52–3.53 h`, keeping `9120085` active); startup-audited `e003` seg-1 (`9132647_0..3`, all 4 RUNNING cleanly on `dclm_edu_8B`, `warmup_iters=1350` confirmed in `metrics.jsonl`, `num_iter=15` on Stieltjes, `0` NaN); `18/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
