@@ -5,10 +5,10 @@ project: nanogpt
 type: direction
 cluster: ascend
 status: active
-wake: on_jobs
-budget_gpu_hours: 100
+wake: now
+budget_gpu_hours: 1200
 spent_gpu_hours: 0
-max_jobs_in_flight: 4
+max_jobs_in_flight: 20
 jobs: []
 jobs_archived: []
 last_wake: null
@@ -19,27 +19,58 @@ effort: null
 ---
 # Does windowed Stieltjes + QK-Norm beat Softmax, SSMax, and ASEntmax at 350M / 1 Chinchilla (7.08B DCLM-Edu tokens) on 2k-128k PPL and official RULER?
 
-Frontmatter fields: `status` active|paused|done. `wake` now|on_jobs (the loop runs this
-direction on the next tick when `now`, otherwise only when a listed job finishes).
-`jobs` = ids currently in flight; finished ids move to `jobs_archived` (never delete ids,
-they feed the GPU-hour accounting). `budget_gpu_hours` is a hard stop. `model`/`effort`/`max_turns`/`timeout_minutes` override the registry defaults for this direction only (null = registry). Optional `max_wakes: N` pauses the direction after N wakes.
-
 ## Goal
-What question this direction answers and what result would settle it.
+Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500` steps × `524,288` tok/step) 350M (`24L × 16H × 1024`, `353.6M` params, `T=2048`, NAPE exponential slopes) benchmark on **DCLM-Edu** (`HuggingFaceTB/dclm-edu`, matching arXiv 2506.16640's exact 7B-token corpus) covering both **with and without per-head QK-Norm**, plus **3-seed variance** on the 3 primary QK-Norm models (`softmax_xs_qkn`, `wstieltjes_q3_d2_xs_qkn`, `asentmax_zi_xs_qkn`), and evaluate every checkpoint on:
+1. In-length & long-context PPL: `FineWeb/DCLM val@2048`, `ArXiv 2k..128k`, `PG-19 2k..128k`, and NoPE head collapse (`< 1.5` keys).
+2. Short-context downstream: `LAMBADA` (acc + PPL) and `HellaSwag` (`eval_downstream.py`).
+3. Official RULER retrieval (`eval_ruler.py`, KV-cached): **S-NIAH-1** (noise) and **S-NIAH-2** (Paul Graham essays) at `1k, 2k, 4k, 8k, 16k` (`n=200/length`) for a direct apples-to-apples comparison against arXiv 2506.16640 Table 4 (`420M LLaMA-3, 7B DCLM-Edu`).
 
-## Theory
-Why it might work. Cite the proposal / paper sections. Note the strongest counter-argument.
+## Theory & Prior Evidence (base commit `stieltjes_lm@090aa3f`)
+- At `350M / 2.5B` FineWeb (`0.35×` Chinchilla), unnormalized 350M sparse models suffered high-LR instability (`asentmax` NaN at `1.2e-3`, `wstieltjes` 54.7% NoPE head collapse at `1.2e-3` and 7.8% at `6e-4`).
+- Adding per-head RMSNorm **QK-Norm** (`qk-norm-350m e003`, `lr=1.2e-3`) eliminated 350M NoPE collapse (`0/192`), tied `softmax_xs_qkn` at train length (`3.246` vs `3.241`), ran **faster than softmax** (`21.98` vs `22.76 GPU-h`), set project-best ArXiv 16k (`3.469`, `-0.613` vs `softmax_qkn`), and on the `9115017` official RULER pre-flight jumped from `5/1/2%` to **`94/58/46/43%` (S-NIAH-1)** and **`95/56/36/21%` (S-NIAH-2)** — already beating arXiv 2506.16640's 7B DCLM-Edu `ASEntmax` at 8k S-NIAH-2 (`36%` vs `25.4%`) on `2.5B` raw FineWeb!
+- Surprisingly, with QK-Norm, `aswstieltjes_q3_d2_zi_xs_qkn` degraded sharply vs plain `wstieltjes_q3_d2_xs_qkn` on both ArXiv 16k (`3.564` vs `3.469`) and RULER S-NIAH-2 (`7/0/3%` vs `56/36/21%`), likely because `log(pos)^gamma` overfits `L <= 2048` once QK-Norm stabilizes logit scale.
+- **Strongest counter-argument / open questions:** (1) We have never run `asentmax_zi_xs_qkn` at 350M — with QK-Norm + 7B DCLM-Edu tokens, `asentmax_zi_xs_qkn` may recover the strong RULER numbers of arXiv 2506.16640 Table 4 (`97.4%` S-NIAH-1 @16k, `83.2%` S-NIAH-2 @4k). (2) `ssmax_xs_qkn` has never been tested at 350M with QK-Norm and is a strong cheap baseline (`~64 h`). (3) Unnormalized runs over `13,500` steps may require `lr=3e-4` (matching arXiv 2506.16640 App. G.3) rather than `6e-4` to stay uncollapsed across 2.83× more steps.
 
-## Hypothesis backlog
-Ordered. The agent takes from the top unless results change the plan, and records why
-when it deviates.
-1.
-2.
+## Hypothesis Backlog (15 training runs total + full evals, ~1,100 GPU-h)
+1. **`e001` — DCLM-Edu 8B token prep + Tier-2 A100 probe (`~1–2 GPU-h`):**
+   - Stream/tokenize ungated `HuggingFaceTB/dclm-edu` (`data/000_00000.parquet`..`000_00999.parquet`, verified ungated on Ascend) into `/fs/scratch/PAS2836/jacktaylor/nanogpt_data/dclm_edu_8B/{train.bin,val.bin}` (`uint16` GPT-2 tiktoken with EOT `50256` doc separators): **`>= 7.5B` train tokens** (so `7.08B` is strictly `< 1.0` epoch) and **`>= 20M` val tokens** from disjoint tail shards (verify exact token counts, file sizes, zero overlap, and valid token IDs `< 50257`). Run tokenization on a CPU batch job (`--cpus-per-task=16` on `nextgen` or login/CPU partition — never block GPU time for CPU tokenization, or run a fast multi-process script on login node if allowed; keep scratch tidy by deleting temp parquet cache after writing `.bin`).
+   - Run a 50-step Tier-2 `debug-nextgen` throughput & stability probe at `350M` (`micro_batch=8, accum=4`, `T=2048`) on `dclm_edu_8B` for the 2 previously-unprobed 350M rows (`ssmax_xs_qkn` and `asentmax_zi_xs_qkn` at `lr=1.2e-3`) plus sanity-check `wstieltjes_q3_d2_xs_qkn` (`1.2e-3`) and unnormalized `wstieltjes_q3_d2_xs` (`3e-4` vs `6e-4`). Measure exact `s/iter`, peak VRAM, and projected 13,500-step GPU-h.
+   - Prediction: `dclm_edu_8B` builds cleanly (`>= 7.5B` train tok, `>= 20M` val tok); all probed rows fit `< 36 GB` VRAM with `0` NaNs and projected 13.5k-step costs `58–66 h` (softmax/ssmax/stieltjes) and `92–100 h` (asentmax): 85%.
+2. **`e002` — Primary 5-row QK-Norm 1-Chinchilla sweep, seed `1337` (`~350 GPU-h` train + `~15 h` eval):**
+   - Rows (`RESULTS_TAG=350m_dclm_chinchilla`, `lr=1.2e-3`, `min_lr=1.2e-4`, `warmup_iters=500`, `max_iters=13500`, `lr_decay_iters=13500`, `num_iter=15` for Stieltjes):
+     1. `softmax_xs_qkn` (`~64 h`)
+     2. `ssmax_xs_qkn` (`~64 h`)
+     3. `asentmax_zi_xs_qkn` (`~96 h`)
+     4. `wstieltjes_q3_d2_xs_qkn` (`~62 h`)
+     5. `aswstieltjes_q3_d2_zi_xs_qkn` (`~64 h`)
+   - Chain `4:15:00` `nextgen` segments (`WALL_LIMIT_S=13800`, `--exclude=a0339`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`) in ≤12-segment batches (e.g. segs 1–10, then 11–18 for `~64 h` rows and 19–26 for `asentmax_zi_xs_qkn`), auditing every resume for `restored RNG state`, `train_tokens=7077888000`, `val - train <= 0.08`, zero NaN.
+   - Run full eval suite on all 5 completed checkpoints: `ArXiv/PG-19 2k..128k`, `LAMBADA` + `HellaSwag`, and official RULER `S-NIAH-1` + `S-NIAH-2` (`1k,2k,4k,8k,16k`, `n=200`, `PaulGrahamEssays.json`).
+   - Prediction: `wstieltjes_q3_d2_xs_qkn` ties `softmax_xs_qkn` within `±0.015` nats on `val@2048` & `LAMBADA`, runs `<=` softmax GPU-h (`1.5×` faster than `asentmax_zi_xs_qkn`), beats `softmax_xs_qkn` & `ssmax_xs_qkn` on ArXiv 16k/64k/128k, and achieves `>= 75%` on S-NIAH-1 @16k and `>= 65%` @4k / `>= 45%` @8k on S-NIAH-2 (beating `aswstieltjes_q3_d2_zi_xs_qkn` and `softmax_xs_qkn` by `>= +30 pt`): 75%.
+3. **`e003` — Unnormalized 4-row 1-Chinchilla comparison, seed `1337` (`~275 GPU-h` train + `~12 h` eval):**
+   - Rows (`RESULTS_TAG=350m_dclm_chinchilla`, `max_iters=13500`, `lr_decay_iters=13500`, `warmup_iters=1350` matching arXiv 2506.16640 10% warmup, `lr=3e-4`, `min_lr=3e-5` — matching arXiv 2506.16640 App. G.3 so unnormalized sparse rows stay uncollapsed across 13.5k steps):
+     1. `softmax_xs` (`~62 h`)
+     2. `asentmax_zi_xs` (`~96 h`)
+     3. `wstieltjes_q3_d2_xs` (`~58 h`)
+     4. `aswstieltjes_q3_d2_zi_xs` (`~59 h`)
+   - Note: `e003` may be overlapped with `e002`'s tail if `max_jobs_in_flight` allows, or run right after `e002`. Run the identical full eval suite (`2k..128k` PPL, `LAMBADA`/`HellaSwag`, RULER `S-NIAH-1/2` `n=200`).
+   - Prediction: QK-Norm at `1.2e-3` beats unnormalized `3e-4` on `val@2048` (`-0.03..-0.08` nats), LAMBADA (`+2..5 pt`), ArXiv 16k (`-0.15..-0.35` nats), and RULER S-NIAH-2 (`>= +15 pt` @4k–8k) across all attention maps; within unnormalized `3e-4`, `wstieltjes` and `aswstieltjes` avoid collapse (`< 5%`) and beat `softmax_xs` strongly: 75%.
+4. **`e004` — 3-seed replication on the 3 primary QK-Norm rows (`~445 GPU-h` train + `~18 h` eval):**
+   - Run seeds `1` and `2` (`_s1`, `_s2`; `seed=1`, `seed=2`, identical `lr=1.2e-3`, `13,500` steps on `dclm_edu_8B`) for:
+     1. `softmax_xs_qkn` (`2 × 64 h = 128 h`)
+     2. `wstieltjes_q3_d2_xs_qkn` (`2 × 62 h = 124 h`)
+     3. `asentmax_zi_xs_qkn` (`2 × 96 h = 192 h`)
+   - Note: if `e002` reveals `ssmax_xs_qkn` or `aswstieltjes_q3_d2_zi_xs_qkn` unexpectedly beats `asentmax_zi_xs_qkn` or `wstieltjes_q3_d2_xs_qkn` on BOTH ArXiv 16k and RULER S-NIAH-2, pause and ask the user before spending `e004`'s `~445 GPU-h`.
+   - Run the identical full eval suite on all 6 seed checkpoints, sync all JSONs (never checkpoints) into `results/lm1012/350m_dclm_chinchilla/`, regenerate `RESULTS.md`, and generate paper-ready PNGs (`figures/chinchilla_350m_ppl_vs_length.png`, `figures/chinchilla_350m_ruler_vs_length.png` with 3-seed error bars & arXiv 2506.16640 Table 4 overlay, and `figures/chinchilla_350m_pareto.png`).
 
 ## Constraints
-- Files the agent may change:
-- Fixed protocol (data, eval, seeds, metric, checkpoint selection):
-- Per-experiment ceiling (GPU-hours, walltime):
+- **Files the agent may change:** `config/lm_stieltjes_350m_chinchilla.py` (new), `data/dclm_edu/` (new prep script), `osc/submit_chinchilla_*.sh`, `osc/probe_chinchilla.sbatch`, `osc/eval_*.sbatch` (additive only), `research/directions/lm350m-chinchilla-dclm.md`, `research/experiments/lm350m-chinchilla-dclm/*`, `results/lm1012/350m_dclm_chinchilla/**/*.json`. Do **not** alter core attention math in `model.py`, `stieltjes/triton_stieltjes.py`, or `train.py` unless a verified bug blocks execution (and if so, add/run unit tests first).
+- **Fixed protocol:**
+  - Model: `24L × 16H × 1024` (`353.6M` params), `T=2048`, `bias=False`, `dropout=0.0`, `pos_emb='nape'`, `nape_slope_type='exp'`, `batch_size=8`, `gradient_accumulation_steps=32` (`524,288` tok/step), `max_iters=13500` (`7.078B` tokens = `1.00×` Chinchilla), `final_eval_iters=200`, `stieltjes_num_iter=15`.
+  - Data: `/fs/scratch/PAS2836/jacktaylor/nanogpt_data/dclm_edu_8B` (`>= 7.5B` unique train tokens, `MIN_TRAIN_TOKENS=7050000000`, `HF_HUB_OFFLINE=1` on compute nodes).
+  - Eval: identical `n_seqs` / token counts across every row; `eval_lengths.py` (`ArXiv`/`PG-19` `512..16384` + `32k..128k` via `--logits_chunk=4096 --softmax_streaming_threshold=16384`), `eval_downstream.py` (`lambada_openai,hellaswag` in `$SCRATCH/venvs/nanogpt-eval`), `eval_ruler.py` (`s_niah_1,s_niah_2`, `1024,2048,4096,8192,16384`, `n_per_length=200`, `$SCRATCH/nanogpt_data/ruler/PaulGrahamEssays.json`, verify `gen_check == 10/10`).
+  - Segment hygiene: `nextgen` `4:15:00` (`WALL_LIMIT_S=13800`, `--exclude=a0339`), immutable remote checkout `.sha/<sha>` per submission, 4-point audit (`DATA_SRC` + `train_tokens`, `restored RNG state` on every resume, `val - train <= 0.08`, equal eval counts). Cancel spare no-op segments once `TRAIN_DONE` is written.
+  - Checkpoint selection: validation-only (`val@2048`), never select by test/RULER score.
+- **Per-experiment ceiling:** `480 GPU-h` per batch (`budget_gpu_hours: 1200` total hard stop). Note: `eval_ruler.py` on `asentmax` with `n_iter=20` takes `~40 min` at `n=200` (`2k..16k`), so use `--time=1:30:00` on `nextgen` (or split `s_niah_1` and `s_niah_2` onto `debug-nextgen` `00:55:00`) to avoid any timeout!
 
 ## Log
-One line per wake, newest last. Format: `YYYY-MM-DD HH:MM  eNNN submitted <jobids> | eNNN done <metric> | paused: <reason>`
+- 2026-12-16 19:55  brief created on `stieltjes_lm@090aa3f` (user approved a2 DCLM-Edu + b2 hybrid 15-run matrix incl. `ssmax_xs_qkn`); set `status: active`, `wake: now`.
