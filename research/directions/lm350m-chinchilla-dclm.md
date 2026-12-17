@@ -1,18 +1,21 @@
 ---
 slug: lm350m-chinchilla-dclm
-title: "Does windowed Stieltjes + QK-Norm beat Softmax, SSMax, and ASEntmax at 350M / 1 Chinchilla (7.08B DCLM-Edu tokens) on 2k-128k PPL and official RULER?"
+title: Does windowed Stieltjes + QK-Norm beat Softmax, SSMax, and ASEntmax at 350M
+  / 1 Chinchilla (7.08B DCLM-Edu tokens) on 2k-128k PPL and official RULER?
 project: nanogpt
 type: direction
 cluster: ascend
 status: active
-wake: now
+wake: on_jobs
 budget_gpu_hours: 1200
 spent_gpu_hours: 0
 max_jobs_in_flight: 20
-jobs: []
+jobs:
+  - 9119347
+  - 9119348
 jobs_archived: []
-last_wake: null
-next_id: 1
+last_wake: 2026-12-16T20:10:00
+next_id: 2
 backend: agy
 model: null
 effort: null
@@ -74,3 +77,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 
 ## Log
 - 2026-12-16 19:55  brief created on `stieltjes_lm@090aa3f` (user approved a2 DCLM-Edu + b2 hybrid 15-run matrix incl. `ssmax_xs_qkn`); set `status: active`, `wake: now`.
+- 2026-12-16 20:10  `e001` submitted at `1fbc971` (`.sha/1fbc971`): prefetched 9 DCLM-Edu shards (26.2 GB) to scratch; submitted `9119347` (CPU-only `dclm_prep`, `debug-nextgen`) -> `afterok` -> `9119348` (Tier-2 A100 50-step probe of 5 rows on `dclm_edu_8B`); set `wake: on_jobs`.
