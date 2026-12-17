@@ -196,7 +196,9 @@ for task in [t.strip() for t in tasks.split(',') if t.strip()]:
             gtxt = enc.decode([min(t, enc.n_vocab - 1) for t in g])
             ok = match_val(gtxt, s['val'])
             hits.append(ok)
-            ftok.append(g[0] == s['ans_first'])
+            # RULER prompt ends in "... is" and needle has "is: {val}.", so models emit ": {val}" or " {val}"
+            m_dig = re.search(r'\d+', gtxt)
+            ftok.append(bool(m_dig and s['val'].startswith(m_dig.group(0)[:2])))
             by_bin[s['actual_bin']].append(ok)
             gens.append((s['val'], s['actual_bin'], ok, gtxt))
         dt = time.time() - t0

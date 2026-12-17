@@ -1,0 +1,428 @@
+{
+ "iter": 4771,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "stieltjes",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 3.0,
+  "stieltjes_window": 2.0,
+  "stieltjes_num_iter": 15,
+  "stieltjes_impl": "triton",
+  "attn_scale": "none",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.0
+ },
+ "tasks": {
+  "s_niah_1": {
+   "2048": {
+    "n": 100,
+    "acc": 0.2,
+    "acc_interior": 0.1375,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.2222222222222222,
+     0.8181818181818182,
+     0.9
+    ],
+    "eval_s": 84.0206253528595,
+    "max_mem_gb": 2.4523673057556152,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "5493157",
+      "bin": 0,
+      "gen": ": 5.\nThe special magic number for lunar-stream mentioned in the provided text is"
+     },
+     {
+      "val": "6347016",
+      "bin": 1,
+      "gen": ": 6.\nThe special magic number for distant-valley mentioned in the provided text "
+     },
+     {
+      "val": "8786411",
+      "bin": 2,
+      "gen": ": 8.\nThe special magic number for golden-mirror mentioned in the provided text i"
+     },
+     {
+      "val": "5849173",
+      "bin": 3,
+      "gen": ": 6.\nThe magic number for red-window mentioned in the provided text is: 6.\nThe m"
+     },
+     {
+      "val": "8447597",
+      "bin": 4,
+      "gen": ": 8.\nThe special magic number for scarlet-basalt mentioned in the provided text "
+     }
+    ]
+   },
+   "4096": {
+    "n": 100,
+    "acc": 0.07,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.7
+    ],
+    "eval_s": 88.70571756362915,
+    "max_mem_gb": 2.921006679534912,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2617093",
+      "bin": 0,
+      "gen": ":\nThe special magic number for bright-meadow mentioned in the provided text is:\n"
+     },
+     {
+      "val": "9813835",
+      "bin": 1,
+      "gen": ":\nThe special magic number for autumn-stream mentioned in the provided text is:\n"
+     },
+     {
+      "val": "2977273",
+      "bin": 2,
+      "gen": ":\nThe special magic number for hollow-glacier mentioned in the provided text is:"
+     },
+     {
+      "val": "1920491",
+      "bin": 3,
+      "gen": ":\nThe special magic number for hollow-mirror mentioned in the provided text is:\n"
+     },
+     {
+      "val": "5283795",
+      "bin": 4,
+      "gen": ":\nThe special magic number for narrow-quartz mentioned in the provided text is:\n"
+     }
+    ]
+   },
+   "8192": {
+    "n": 100,
+    "acc": 0.02,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.2
+    ],
+    "eval_s": 119.62998986244202,
+    "max_mem_gb": 3.8583827018737793,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "1275547",
+      "bin": 0,
+      "gen": ": 12.\nThe special magic number for warm-harbor mentioned in the provided text is"
+     },
+     {
+      "val": "7449056",
+      "bin": 1,
+      "gen": ": 7.\nThe special magic number for scarlet-meadow mentioned in the provided text "
+     },
+     {
+      "val": "4103437",
+      "bin": 2,
+      "gen": ":\nThe special magic number for solar-bridge mentioned in the provided text is:\nT"
+     },
+     {
+      "val": "5385028",
+      "bin": 3,
+      "gen": ": 5.\nThe special magic number for rugged-orchard mentioned in the provided text "
+     },
+     {
+      "val": "6040117",
+      "bin": 4,
+      "gen": ": 6.\nThe magic number for golden-window mentioned in the provided text is: 6.\nTh"
+     }
+    ]
+   },
+   "16384": {
+    "n": 100,
+    "acc": 0.01,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.1
+    ],
+    "eval_s": 216.0601761341095,
+    "max_mem_gb": 5.733556270599365,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2658301",
+      "bin": 0,
+      "gen": ":\nThe special magic number for subtle-anchor mentioned in the provided text is:\n"
+     },
+     {
+      "val": "3711794",
+      "bin": 1,
+      "gen": ":\nThe special magic number for subtle-willow mentioned in the provided text is:\n"
+     },
+     {
+      "val": "6453055",
+      "bin": 2,
+      "gen": ":\nThe special magic number for solar-mountain mentioned in the provided text is:"
+     },
+     {
+      "val": "4594496",
+      "bin": 3,
+      "gen": ": 4.\nThe magic number for modern-falcon mentioned in the provided text is: 4.\nTh"
+     },
+     {
+      "val": "8549978",
+      "bin": 4,
+      "gen": ":\nThe special magic number for cobalt-garden mentioned in the provided text is:\n"
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "2048": {
+    "n": 100,
+    "acc": 0.69,
+    "acc_interior": 0.654320987654321,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.7,
+     0.5555555555555556,
+     0.5333333333333333,
+     0.75,
+     0.7,
+     0.625,
+     0.45454545454545453,
+     0.7142857142857143,
+     0.9230769230769231,
+     1.0
+    ],
+    "eval_s": 39.607285022735596,
+    "max_mem_gb": 2.4523825645446777,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "3810871",
+      "bin": 2,
+      "gen": ":\nThe special magic number for serene-summit mentioned in the provided text is:\n"
+     },
+     {
+      "val": "3097979",
+      "bin": 3,
+      "gen": ": 6. The special magic number for silent-summit mentioned in the provided text i"
+     },
+     {
+      "val": "8320223",
+      "bin": 5,
+      "gen": ": The magic number for bright-mountain mentioned in the provided text is: The ma"
+     },
+     {
+      "val": "1021048",
+      "bin": 6,
+      "gen": ":\nThe special magic number for scarlet-window mentioned in the provided text is:"
+     },
+     {
+      "val": "5504814",
+      "bin": 0,
+      "gen": ":\nThe special magic number for winter-summit mentioned in the provided text is:\n"
+     }
+    ]
+   },
+   "4096": {
+    "n": 100,
+    "acc": 0.05,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.5
+    ],
+    "eval_s": 90.19131684303284,
+    "max_mem_gb": 2.9210238456726074,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "5882054",
+      "bin": 0,
+      "gen": ": \"The special magic number for hidden-ticket mentioned in the provided text is:"
+     },
+     {
+      "val": "5885385",
+      "bin": 1,
+      "gen": ": the special magic number for silver-ribbon mentioned in the provided text is: "
+     },
+     {
+      "val": "6569325",
+      "bin": 2,
+      "gen": ": The special magic number for serene-maple mentioned in the provided text is: T"
+     },
+     {
+      "val": "3839722",
+      "bin": 3,
+      "gen": ": The special magic number for modern-vessel mentioned in the provided text is: "
+     },
+     {
+      "val": "2039190",
+      "bin": 4,
+      "gen": ":\nThe special magic number for distant-garden mentioned in the provided text is:"
+     }
+    ]
+   },
+   "8192": {
+    "n": 100,
+    "acc": 0.01,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.08333333333333333
+    ],
+    "eval_s": 117.4282877445221,
+    "max_mem_gb": 3.8583827018737793,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2054216",
+      "bin": 0,
+      "gen": ": The special magic number for hollow-bridge is: The special magic number for ho"
+     },
+     {
+      "val": "2997032",
+      "bin": 1,
+      "gen": ": the special magic number for solar-prism is: the special magic number for sola"
+     },
+     {
+      "val": "8035688",
+      "bin": 1,
+      "gen": ": \"The special magic number for vivid-vessel mentioned in the provided text is: "
+     },
+     {
+      "val": "2753319",
+      "bin": 3,
+      "gen": " the special magic number for winter-ticket mentioned in the provided text.\nThe "
+     },
+     {
+      "val": "9327692",
+      "bin": 4,
+      "gen": " the special magic number for vivid-anchor mentioned in the provided text.\nWhat "
+     }
+    ]
+   },
+   "16384": {
+    "n": 100,
+    "acc": 0.02,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.0,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.2
+    ],
+    "eval_s": 202.75529718399048,
+    "max_mem_gb": 5.733556270599365,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2613748",
+      "bin": 0,
+      "gen": ": The special magic number for vivid-lantern mentioned in the provided text is: "
+     },
+     {
+      "val": "3546137",
+      "bin": 1,
+      "gen": ":\nThe special magic number for granite-stream mentioned in the provided text is:"
+     },
+     {
+      "val": "9289481",
+      "bin": 2,
+      "gen": ":\nThe special magic number for emerald-valley mentioned in the provided text is:"
+     },
+     {
+      "val": "1432430",
+      "bin": 3,
+      "gen": ": the special magic number for ivory-willow mentioned in the provided text is: t"
+     },
+     {
+      "val": "2023048",
+      "bin": 4,
+      "gen": " the special magic number for rustic-canyon mentioned in the provided text.\nWhat"
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "2048,4096,8192,16384",
+  "n_per_length": 100,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}

@@ -550,7 +550,7 @@ class CausalSelfAttention(nn.Module):
                 if self.attn_type == 'softmax':
                     att = F.softmax(s, dim=-1)
                 elif self.attn_type == 'entmax':
-                    att = _entmax_bisect(s, alpha=self.entmax_alpha, dim=-1, n_iter=50)
+                    att = _entmax_bisect(s, alpha=self.entmax_alpha, dim=-1, n_iter=20)
                 else:
                     att = stieltjes_normalize(s, q=self.stieltjes_q, num_iter=self.stieltjes_num_iter,
                                               window=self.stieltjes_window)
