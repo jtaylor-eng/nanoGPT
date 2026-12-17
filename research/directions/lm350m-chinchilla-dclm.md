@@ -8,13 +8,13 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 0
+spent_gpu_hours: 0.5
 max_jobs_in_flight: 20
 jobs:
-  - 9119347
-  - 9119348
-jobs_archived: []
-last_wake: 2026-12-16T20:10:00
+- 9119348
+jobs_archived:
+- 9119347
+last_wake: 2026-12-16 20:42:00
 next_id: 2
 backend: agy
 model: null
@@ -78,3 +78,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 ## Log
 - 2026-12-16 19:55  brief created on `stieltjes_lm@090aa3f` (user approved a2 DCLM-Edu + b2 hybrid 15-run matrix incl. `ssmax_xs_qkn`); set `status: active`, `wake: now`.
 - 2026-12-16 20:10  `e001` submitted at `1fbc971` (`.sha/1fbc971`): prefetched 9 DCLM-Edu shards (26.2 GB) to scratch; submitted `9119347` (CPU-only `dclm_prep`, `debug-nextgen`) -> `afterok` -> `9119348` (Tier-2 A100 50-step probe of 5 rows on `dclm_edu_8B`); set `wake: on_jobs`.
+- 2026-12-16 20:42  `9119347` (`dclm_prep`, 0 GPU, `0.36 h`) COMPLETED cleanly: built verified `dclm_edu_8B` (`8,597,071,556` train tok, `30,000,397` val tok, `0` dup IDs, raw parquets cleaned); archived `9119347`; `9119348` (`chinchilla_probe`) still RUNNING, keeping `wake: on_jobs`.
