@@ -8,14 +8,24 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 0.5
+spent_gpu_hours: 0.63
 max_jobs_in_flight: 20
 jobs:
-- 9119348
+- 9120085
+- 9120086
+- 9120087
+- 9120088
+- 9120089
+- 9120090
+- 9120091
+- 9120092
+- 9120093
+- 9120094
 jobs_archived:
 - 9119347
-last_wake: 2026-12-16 20:42:00
-next_id: 2
+- 9119348
+last_wake: 2026-12-16 21:08:00
+next_id: 3
 backend: agy
 model: null
 effort: null
@@ -79,3 +89,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-16 19:55  brief created on `stieltjes_lm@090aa3f` (user approved a2 DCLM-Edu + b2 hybrid 15-run matrix incl. `ssmax_xs_qkn`); set `status: active`, `wake: now`.
 - 2026-12-16 20:10  `e001` submitted at `1fbc971` (`.sha/1fbc971`): prefetched 9 DCLM-Edu shards (26.2 GB) to scratch; submitted `9119347` (CPU-only `dclm_prep`, `debug-nextgen`) -> `afterok` -> `9119348` (Tier-2 A100 50-step probe of 5 rows on `dclm_edu_8B`); set `wake: on_jobs`.
 - 2026-12-16 20:42  `9119347` (`dclm_prep`, 0 GPU, `0.36 h`) COMPLETED cleanly: built verified `dclm_edu_8B` (`8,597,071,556` train tok, `30,000,397` val tok, `0` dup IDs, raw parquets cleaned); archived `9119347`; `9119348` (`chinchilla_probe`) still RUNNING, keeping `wake: on_jobs`.
+- 2026-12-16 21:08  `9119348` (`chinchilla_probe`, `0.27 GPU-h`) COMPLETED cleanly (`n_fail=0`, all unit tests + 5x 50-step A100 probes PASS, peak VRAM `30.66–34.95 GB`, `ssmax_xs_qkn` `63.43 h`, `wstieltjes_q3_d2_xs_qkn` `63.85 h`, `asentmax_zi_xs_qkn` `95.86 h`); closed `e001` (HIT) and archived `9119348`; submitted `e002` Batch 1 at `e819a40` (`.sha/e819a40`): 5-row QK-Norm 1-Chinchilla sweep (`softmax_xs_qkn`, `ssmax_xs_qkn`, `asentmax_zi_xs_qkn`, `wstieltjes_q3_d2_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn`, `lr=1.2e-3`, `seed=1337`) segs 1–10 (`9120085`..`9120094`, `--array=0-4`, `4:15:00`, `WALL_LIMIT_S=13800`, `~192 GPU-h`); set `wake: on_jobs`.
