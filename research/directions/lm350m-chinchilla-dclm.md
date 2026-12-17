@@ -8,10 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 51.9
+spent_gpu_hours: 54.5
 max_jobs_in_flight: 20
 jobs:
-- 9120086
 - 9120087
 - 9120088
 - 9120089
@@ -32,7 +31,8 @@ jobs_archived:
 - 9119348
 - 9120085
 - 9132647
-last_wake: 2026-12-17 12:43:00
+- 9120086
+last_wake: 2026-12-17 13:23:00
 next_id: 4
 backend: agy
 model: null
@@ -102,3 +102,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-17 09:03  `9120085_1` (`ssmax_xs_qkn`, `3.85 h`, `exit=4:0`, `iter 816`) and `9120085_2` (`asentmax_zi_xs_qkn`, `3.85 h`, `exit=4:0`, `iter 542`) hit planned `WALL_LIMIT_S=13800` cleanly (`ckpt.pt` 4.0 GB saved, `0` NaN; `9120085_3..4` still RUNNING at `3.52–3.53 h`, keeping `9120085` active); startup-audited `e003` seg-1 (`9132647_0..3`, all 4 RUNNING cleanly on `dclm_edu_8B`, `warmup_iters=1350` confirmed in `metrics.jsonl`, `num_iter=15` on Stieltjes, `0` NaN); `18/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
 - 2026-12-17 09:24  `9120085` (`chin_e002_s1`, all 5 tasks `19.23 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`wstieltjes_q3_d2_xs_qkn` `iter 840` fastest at `62.1 h` proj, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 815`, all 5 `ckpt.pt` 4.0 GB saved, `DATA_SRC=dclm_edu_8B`, `0` NaN, `e500` gaps `-0.0173..+0.0508`); archived `9120085`; `9120086_0..4` (`chin_e002_s2`) launched cleanly at `09:20` and `9132647_0..3` (`chin_e003_s1`) running cleanly (`iter 70..110`, `0` NaN); `17/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
 - 2026-12-17 12:43  `9132647` (`chin_e003_s1`, all 4 tasks `15.37 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`softmax_xs` `iter 829` / `62.3 h` proj, `asentmax_zi_xs` `iter 545` / `94.6 h` proj, `wstieltjes_q3_d2_xs` `iter 810` / `63.4 h` proj, `aswstieltjes_q3_d2_zi_xs` `iter 778` / `66.1 h` proj; all 4 `ckpt.pt` 4.0 GB saved, `DATA_SRC=dclm_edu_8B`, `warmup_iters=1350`, `0` NaN/errors, `e500` gaps `-0.0131..+0.0336`); archived `9132647`; `9132648_0..3` (`chin_e003_s2`) PENDING (Priority) and `9120086_0..4` (`chin_e002_s2`) RUNNING at `3.34 h` (`iter 1010..1540`, `0` NaN); `16/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
+- 2026-12-17 13:23  `9120086` (`chin_e002_s2`, all 5 tasks `19.26 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`softmax_xs_qkn` `iter 1633` `e1500 val=3.4914`, `ssmax_xs_qkn` `iter 1637` `e1500 val=3.4943`, `asentmax_zi_xs_qkn` `iter 1087` `e1000 val=3.6725`, `wstieltjes_q3_d2_xs_qkn` `iter 1657` `e1500 val=3.4958`, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 1604` `e1500 val=3.5577`; all 5 logged `restored RNG state`, `DATA_SRC=dclm_edu_8B`, `ckpt.pt` 4.0 GB saved, `0` NaN/errors, latest eval gaps `-0.0021..+0.0754 <= 0.08`); archived `9120086`; `9120087_0..4` (`chin_e002_s3`) and `9132648_0..3` (`chin_e003_s2`) PENDING (Priority); `15/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
