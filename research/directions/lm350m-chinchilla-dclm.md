@@ -8,23 +8,29 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 367.59
+spent_gpu_hours: 400.56
 max_jobs_in_flight: 20
 jobs:
-- 9157007
 - 9157008
 - 9157009
 - 9157010
 - 9157011
 - 9157012
 - 9157013
-- 9164034
 - 9164035
 - 9164036
 - 9170704
 - 9170705
 - 9170706
 - 9170707
+- 9180158
+- 9180159
+- 9180160
+- 9180161
+- 9180162
+- 9180163
+- 9180164
+- 9180165
 jobs_archived:
 - 9119347
 - 9119348
@@ -49,7 +55,9 @@ jobs_archived:
 - 9164032
 - 9157006
 - 9164033
-last_wake: 2026-12-19 07:25:00
+- 9157007
+- 9164034
+last_wake: 2026-12-19 11:04:00
 next_id: 4
 backend: agy
 model: null
@@ -139,3 +147,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-18 23:42  `9120093` (`chin_e002_s9`, all 5 tasks `19.21 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`softmax_xs_qkn` `iter 7315` `e7000 va=3.0576` `~63.9 h` proj, `ssmax_xs_qkn` `iter 7337` `e7000 va=3.1117` `~63.2 h` proj, `asentmax_zi_xs_qkn` `iter 4880` `e4500 va=3.1892` `~96.4 h` proj, `wstieltjes_q3_d2_xs_qkn` `iter 7489` `e7000 va=3.0621` fastest at `~62.0 h` proj and within `+0.0045` of `softmax_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 7269` `e6500/e7000 va=3.0910/3.0997` `~63.1 h` proj; all 5 logged `restored RNG state` (`8` restores), `DATA_SRC=dclm_edu_8B` `8.597B` tok, `commit=e819a40`, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors, `va - tr` `+0.0326..+0.0727 <= 0.08` on 4/5 rows and `va - avg50 = +0.0642 <= 0.08` on `aswstieltjes_q3_d2_zi_xs_qkn`); archived `9120093`; `9120094_0..4` (`chin_e002_s10`, `iter 4910..7540`, `wstieltjes_q3_d2_xs_qkn e7500 va=3.0547`) and `9164032_0..3` (`chin_e003_s9`, `iter 4410..6790`) both RUNNING cleanly (`0` NaN); `18/20` jobs in flight, no new submissions (waiting for slots to queue Batch 3 `asentmax` tail chains cleanly), keeping `wake: on_jobs`.
 - 2026-12-19 03:25  `9120094` (`chin_e002_s10`, all 5 tasks `19.22 GPU-h`, `exit=4:0`) and `9164032` (`chin_e003_s9`, all 4 tasks `15.37 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `e002` (`softmax_xs_qkn` `iter 8134` `e7500/e8000 va=3.0527/3.0784` `~63.1 h`, `ssmax_xs_qkn` `iter 8154` `e7500/e8000 va=3.0640/3.0928` `~63.2 h`, `asentmax_zi_xs_qkn` `iter 5424` `e5000 va=3.1887` `~95.0 h`, `wstieltjes_q3_d2_xs_qkn` `iter 8324` `e7500/e8000 va=3.0547/3.0817` fastest at `~61.8 h` and within `+0.0020/+0.0033` of `softmax_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 8091` `e8000 va=3.0257` `~62.8 h`, `9` RNG restores, mean `va-avg50` `+0.0457..+0.0547 <= 0.08`) and `e003` (`softmax_xs` `iter 7535` `e7500 va=3.1304` `~61.7 h`, `asentmax_zi_xs` `iter 4920` `e4500 va=3.2917` `~94.9 h`, `wstieltjes_q3_d2_xs` `iter 7593` `e7500 va=3.1268` fastest at `~60.4 h` and `-0.0036` ahead of `softmax_xs`, `aswstieltjes_q3_d2_zi_xs` `iter 7340` `e7000 va=3.1780` `~61.7 h`, `8` RNG restores, mean `va-avg50` `+0.0385..+0.0434 <= 0.08`), all 9 verified on `dclm_edu_8B` `8.597B` tok, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors; archived `9120094` and `9164032`; `9157006_0..4` (`chin_e002_s11`, `iter 5430..8330`) and `9164033_0..3` (`chin_e003_s10`, `iter 4930..7610`) both RUNNING cleanly (`0` NaN); `16/20` jobs in flight, no new submissions (waiting for `>= 8` slots to queue Batch 3 `asentmax` tail chains cleanly), keeping `wake: on_jobs`.
 - 2026-12-19 07:25  `9157006` (`chin_e002_s11`, all 5 tasks `19.22 GPU-h`, `exit=4:0`) and `9164033` (`chin_e003_s10`, all 4 tasks `15.38 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `e002` (`softmax_xs_qkn` `iter 8955` `e8500 va=3.0358` `~62.9 h`, `ssmax_xs_qkn` `iter 8961` `e8500 va=3.0259` `~64.1 h`, `asentmax_zi_xs_qkn` `iter 5965` `e5500 va=3.1438` `~95.5 h`, `wstieltjes_q3_d2_xs_qkn` `iter 9171` `e8500/e9000 va=3.0381/3.0268` fastest at `~61.0 h` and within `+0.0023` of `softmax_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 8907` `e8500 va=3.0468` `~63.3 h`, `10` RNG restores, all seg-11 `va-tr` `+0.0130..+0.0722 <= 0.08`, mean `va-avg50` `+0.0467..+0.0578 <= 0.08`) and `e003` (`softmax_xs` `iter 8376` `e8000 va=3.1572` `~61.5 h`, `asentmax_zi_xs` `iter 5462` `e5000 va=3.2813` `~95.2 h`, `wstieltjes_q3_d2_xs` `iter 8461` `e8000 va=3.1550` `-0.0022` ahead of `softmax_xs` and fastest at `~59.5 h`, already `e8500 va=3.1111 gap=+0.0126` in seg 11, `aswstieltjes_q3_d2_zi_xs` `iter 8162` `e8000 va=3.1008 gap=+0.0417` `~62.8 h`, `9` RNG restores, mean `va-avg50` `+0.0424..+0.0448 <= 0.08`), all 9 verified on `dclm_edu_8B` `8.597B` tok, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors; archived `9157006` and `9164033`; `9157007_0..4` (`chin_e002_s12`, `iter 5990..9210`) and `9164034_0..3` (`chin_e003_s11`, `iter 5480..8500`) both RUNNING cleanly (`0` NaN); `14/20` jobs in flight, waiting for next wake (`12/20` -> `8` free slots) to submit `e002` Batch 3 (`segs 19–26` for `asentmax_zi_xs_qkn`) cleanly, keeping `wake: on_jobs`.
+- 2026-12-19 11:04  `9157007` (`chin_e002_s12`, all 5 tasks `19.22 GPU-h`, `exit=4:0`) and `9164034` (`chin_e003_s11`, all 4 tasks `15.39 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `e002` (`softmax_xs_qkn` `iter 9766` `e9500 va=3.0019` `~63.7 h`, `ssmax_xs_qkn` `iter 9779` `e9500 va=3.0062` `~63.1 h`, `asentmax_zi_xs_qkn` `iter 6511` `e6500 va=3.0864` `~94.4 h`, `wstieltjes_q3_d2_xs_qkn` `iter 10004` `e9500/e10000 va=3.0057/3.0047` fastest at `~62.0 h` and within `+0.0038` of `softmax_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 9727` `e9500 va=3.0067` `~62.9 h`, `11` RNG restores, latest `va-tr` `+0.0309..+0.0740 <= 0.08`, cum mean `va-avg50` `+0.0480..+0.0579 <= 0.08`) and `e003` (`softmax_xs` `iter 9215` `e9000 va=3.1009` `~61.6 h`, `asentmax_zi_xs` `iter 6010` `e6000 va=3.1774` `~94.1 h`, `wstieltjes_q3_d2_xs` `iter 9328` `e9000 va=3.0970` `-0.0039` ahead of `softmax_xs` and fastest at `~59.6 h`, `aswstieltjes_q3_d2_zi_xs` `iter 9003` `e9000 va=3.0862` `~61.4 h`, `10` RNG restores, all seg-11 `va-tr` `+0.0126..+0.0788 <= 0.08`, cum mean `va-avg50` `+0.0420..+0.0457 <= 0.08`), all 9 verified on `dclm_edu_8B` `8.597B` tok, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors; archived `9157007` and `9164034`; `9157008_0..4` (`chin_e002_s13`, `iter 6510..10010`) and `9164035_0..3` (`chin_e003_s12`, `iter 6010..9330`) both RUNNING cleanly (`0` NaN); submitted `e002` Batch 3 (`segs 19–26` for `asentmax_zi_xs_qkn`, `9180158..9180165`, `--array=0-0`, `--dependency=afterany:9157013`, `.sha/e819a40`, `~30.8 GPU-h` max, `20/20` jobs in flight); keeping `wake: on_jobs`.
