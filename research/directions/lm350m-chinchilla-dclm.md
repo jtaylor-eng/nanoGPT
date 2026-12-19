@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 231.5
+spent_gpu_hours: 261.37
 max_jobs_in_flight: 20
 jobs:
 - 9120092
@@ -22,7 +22,6 @@ jobs:
 - 9157011
 - 9157012
 - 9157013
-- 9132653
 - 9132654
 - 9164032
 - 9164033
@@ -45,7 +44,8 @@ jobs_archived:
 - 9120090
 - 9132652
 - 9120091
-last_wake: 2026-12-18 16:02:00
+- 9132653
+last_wake: 2026-12-18 19:22:00
 next_id: 4
 backend: agy
 model: null
@@ -129,3 +129,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-18 12:06  `9120090` (`chin_e002_s6`, all 5 tasks `19.22 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`softmax_xs_qkn` `iter 4890` `~62.7 h` proj, `ssmax_xs_qkn` `iter 4903` `e4500 va=3.1826` `~64.1 h` proj, `asentmax_zi_xs_qkn` `iter 3259` `e3000 va=3.2786` `~93.9 h` proj, `wstieltjes_q3_d2_xs_qkn` `iter 4977` fastest at `~62.2 h` proj and `e5000 va=3.1610 gap=+0.0616` in seg 7, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 4828` `e4500 va=3.1924` `~63.6 h` proj; all 5 logged `restored RNG state`, `DATA_SRC=dclm_edu_8B` `8.597B` tok, `commit=e819a40`, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors); archived `9120090`; `9120091_0..4` (`chin_e002_s7`) launched cleanly at `11:53` (`iter 3280..5010`, `0` NaN) and `9132652_0..3` (`chin_e003_s6`) RUNNING cleanly at `1:12` (`iter 2890..4430`, `0` NaN); submitted `e003` Batch 2a (`segs 9–13`, `9164032..9164036`, `--array=0-3`, `--dependency=afterany:9132654`, `.sha/cbe1ad4`, `~77 GPU-h`, `20/20` jobs in flight); keeping `wake: on_jobs`.
 - 2026-12-18 15:02  `9132652` (`chin_e003_s6`, all 4 tasks `15.38 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`softmax_xs` `iter 5019` `e5000 va=3.2538` `~61.9 h` proj, `asentmax_zi_xs` `iter 3278` `e3000 va=3.4232` `~94.9 h` proj, `wstieltjes_q3_d2_xs` `iter 5019` `e5000 va=3.2582` fastest at `~60.1 h` proj and within `+0.0044` of `softmax_xs`, `aswstieltjes_q3_d2_zi_xs` `iter 4854` `e4500 va=3.2983` `~62.2 h` proj; all 4 logged `restored RNG state` (`5` restores), `DATA_SRC=dclm_edu_8B` `8.597B` tok, `commit=cbe1ad4`, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors, latest `va - tr` `+0.0052..+0.0674 <= 0.08` and `va - avg50` `+0.0322..+0.0533 <= 0.08`); archived `9132652`; `9132653_0..3` (`chin_e003_s7`) PENDING (Priority) and `9120091_0..4` (`chin_e002_s7`) RUNNING cleanly at `3:09` (`iter 3700..5660`, `e5500` `wstieltjes_q3_d2_xs_qkn va=3.1208` vs `softmax_xs_qkn 3.1179`, `ssmax_xs_qkn 3.0969`, `0` NaN); `19/20` jobs in flight, no new submissions (waiting for slots to queue `e003` Batch 2b `segs 14–17` cleanly), keeping `wake: on_jobs`.
 - 2026-12-18 16:02  `9120091` (`chin_e002_s7`, all 5 tasks `19.23 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`softmax_xs_qkn` `iter 5698` `e5500 va=3.1179` `~63.9 h` proj, `ssmax_xs_qkn` `iter 5711` `e5500 va=3.0969` `~63.9 h` proj, `asentmax_zi_xs_qkn` `iter 3805` `e3500 va=3.2395` `~94.6 h` proj, `wstieltjes_q3_d2_xs_qkn` `iter 5824` `e5500 va=3.1208` fastest at `~61.0 h` proj and within `+0.0029` of `softmax_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn` `iter 5639` `e5500 va=3.1464` `~63.7 h` proj; all 5 logged `restored RNG state` (`6` restores), `DATA_SRC=dclm_edu_8B` `8.597B` tok, `commit=e819a40`, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors, latest `va - tr` `+0.0253..+0.0678 <= 0.08` and `va - avg50` `-0.0037..+0.0642 <= 0.08`); archived `9120091`; `9120092_0..4` (`chin_e002_s8`) launched cleanly at `15:44` (`iter 3840..5880`, `0` NaN) and `9132653_0..3` (`chin_e003_s7`) RUNNING cleanly at `0:38–0:43` (`iter 3370..5170`, `0` NaN); `18/20` jobs in flight, no new submissions (waiting for 4 slots to queue `e003` Batch 2b `segs 14–17` cleanly), keeping `wake: on_jobs`.
+- 2026-12-18 19:22  `9132653` (`chin_e003_s7`, all 4 tasks `15.39 GPU-h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`softmax_xs` `iter 5860` `e5500 va=3.2063` `~61.5 h` proj, `asentmax_zi_xs` `iter 3824` `e3500 va=3.3605` `~94.7 h` proj, `wstieltjes_q3_d2_xs` `iter 5875` `e5500 va=3.2054` fastest at `~60.4 h` proj and `-0.0009` ahead of `softmax_xs`, `aswstieltjes_q3_d2_zi_xs` `iter 5680` `e5500 va=3.2340` `~62.5 h` proj; all 4 logged `restored RNG state` (`6` restores), `DATA_SRC=dclm_edu_8B` `8.597B` tok, `commit=cbe1ad4`, `ckpt.pt` `4.24–4.25 GB` saved, `0` NaN/errors, latest `va - tr` `+0.0554..+0.0661 <= 0.08` and `va - avg50` `+0.0268..+0.0607 <= 0.08`); archived `9132653`; `9132654_0..3` (`chin_e003_s8`) launched cleanly at `19:13` (`iter 3840..5900`, `0` NaN) and `9120092_0..4` (`chin_e002_s8`) RUNNING cleanly at `3:36` (`iter 4310..6600`, `0` NaN); `17/20` jobs in flight, no new submissions (waiting for `9120092` in ~15 min to open the 4th slot for `e003` Batch 2b `segs 14–17`), keeping `wake: on_jobs`.
