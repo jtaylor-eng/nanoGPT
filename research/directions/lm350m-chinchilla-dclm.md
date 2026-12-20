@@ -8,12 +8,10 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 561.64
+spent_gpu_hours: 585.66
 max_jobs_in_flight: 20
 jobs:
-- 9157012
 - 9157013
-- 9170706
 - 9170707
 - 9180158
 - 9180159
@@ -31,6 +29,8 @@ jobs:
 - 9190960
 - 9190961
 - 9190962
+- 9192853
+- 9192854
 jobs_archived:
 - 9119347
 - 9119348
@@ -65,7 +65,9 @@ jobs_archived:
 - 9170704
 - 9157011
 - 9170705
-last_wake: 2026-12-20 08:03:00
+- 9157012
+- 9170706
+last_wake: 2026-12-20 09:12:00
 next_id: 4
 backend: agy
 model: null
@@ -165,3 +167,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-20 06:24  `9157012_3` (`chin_e002_s17` `wstieltjes_q3_d2_xs_qkn`, `0.98 h`, `exit=0:0`) **COMPLETED** — first finished 1-Chinchilla (`13,500` steps / `7.078B` tok) checkpoint! Total `62.50 GPU-h` (incl. `0.37 h` built-in evals), 4-point audit PASS (`DATA_SRC=dclm_edu_8B` `8.597B` tok, `16/16` RNG restores, `final val=2.9582`, `train=2.8871`, `gap=+0.0711 <= 0.08`, `0` NaN/errors), `0/192` NoPE collapse at all lengths, DCLM 2k/4k/8k/16k = `2.9524/2.9340/2.9541/3.0194`, ArXiv 2k->16k = `2.5648->1.8684`, PG-19 2k->16k = `2.9756->2.9754`; cancelled spare `9157013_3`, synced JSONs + `run.log` locally, generated `figures/chinchilla_350m_ppl_vs_length.png`; keeping `9157012` active while `9157012_0,1,2,4` (`softmax_xs_qkn` at `iter 13480`, `ssmax_xs_qkn` `13290`, `aswstieltjes_q3_d2_zi_xs_qkn` `13260`, `asentmax_zi_xs_qkn` `8830`) and `9170706_0..3` (`wstieltjes_q3_d2_xs` `13000`, `softmax_xs` `12790`) finish; `20/20` jobs in flight, no new submissions (batched post-train evals queue once `9157012` frees a slot), keeping `wake: on_jobs`.
 - 2026-12-20 07:03  `9157012_0` (`chin_e002_s17` `softmax_xs_qkn`, `2.51 h`, `exit=0:0`) **COMPLETED** — 2nd finished 1-Chinchilla (`13,500` steps / `7.078B` tok) checkpoint! Total `64.03 GPU-h` (incl. `0.42 h` built-in evals — `wstieltjes_q3_d2_xs_qkn` finished `-1.53 h` / `-2.4%` faster), 4-point audit PASS (`DATA_SRC=dclm_edu_8B` `8.597B` tok, `16/16` RNG restores, `final val=2.9549`, `train=2.8838`, `gap=+0.0711 <= 0.08`, `0` NaN/errors, equal eval token counts verified), DCLM 2k/4k/8k/16k = `2.9495/2.9432/2.9960/3.0634`, ArXiv 2k->16k = `2.5554->2.2077` (turns up past 8k; `wstieltjes_q3_d2_xs_qkn` beats it by `-0.3393` nats / `-28.8%` PPL at 16k and `-0.5759` nats in the 16k tail while tying `val@2048` within `+0.0033`), PG-19 2k->16k = `2.9706->3.0643` (`wstieltjes` `-0.0889` nats better at 16k); cancelled spare `9157013_0`, synced JSONs + `run.log` locally, regenerated `figures/chinchilla_350m_ppl_vs_length.png` (`2` rows); keeping `9157012` active while `9157012_1,2,4` (`ssmax_xs_qkn` `iter 13430`, `aswstieltjes_q3_d2_zi_xs_qkn` `13410`, `asentmax_zi_xs_qkn` `8920`) and `9170706_0..3` (`wstieltjes_q3_d2_xs` `13150`, `softmax_xs` `12940`, `aswstieltjes_q3_d2_zi_xs` `12730`, `asentmax_zi_xs` `8450`) finish; `20/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
 - 2026-12-20 08:03  `9157012_1` (`chin_e002_s17` `ssmax_xs_qkn`, `2.62 h`, `exit=0:0`) and `9157012_4` (`aswstieltjes_q3_d2_zi_xs_qkn`, `2.62 h`, `exit=0:0`) **COMPLETED** — 3rd & 4th finished 1-Chinchilla (`13,500` steps / `7.078B` tok) checkpoints! Both passed 4-point audit (`DATA_SRC=dclm_edu_8B` `8.597B` tok, `16/16` RNG restores, `0` NaN/errors, equal eval token counts verified across all 4 completed rows): `ssmax_xs_qkn` (`64.13 GPU-h`, `final val=2.9688 gap=+0.0794`, DCLM 2k/16k=`2.9565/3.0213`, ArXiv 2k->16k=`2.5724->2.0334`, PG-19 16k=`3.0117` — beats `softmax` by `-0.174` nats on ArXiv 16k but trails both Stieltjes rows by `+0.165` nats); `aswstieltjes_q3_d2_zi_xs_qkn` (`64.13 GPU-h`, `final val=2.9346 gap=+0.0527`, `0/192` NoPE collapse, DCLM 2k/16k=`2.9504/3.0071`, ArXiv 2k->16k=`2.5628->1.8682`, PG-19 16k=`2.9752` — surprises vs 2.5B FineWeb by matching `wstieltjes` `1.8684` on ArXiv 16k while `wstieltjes` remains fastest at `62.50 h` with higher min NoPE support `14.41` vs `5.66` and slightly better ArXiv tail `1.7264` vs `1.7317`); cancelled spare `9157013_1` & `9157013_4`, synced JSONs + `run.log` locally, regenerated `figures/chinchilla_350m_ppl_vs_length.png` (`4` rows); keeping `9157012` active while `9157012_2` (`asentmax_zi_xs_qkn` `iter 9060`, `2:52`) and `9170706_0..3` (`wstieltjes_q3_d2_xs` `13380`, `softmax_xs` `13160`, `aswstieltjes_q3_d2_zi_xs` `12940`, `asentmax_zi_xs` `8590`) finish; `20/20` jobs in flight, no new submissions (batched post-train evals queue once `9157012` frees a slot), keeping `wake: on_jobs`.
+- 2026-12-20 09:12  `9157012_2` (`chin_e002_s17` `asentmax_zi_xs_qkn`, `3.85 h`, `exit=4:0`, `iter 9204`, `e9000 va=3.0104 gap=+0.0790`) and `9170706` (`chin_e003_s16`, all 4 tasks `15.25 GPU-h`) finished cleanly: **`9170706_2` (`wstieltjes_q3_d2_xs`, `3.72 h`, `exit=0:0`) COMPLETED** — 1st finished `e003` unnormalized 1-Chinchilla (`13,500` steps / `7.078B` tok) checkpoint! Total **`61.38 GPU-h`** (fastest run overall), 4-point audit PASS (`DATA_SRC=dclm_edu_8B` `8.597B` tok, `15/15` RNG restores, `final val=3.0357`, `train=2.9695`, `gap=+0.0662 <= 0.08`, `0` NaN/errors, equal eval token counts verified across all 5 completed rows), **`0/192` NoPE collapse**, DCLM 2k/16k=`3.0305/3.1670`, ArXiv 2k->16k=`2.6409->1.9174` (beats QK-Norm `softmax` `2.2077` & `ssmax` `2.0334`, while QK-Norm `wstieltjes_q3_d2_xs_qkn` beats it by `-0.0775` val@2048 & `-0.0490` ArXiv 16k), PG-19 16k=`3.0587`; `9170706_0,1,3` (`softmax_xs` `iter 13393`, `asentmax_zi_xs` `iter 8740`, `aswstieltjes_q3_d2_zi_xs` `iter 13174`, `exit=4:0`) all passed 4-point audit; cancelled spare `9170707_2`, synced `wstieltjes_q3_d2_xs` JSONs + `run.log` locally, regenerated `figures/chinchilla_350m_ppl_vs_length.png` (`5` rows), archived `9157012` & `9170706`; submitted post-train eval Batch 1 at `d3755aa` (`.sha/d3755aa`, Tier-1 GPU wrapper smoke PASS): `9192853` (`chin_eval_dr_b1`: `LAMBADA`/`HellaSwag` + RULER `S-NIAH-1/2` `1k..16k` `n=200`, `1:45:00`, `~2.8 GPU-h`) and `9192854` (`chin_eval_long_b1`: `arxiv_64k,pg19_64k,pg19_128k,arxiv_128k`, `3:30:00`, `~7.5 GPU-h`), `--array=0-4` over all 5 completed checkpoints (`20/20` jobs in flight); keeping `wake: on_jobs`.
