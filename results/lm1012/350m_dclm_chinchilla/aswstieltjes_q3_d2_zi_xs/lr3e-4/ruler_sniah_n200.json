@@ -1,0 +1,524 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "stieltjes",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 3.0,
+  "stieltjes_window": 2.0,
+  "stieltjes_num_iter": 15,
+  "stieltjes_impl": "triton",
+  "attn_scale": "as",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.05
+ },
+ "tasks": {
+  "s_niah_1": {
+   "1024": {
+    "n": 200,
+    "acc": 0.975,
+    "acc_interior": 0.9877300613496932,
+    "first_tok_acc": 0.98,
+    "acc_by_bin": [
+     0.9473684210526315,
+     0.9545454545454546,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9565217391304348,
+     0.8888888888888888
+    ],
+    "eval_s": 47.87510347366333,
+    "max_mem_gb": 2.220202922821045,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "2759261",
+      "bin": 8,
+      "gen": ":\n\nThe magic number for steady-window is:\n\nThe magic number for steady-window is"
+     },
+     {
+      "val": "9009396",
+      "bin": 9,
+      "gen": ": 988396.\n\nThe special magic number for ancient-falcon mentioned in the provided"
+     },
+     {
+      "val": "9992651",
+      "bin": 9,
+      "gen": ":\n\nThe special magic number for gentle-forest mentioned in the provided text is:"
+     },
+     {
+      "val": "6305436",
+      "bin": 0,
+      "gen": ": 6.\n\nThe special magic number for amber-cedar mentioned in the provided text is"
+     },
+     {
+      "val": "1667501",
+      "bin": 1,
+      "gen": ":\n\nThe special magic number for serene-cedar mentioned in the provided text is:\n"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.95,
+    "acc_interior": 0.94375,
+    "first_tok_acc": 0.98,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     0.9,
+     0.85,
+     0.95,
+     0.95,
+     1.0,
+     0.9047619047619048,
+     0.95
+    ],
+    "eval_s": 51.325464725494385,
+    "max_mem_gb": 2.454598903656006,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9803829",
+      "bin": 5,
+      "gen": ": 9883829."
+     },
+     {
+      "val": "6086278",
+      "bin": 4,
+      "gen": ": 6.\n\nThe special magic number for bright-prism mentioned in the provided text i"
+     },
+     {
+      "val": "5804767",
+      "bin": 4,
+      "gen": ": 5.\n\nThe special magic number for hidden-prism mentioned in the provided text i"
+     },
+     {
+      "val": "9604090",
+      "bin": 3,
+      "gen": ": 9.\n\nThe special magic number for calm-lantern mentioned in the provided text i"
+     },
+     {
+      "val": "2508309",
+      "bin": 8,
+      "gen": ":\n\nThe number of the special magic number for distant-harbor mentioned in the te"
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.82,
+    "acc_interior": 0.7950310559006211,
+    "first_tok_acc": 0.86,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     0.8421052631578947,
+     0.7619047619047619,
+     0.8,
+     0.75,
+     0.7,
+     0.7,
+     0.8,
+     0.85
+    ],
+    "eval_s": 96.26289510726929,
+    "max_mem_gb": 2.9200263023376465,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2136899",
+      "bin": 7,
+      "gen": ":\n\nThe special magic number for emerald-scroll mentioned in the provided text is"
+     },
+     {
+      "val": "7529085",
+      "bin": 8,
+      "gen": ":\n\nThe special magic number for rustic-vessel mentioned in the provided text is:"
+     },
+     {
+      "val": "3792165",
+      "bin": 4,
+      "gen": ":\n\nThe number of the special magic number for distant-river is:\n\nThe special mag"
+     },
+     {
+      "val": "3559288",
+      "bin": 5,
+      "gen": ":\n\nThe special magic number for warm-falcon mentioned in the provided text is:\n\n"
+     },
+     {
+      "val": "4135094",
+      "bin": 7,
+      "gen": ": 7.\n\nThe special magic number for brisk-vessel mentioned in the provided text i"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.83,
+    "acc_interior": 0.825,
+    "first_tok_acc": 0.875,
+    "acc_by_bin": [
+     0.9,
+     0.85,
+     0.8947368421052632,
+     0.9047619047619048,
+     0.9,
+     0.7368421052631579,
+     0.9130434782608695,
+     0.5,
+     0.85,
+     0.8
+    ],
+    "eval_s": 158.89910650253296,
+    "max_mem_gb": 3.858333110809326,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2252946",
+      "bin": 7,
+      "gen": ":\n\nThe number of the special magic number for hidden-cipher mentioned in the pro"
+     },
+     {
+      "val": "8720939",
+      "bin": 9,
+      "gen": ":\n\nThe number of the special magic number for distant-bridge is:\n\nThe special ma"
+     },
+     {
+      "val": "7004332",
+      "bin": 1,
+      "gen": ":\n\nThe number of the special magic number for rugged-mountain is:\n\nThe special m"
+     },
+     {
+      "val": "9944774",
+      "bin": 7,
+      "gen": ": 0.\n\nThe special magic number for frosty-ticket mentioned in the provided text "
+     },
+     {
+      "val": "4147618",
+      "bin": 9,
+      "gen": ":\n\nThe special magic number for emerald-pocket mentioned in the provided text is"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.79,
+    "acc_interior": 0.7547169811320755,
+    "first_tok_acc": 0.82,
+    "acc_by_bin": [
+     1.0,
+     0.75,
+     0.8,
+     0.9,
+     0.6842105263157895,
+     0.7619047619047619,
+     0.7,
+     0.75,
+     0.6842105263157895,
+     0.8571428571428571
+    ],
+    "eval_s": 400.4228768348694,
+    "max_mem_gb": 5.735055446624756,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2605665",
+      "bin": 8,
+      "gen": ":\n\nThe special magic number for frosty-dolphin mentioned in the provided text is"
+     },
+     {
+      "val": "3346654",
+      "bin": 1,
+      "gen": ":\n\nThe number of the special magic number for rugged-mountain is:\n\nThe number of"
+     },
+     {
+      "val": "4813269",
+      "bin": 4,
+      "gen": ":\n\nThe number of days in a year is the number of days in a year.\n\nThe number of "
+     },
+     {
+      "val": "8433552",
+      "bin": 8,
+      "gen": ":\n\nThe number of the special magic number for subtle-valley is:\n\nThe number of t"
+     },
+     {
+      "val": "5304586",
+      "bin": 5,
+      "gen": ":\n\nThe special magic number for scarlet-river mentioned in the provided text is:"
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "1024": {
+    "n": 200,
+    "acc": 0.875,
+    "acc_interior": 0.8734177215189873,
+    "first_tok_acc": 0.88,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     0.9090909090909091,
+     0.9,
+     0.8,
+     0.8095238095238095,
+     0.7727272727272727,
+     0.8235294117647058,
+     0.7727272727272727
+    ],
+    "eval_s": 56.71215462684631,
+    "max_mem_gb": 2.2202963829040527,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "5354064",
+      "bin": 6,
+      "gen": ": \n\nThe special magic number for silver-falcon mentioned in the provided text is"
+     },
+     {
+      "val": "2092926",
+      "bin": 7,
+      "gen": ": \nThe special magic number for distant-ticket mentioned in the provided text is"
+     },
+     {
+      "val": "4130244",
+      "bin": 8,
+      "gen": ": \n\nThe special magic number for crimson-mirror mentioned in the provided text i"
+     },
+     {
+      "val": "7625947",
+      "bin": 9,
+      "gen": ": 66464. The magic number for amber-ridge mentioned in the provided text is: 664"
+     },
+     {
+      "val": "7025268",
+      "bin": 8,
+      "gen": ": \n\"The Internet is a new frontier for the Internet. It is a new frontier for th"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.96,
+    "acc_interior": 0.9565217391304348,
+    "first_tok_acc": 0.975,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9473684210526315,
+     0.8333333333333334,
+     0.88,
+     0.9444444444444444
+    ],
+    "eval_s": 48.439223289489746,
+    "max_mem_gb": 2.454619884490967,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "8260707",
+      "bin": 8,
+      "gen": ": 8. The special magic number for scarlet-panther mentioned in the provided text"
+     },
+     {
+      "val": "2508792",
+      "bin": 7,
+      "gen": ": 1. \n\nThe special magic number for rugged-prairie mentioned in the provided tex"
+     },
+     {
+      "val": "9219892",
+      "bin": 9,
+      "gen": ": \n\nThe special magic number for calm-temple mentioned in the provided text is: "
+     },
+     {
+      "val": "4603838",
+      "bin": 8,
+      "gen": ": 4. If you're writing a program that only has to do something very simple like "
+     },
+     {
+      "val": "2656659",
+      "bin": 7,
+      "gen": ": 2646659."
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.885,
+    "acc_interior": 0.8679245283018868,
+    "first_tok_acc": 0.9,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     0.9545454545454546,
+     0.8823529411764706,
+     0.9130434782608695,
+     0.8666666666666667,
+     0.8125,
+     0.7037037037037037,
+     0.8421052631578947,
+     0.9
+    ],
+    "eval_s": 83.08536720275879,
+    "max_mem_gb": 2.9219069480895996,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "6020401",
+      "bin": 6,
+      "gen": " the number of times the company is worth $1 million. That's the magic number fo"
+     },
+     {
+      "val": "3379970",
+      "bin": 8,
+      "gen": ":                               "
+     },
+     {
+      "val": "1593042",
+      "bin": 7,
+      "gen": ": 2. The special magic number for rugged-garden mentioned in the provided text i"
+     },
+     {
+      "val": "8410778",
+      "bin": 9,
+      "gen": " the number of pairs of numbers that sum to 101. The magic number for brisk-vall"
+     },
+     {
+      "val": "4727219",
+      "bin": 2,
+      "gen": ": \n                             "
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.775,
+    "acc_interior": 0.7692307692307693,
+    "first_tok_acc": 0.825,
+    "acc_by_bin": [
+     1.0,
+     0.7777777777777778,
+     1.0,
+     0.7619047619047619,
+     0.7619047619047619,
+     0.8125,
+     0.6363636363636364,
+     0.7142857142857143,
+     0.7222222222222222,
+     0.5714285714285714
+    ],
+    "eval_s": 168.4313247203827,
+    "max_mem_gb": 3.858333110809326,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2753319",
+      "bin": 3,
+      "gen": ":                               "
+     },
+     {
+      "val": "9327692",
+      "bin": 4,
+      "gen": ": 9. The magic number for vivid-anchor mentioned in the text is: 9. The magic nu"
+     },
+     {
+      "val": "2103800",
+      "bin": 7,
+      "gen": " the number of people who can be reached by a single person. That's the magic nu"
+     },
+     {
+      "val": "3050650",
+      "bin": 9,
+      "gen": ": 0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0"
+     },
+     {
+      "val": "8829258",
+      "bin": 1,
+      "gen": ": 829258. The magic number for shadow-summit mentioned in the provided text is: "
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.61,
+    "acc_interior": 0.58125,
+    "first_tok_acc": 0.71,
+    "acc_by_bin": [
+     0.8571428571428571,
+     0.7142857142857143,
+     0.7333333333333333,
+     0.6363636363636364,
+     0.5909090909090909,
+     0.5,
+     0.43478260869565216,
+     0.4444444444444444,
+     0.6190476190476191,
+     0.5789473684210527
+    ],
+    "eval_s": 432.75830245018005,
+    "max_mem_gb": 5.735055446624756,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "3267417",
+      "bin": 5,
+      "gen": ": 6. The magic number for coastal-glacier mentioned in the provided text is: 6. "
+     },
+     {
+      "val": "4525154",
+      "bin": 6,
+      "gen": ":                               "
+     },
+     {
+      "val": "2973484",
+      "bin": 8,
+      "gen": " \"the golden-ticket.\" The golden-ticket is the number of people who have the rig"
+     },
+     {
+      "val": "7559404",
+      "bin": 9,
+      "gen": " the number of people who are able to do something that's not easy to do in a lo"
+     },
+     {
+      "val": "4532777",
+      "bin": 1,
+      "gen": ": 4. The magic number for amber-scroll mentioned in the provided text is: 4. The"
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "1024,2048,4096,8192,16384",
+  "n_per_length": 200,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}
