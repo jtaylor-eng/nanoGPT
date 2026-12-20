@@ -26,6 +26,7 @@ SHA=$(git rev-parse --short HEAD)
 TAG=${TAG:-350m_dclm_chinchilla}
 BATCH_NAME=${BATCH_NAME:-b1}
 MODES=${MODES:-dr long}
+DR_PARTITION=${DR_PARTITION:-nextgen}
 DR_TIME=${DR_TIME:-1:45:00}
 LONG_TIME=${LONG_TIME:-3:30:00}
 SUITES=${SUITES:-arxiv_64k:pg19_64k:pg19_128k:arxiv_128k}
@@ -57,6 +58,7 @@ for mode in $MODES; do
       [ -s "$SCRATCH/nanogpt_data/ruler/PaulGrahamEssays.json" ] || { echo "ERROR: missing PaulGrahamEssays.json" >&2; exit 4; }
       cmd=(sbatch --parsable
         --job-name="chin_eval_dr_${BATCH_NAME}"
+        --partition="$DR_PARTITION"
         --time="$DR_TIME"
         --exclude=a0339
         --output="$SLURM_DIR/%x_%A_%a.log"
