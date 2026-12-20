@@ -8,11 +8,9 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 578.75
+spent_gpu_hours: 580.58
 max_jobs_in_flight: 20
 jobs:
-- 9157013
-- 9170707
 - 9180158
 - 9180159
 - 9180160
@@ -73,7 +71,9 @@ jobs_archived:
 - 9193239
 - 9193348
 - 9193697
-last_wake: 2026-12-20 12:02:00
+- 9157013
+- 9170707
+last_wake: 2026-12-20 13:04:00
 next_id: 4
 backend: agy
 model: null
@@ -179,3 +179,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-20 11:22  Re-verified `9170707_0` (`softmax_xs`, `0.92 h`), `9170707_3` (`aswstieltjes_q3_d2_zi_xs`, `1.86 h`), and `9192854_0` (`softmax_xs_qkn` `arxiv_64k`, `0.23 h`) — all 3 already audited, synced, and plotted in prior wakes (parent arrays `9170707` & `9192854` stay active while sibling tasks finish); verified all 3 RUNNING jobs cleanly: `9193697_0` (`chin_eval_dr_b2a` `aswstieltjes_q3_d2_zi_xs` on `debug-nextgen` at `18:00`, `S-NIAH-1` complete `97.5/95.0/82.0/83.0/79.0%` `gen_check=10/10`, `S-NIAH-2` through `4k` `87.5/96.0/88.5%` `gen_check=10/10`), `9157013_2` (`asentmax_zi_xs_qkn` `iter 9520`, `e9500 va=3.0045 gap=+0.0756`, `0` NaN), and `9170707_1` (`asentmax_zi_xs` `iter 9050`, `e9000 va=3.0819 gap=+0.0777`, `0` NaN); `20/20` jobs in flight (`max_jobs_in_flight` full), no new submissions, keeping `wake: on_jobs`.
 - 2026-12-20 11:46  `9193697_0` (`chin_eval_dr_b2a` `aswstieltjes_q3_d2_zi_xs/lr3e-4`, Tier-2 `debug-nextgen`, `0.47 GPU-h`, `exit=0:0`) and `9192854_1` (`chin_eval_long_b1` `ssmax_xs_qkn/lr1.2e-3` `arxiv_64k`, `0.23 GPU-h`, `exit=0:0`) COMPLETED cleanly (`9170707_0,3` & `9192854_0` already audited while sibling tasks remain active): equal-count audit PASS (`LAMBADA n=5153`, `HellaSwag n=10042`, RULER `n=200/len`, `gen_check=10/10` on both tasks, `arxiv_64k n=128/len`); `aswstieltjes_q3_d2_zi_xs` scored `LAMBADA 31.26%` (PPL `42.92`), `HellaSwag acc_norm 34.52%`, `S-NIAH-1` `97.5/95.0/82.0/83.0/79.0%`, **`S-NIAH-2` `87.5/96.0/88.5/77.5/61.0%`** — revealing a sharp 2×2 QK-Norm × Adaptive-Scale interaction (unnormalized `as` boosts `wstieltjes` by **`+59.0/+67.5/+58.0 pt`** at 4k/8k/16k and beats QK-Norm `aswstieltjes` `69.0/36.0%` at 8k/16k, while plain QK-Norm `wstieltjes_q3_d2_xs_qkn` remains #1 overall at `97.5/88.0/62.5%` + #1 LAMBADA/HellaSwag); `ssmax_xs_qkn` `arxiv_64k` stays flat (`2k->64k: 2.5224->1.9188`, `-0.2938` vs `softmax_xs_qkn` `2.2126`); synced JSONs locally, regenerated `figures/chinchilla_350m_ruler_vs_length.png` (`7/9` runs) & `RESULTS.md`, archived `9193697`, and submitted `9194043` (`chin_eval_long_b2`, `--array=0-6`, `4:00:00`, `.sha/ffc7aad`, `SUITES=pg19_64k:pg19_128k:arxiv_128k:arxiv_64k`, `~11.5 GPU-h` est across all 7 completed runs; `20/20` jobs in flight; `9157013_2` `iter 9570` & `9170707_1` `iter 9090` running cleanly with `0` NaN); keeping `wake: on_jobs`.
 - 2026-12-20 12:02  Re-verified `9170707_0` (`softmax_xs`, `0.92 h`), `9170707_3` (`aswstieltjes_q3_d2_zi_xs`, `1.86 h`), `9192854_0` (`softmax_xs_qkn` `arxiv_64k`, `0.23 h`), and `9192854_1` (`ssmax_xs_qkn` `arxiv_64k`, `0.23 h`) — all 4 already audited, synced, and plotted in prior wakes (parent arrays `9170707` & `9192854` remain active while sibling tasks finish); verified both RUNNING training jobs cleanly (`9157013_2` `asentmax_zi_xs_qkn` `3:00` `iter 9620` `loss=2.9554` `32.41 GB` `0` NaN; `9170707_1` `asentmax_zi_xs` `2:51` `iter 9140` `loss=3.0537` `32.36 GB` `0` NaN); `9192854_[2-4]` & `9194043_[0-6]` PENDING (Priority); `20/20` jobs in flight (`max_jobs_in_flight` full), no new submissions, keeping `wake: on_jobs`.
+- 2026-12-20 13:04  `9157013_2` (`chin_e002_s18` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`) and `9170707_1` (`chin_e003_s17` `asentmax_zi_xs`, `3.84 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`9170707_0,3` & `9192854_0,1` already audited in prior wakes): `asentmax_zi_xs_qkn` `iter 9204->9739` (`+535`, `med_dt=25.72 s` / `~96.5 h` proj, `32.41 GB`, `e9500 va=3.0045 gap=+0.0756 <= 0.08`, cum `va-avg50=+0.0512`, `17/17` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 8740->9285` (`+545`, `med_dt=25.26 s` / `~94.7 h` proj, `32.36 GB`, `e9000 va=3.0819 gap=+0.0777 <= 0.08`, cum `va-avg50=+0.0469`, `16/16` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9157013` and `9170707` (all tasks terminal; `9180158` `e002_s19` & `9190955` `e003_s18` now `PENDING (Priority)`, plus `9192854_[2-4]` & `9194043_[0-6]` `PENDING (Priority)`); `18/20` jobs in flight, all remaining `asentmax` segments & long-context evals already queued, no new submissions, keeping `wake: on_jobs`.
