@@ -1,0 +1,464 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "stieltjes",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 3.0,
+  "stieltjes_window": 2.0,
+  "stieltjes_num_iter": 15,
+  "stieltjes_impl": "triton",
+  "attn_scale": "as_qkn",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.05
+ },
+ "tasks": {
+  "s_niah_1": {
+   "1024": {
+    "n": 200,
+    "acc": 0.99,
+    "acc_interior": 0.9877300613496932,
+    "first_tok_acc": 0.995,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     0.9375,
+     0.9583333333333334,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 45.44718670845032,
+    "max_mem_gb": 2.267322063446045,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "9048276",
+      "bin": 3,
+      "gen": ": 9999.\nThe special magic number for solar-mirror mentioned in the provided text"
+     },
+     {
+      "val": "9067774",
+      "bin": 2,
+      "gen": ": 9.\n\nThe special magic number for swift-quartz mentioned in the provided text i"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.965,
+    "acc_interior": 0.95625,
+    "first_tok_acc": 0.975,
+    "acc_by_bin": [
+     1.0,
+     0.95,
+     0.9,
+     1.0,
+     0.9,
+     0.95,
+     1.0,
+     1.0,
+     0.9523809523809523,
+     1.0
+    ],
+    "eval_s": 51.839629888534546,
+    "max_mem_gb": 2.548326015472412,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9803829",
+      "bin": 5,
+      "gen": ": 9999.\n\nThe magic number for crimson-scroll mentioned in the provided text is: "
+     },
+     {
+      "val": "6086278",
+      "bin": 4,
+      "gen": ": 616.\nThe grass is green. The sky is blue. The sun is yellow. The grass is gree"
+     },
+     {
+      "val": "5804767",
+      "bin": 4,
+      "gen": ": 5.\n\nThe magic number for hidden-prism is: 5.\n\nThe magic number for hidden-pris"
+     },
+     {
+      "val": "3990814",
+      "bin": 1,
+      "gen": ": 9.\n\nThe magic number for ivory-maple is 9.\n\nThe magic number for ivory-maple i"
+     },
+     {
+      "val": "3493957",
+      "bin": 2,
+      "gen": ": 888.\nThe special magic number for amber-ribbon mentioned in the provided text "
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.975,
+    "acc_interior": 0.9751552795031055,
+    "first_tok_acc": 0.99,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     0.9473684210526315,
+     1.0,
+     0.95,
+     1.0,
+     1.0,
+     0.95,
+     0.95,
+     0.95
+    ],
+    "eval_s": 66.18336367607117,
+    "max_mem_gb": 3.104804515838623,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "4271889",
+      "bin": 9,
+      "gen": ": 4661889."
+     },
+     {
+      "val": "6933948",
+      "bin": 7,
+      "gen": ": 6.\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is green"
+     },
+     {
+      "val": "4994044",
+      "bin": 8,
+      "gen": ": 4.\n\nThe special magic number for crystal-dolphin mentioned in the provided tex"
+     },
+     {
+      "val": "4604987",
+      "bin": 4,
+      "gen": ": 4664987."
+     },
+     {
+      "val": "4245225",
+      "bin": 2,
+      "gen": ": 456.\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is gre"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.995,
+    "acc_interior": 0.99375,
+    "first_tok_acc": 0.995,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9444444444444444,
+     1.0,
+     1.0
+    ],
+    "eval_s": 127.40528774261475,
+    "max_mem_gb": 4.232125759124756,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2171762",
+      "bin": 7,
+      "gen": ": 9.\n\nThe grass is green. The sky is blue. The grass is green. The grass is gree"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.995,
+    "acc_interior": 0.9937106918238994,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     0.95,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 361.69723629951477,
+    "max_mem_gb": 6.484593868255615,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9350775",
+      "bin": 1,
+      "gen": ": 9.\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is green"
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "1024": {
+    "n": 200,
+    "acc": 0.98,
+    "acc_interior": 0.9746835443037974,
+    "first_tok_acc": 0.985,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.95,
+     1.0,
+     0.9090909090909091,
+     0.9411764705882353,
+     1.0
+    ],
+    "eval_s": 38.90114402770996,
+    "max_mem_gb": 2.2675657272338867,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "7025268",
+      "bin": 8,
+      "gen": " \"1.0.\" That's the magic number for the web. I'm not sure what that means, but i"
+     },
+     {
+      "val": "4605086",
+      "bin": 7,
+      "gen": ": 4.6. The first stories about the suit were about the suit. But the story about"
+     },
+     {
+      "val": "4277655",
+      "bin": 5,
+      "gen": ": \u00a01. \u00a01. \u00a01. \u00a01. \u00a01. \u00a01. \u00a01. \u00a01"
+     },
+     {
+      "val": "2705539",
+      "bin": 7,
+      "gen": ": \n\nThe magic number for subtle-ribbon is: \n\nThe magic number for subtle-ribbon "
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.975,
+    "acc_interior": 0.968944099378882,
+    "first_tok_acc": 0.99,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     0.9411764705882353,
+     0.9545454545454546,
+     0.9285714285714286,
+     1.0,
+     1.0,
+     0.92,
+     1.0
+    ],
+    "eval_s": 47.1730842590332,
+    "max_mem_gb": 2.5489282608032227,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2673066",
+      "bin": 4,
+      "gen": ": 268. I'm not sure what that number is, but it's a magic number. It's a magic n"
+     },
+     {
+      "val": "3871609",
+      "bin": 3,
+      "gen": ": 9. \n\nI'm not sure what the special magic number for vivid-harbor mentioned in "
+     },
+     {
+      "val": "7640958",
+      "bin": 8,
+      "gen": ": 7. \u00a0The magic number for steady-dolphin mentioned in the provided text is: 7. "
+     },
+     {
+      "val": "7771483",
+      "bin": 5,
+      "gen": ": 7. I think this is a good magic number, because it's the magic number that mak"
+     },
+     {
+      "val": "9325721",
+      "bin": 8,
+      "gen": " \"0.\" It is the magic number for the language. It is the magic number for the la"
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.895,
+    "acc_interior": 0.8805031446540881,
+    "first_tok_acc": 0.91,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9130434782608695,
+     1.0,
+     0.8125,
+     0.6296296296296297,
+     0.7894736842105263,
+     0.9
+    ],
+    "eval_s": 84.50616669654846,
+    "max_mem_gb": 3.1085124015808105,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "1931501",
+      "bin": 9,
+      "gen": " \"1.\" It's a magic number that's been around for a long time, and it's a magic n"
+     },
+     {
+      "val": "6020401",
+      "bin": 6,
+      "gen": " the number of times the VCs can raise the price of the company. \u00a0The magic numb"
+     },
+     {
+      "val": "1894302",
+      "bin": 7,
+      "gen": " \"Web 2.0.\" I'm not sure what that means, but it's a magic number. I'm not sure "
+     },
+     {
+      "val": "3379970",
+      "bin": 8,
+      "gen": ": _________. What do you think the magic number is? _________. I think it's a go"
+     },
+     {
+      "val": "8416173",
+      "bin": 8,
+      "gen": " the number of the most general truths. \u00a0[7] The most general truths are those t"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.69,
+    "acc_interior": 0.7307692307692307,
+    "first_tok_acc": 0.73,
+    "acc_by_bin": [
+     0.8695652173913043,
+     0.9444444444444444,
+     1.0,
+     0.9523809523809523,
+     0.9047619047619048,
+     0.75,
+     0.5454545454545454,
+     0.38095238095238093,
+     0.3888888888888889,
+     0.19047619047619047
+    ],
+    "eval_s": 192.30713820457458,
+    "max_mem_gb": 4.233041286468506,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9726071",
+      "bin": 6,
+      "gen": " \"1.\" That's the magic number. It's the magic number that makes the Silicon Vall"
+     },
+     {
+      "val": "2103800",
+      "bin": 7,
+      "gen": ": \u00a0\"We're default dead, but we're counting on investors to save us.\" That's the "
+     },
+     {
+      "val": "3050650",
+      "bin": 9,
+      "gen": " \"the number of people who have read the book.\" I'd been thinking about this for"
+     },
+     {
+      "val": "5359988",
+      "bin": 9,
+      "gen": " \"1.\" That's the magic number that makes the Internet work. It's the magic numbe"
+     },
+     {
+      "val": "6833702",
+      "bin": 8,
+      "gen": " \"0.\" I was a bit of a geek, but I was also a bit of a geek. I was a bit of a ge"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.36,
+    "acc_interior": 0.41875,
+    "first_tok_acc": 0.415,
+    "acc_by_bin": [
+     0.23809523809523808,
+     0.9047619047619048,
+     0.9333333333333333,
+     0.6818181818181818,
+     0.45454545454545453,
+     0.2222222222222222,
+     0.08695652173913043,
+     0.05555555555555555,
+     0.09523809523809523,
+     0.0
+    ],
+    "eval_s": 496.2304081916809,
+    "max_mem_gb": 6.484593868255615,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2613748",
+      "bin": 0,
+      "gen": ": \"The most general principle of logic is that every statement is true iff it is"
+     },
+     {
+      "val": "1432430",
+      "bin": 3,
+      "gen": ": 3. The magic number for ivory-willow is 3. And the magic number for the other "
+     },
+     {
+      "val": "3267417",
+      "bin": 5,
+      "gen": ": _________. I'm not sure how to do that. I'm not sure how to do that. I'm not s"
+     },
+     {
+      "val": "4525154",
+      "bin": 6,
+      "gen": ": \u00a0[1] \u00a0[2] \u00a0[3] \u00a0[4] \u00a0[5] \u00a0[6] "
+     },
+     {
+      "val": "1564619",
+      "bin": 7,
+      "gen": ": \"I have a great idea.\" That's the one that I've been thinking about for a long"
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "1024,2048,4096,8192,16384",
+  "n_per_length": 200,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}

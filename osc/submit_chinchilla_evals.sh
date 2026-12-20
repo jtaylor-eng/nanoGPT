@@ -11,7 +11,7 @@
 #   TAG           results tag under $LM_RESULTS (default: 350m_dclm_chinchilla)
 #   DR_TIME       walltime for dr array (default: 1:45:00)
 #   LONG_TIME     walltime for long array (default: 3:30:00)
-#   SUITES        long-eval suites (default: arxiv_64k,pg19_64k,pg19_128k,arxiv_128k)
+#   SUITES        colon-separated long-eval suites (default: arxiv_64k:pg19_64k:pg19_128k:arxiv_128k; commas are auto-converted to colons for Slurm --export safety)
 #   DRY_RUN       1 to print sbatch commands without submitting
 set -euo pipefail
 
@@ -28,7 +28,8 @@ BATCH_NAME=${BATCH_NAME:-b1}
 MODES=${MODES:-dr long}
 DR_TIME=${DR_TIME:-1:45:00}
 LONG_TIME=${LONG_TIME:-3:30:00}
-SUITES=${SUITES:-arxiv_64k,pg19_64k,pg19_128k,arxiv_128k}
+SUITES=${SUITES:-arxiv_64k:pg19_64k:pg19_128k:arxiv_128k}
+SUITES_SAFE=${SUITES//,/:}
 DRY_RUN=${DRY_RUN:-0}
 RUNS=${RUNS:?RUNS must be set (space-separated <row>/<lr_dir>)}
 
@@ -73,7 +74,7 @@ for mode in $MODES; do
         --exclude=a0339
         --output="$SLURM_DIR/%x_%A_%a.log"
         --array="0-$N_TASKS"
-        --export="ALL,REPO=$REPO,TAG=$TAG,RUNS_FILE=$RUNS_FILE,SUITES=$SUITES"
+        --export="ALL,REPO=$REPO,TAG=$TAG,RUNS_FILE=$RUNS_FILE,SUITES=$SUITES_SAFE"
         "$REPO/osc/eval_chinchilla_long.sbatch")
       ;;
     *)

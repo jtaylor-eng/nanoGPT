@@ -1,0 +1,63 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "softmax",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 4.0,
+  "stieltjes_window": 0.0,
+  "stieltjes_num_iter": 30,
+  "stieltjes_impl": "triton",
+  "attn_scale": "qkn",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.0
+ },
+ "eval_cfg": {
+  "out_dir": "/fs/scratch/PAS2836/jacktaylor/nanogpt_results/lm1012/350m_dclm_chinchilla/softmax_xs_qkn/lr1.2e-3",
+  "tasks": "lambada_openai,hellaswag",
+  "limit": 0,
+  "batch_size": 64,
+  "out_name": ".tmp_lmeval.json.3740177",
+  "max_len": 2048,
+  "device": "cuda"
+ },
+ "eval_s": 117.54668641090393,
+ "results": {
+  "lambada_openai": {
+   "name": "lambada_openai",
+   "alias": "lambada_openai",
+   "sample_len": 5153,
+   "perplexity,none": 29.982709715589568,
+   "perplexity_stderr,none": 1.0859212443109256,
+   "acc,none": 0.3518338831748496,
+   "acc_stderr,none": 0.0066531002239743585
+  },
+  "hellaswag": {
+   "name": "hellaswag",
+   "alias": "hellaswag",
+   "sample_len": 10042,
+   "acc,none": 0.32304321848237405,
+   "acc_stderr,none": 0.004666833452796462,
+   "acc_norm,none": 0.37402907787293366,
+   "acc_norm_stderr,none": 0.004828822920915538
+  }
+ },
+ "n_samples": {
+  "lambada_openai": {
+   "original": 5153,
+   "effective": 5153
+  },
+  "hellaswag": {
+   "original": 10042,
+   "effective": 10042
+  }
+ }
+}

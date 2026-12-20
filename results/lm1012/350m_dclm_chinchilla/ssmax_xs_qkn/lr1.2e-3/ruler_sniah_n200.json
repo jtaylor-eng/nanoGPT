@@ -1,0 +1,499 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "softmax",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 4.0,
+  "stieltjes_window": 0.0,
+  "stieltjes_num_iter": 30,
+  "stieltjes_impl": "triton",
+  "attn_scale": "ssmax_qkn",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.0
+ },
+ "tasks": {
+  "s_niah_1": {
+   "1024": {
+    "n": 200,
+    "acc": 0.985,
+    "acc_interior": 0.9815950920245399,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     0.9375,
+     0.9583333333333334,
+     1.0,
+     1.0,
+     1.0,
+     0.9411764705882353,
+     1.0,
+     1.0
+    ],
+    "eval_s": 29.670061349868774,
+    "max_mem_gb": 2.2671847343444824,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "5205869",
+      "bin": 7,
+      "gen": ": 5.\n\nWhat is the special magic number for scarlet-basalt mentioned in the provi"
+     },
+     {
+      "val": "9048276",
+      "bin": 3,
+      "gen": ": 9.\n\nThe special magic number for solar-mirror mentioned in the provided text i"
+     },
+     {
+      "val": "9067774",
+      "bin": 2,
+      "gen": ": 9.\n\nThe special magic number for swift-quartz is: 9.\n\nThe special magic number"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.99,
+    "acc_interior": 0.9875,
+    "first_tok_acc": 0.995,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.95,
+     1.0,
+     1.0,
+     0.9523809523809523,
+     1.0
+    ],
+    "eval_s": 34.32290697097778,
+    "max_mem_gb": 2.545510768890381,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9803829",
+      "bin": 5,
+      "gen": ": 9.\n\nWhat is the special magic number for crimson-scroll mentioned in the provi"
+     },
+     {
+      "val": "8405571",
+      "bin": 8,
+      "gen": ": 8555571."
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.475,
+    "acc_interior": 0.45962732919254656,
+    "first_tok_acc": 0.995,
+    "acc_by_bin": [
+     0.05263157894736842,
+     0.14285714285714285,
+     0.0,
+     0.23809523809523808,
+     0.05,
+     0.45,
+     0.8,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 129.94353652000427,
+    "max_mem_gb": 3.666667938232422,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2617093",
+      "bin": 0,
+      "gen": ": 26.\n\nThe special magic number for bright-meadow is: 26.\n\nThe special magic num"
+     },
+     {
+      "val": "2977273",
+      "bin": 2,
+      "gen": ": 29.\n\nThe hollow-glacier is a special kind of hollow-glacier. It is a special k"
+     },
+     {
+      "val": "5283795",
+      "bin": 4,
+      "gen": ": 528.\n\nWhat is the special magic number for narrow-quartz mentioned in the prov"
+     },
+     {
+      "val": "2812283",
+      "bin": 5,
+      "gen": ": 2812.\n\nWhat is the special magic number for ivory-prism mentioned in the provi"
+     },
+     {
+      "val": "7940666",
+      "bin": 1,
+      "gen": ": 7940.\n\nThe special magic number for calm-pocket is: 7940.\n\nThe special magic n"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.3,
+    "acc_interior": 0.225,
+    "first_tok_acc": 0.93,
+    "acc_by_bin": [
+     0.2,
+     0.15,
+     0.10526315789473684,
+     0.19047619047619047,
+     0.15,
+     0.10526315789473684,
+     0.08695652173913043,
+     0.3333333333333333,
+     0.7,
+     1.0
+    ],
+    "eval_s": 131.01127362251282,
+    "max_mem_gb": 4.228461742401123,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "7449056",
+      "bin": 1,
+      "gen": ": 7449.\n\nThe special magic number for scarlet-meadow is: 7449.\n\nThe special magi"
+     },
+     {
+      "val": "4103437",
+      "bin": 2,
+      "gen": ": 41034.\n\nThe special magic number for solar-bridge is: 41034.\n\nThe special magi"
+     },
+     {
+      "val": "5385028",
+      "bin": 3,
+      "gen": ": 53850.\n\nThe following magic number is for rugged-orchard: 53850.\n\nThe followin"
+     },
+     {
+      "val": "6040117",
+      "bin": 4,
+      "gen": ": 60401.\n\nThe golden-window is a special magic number for the special magic numb"
+     },
+     {
+      "val": "1068959",
+      "bin": 5,
+      "gen": ": 10689.\n\nThe special magic number for northern-ridge is: 10689.\n\nThe special ma"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.35,
+    "acc_interior": 0.27044025157232704,
+    "first_tok_acc": 0.965,
+    "acc_by_bin": [
+     0.4,
+     0.4,
+     0.45,
+     0.3,
+     0.3684210526315789,
+     0.23809523809523808,
+     0.1,
+     0.15,
+     0.15789473684210525,
+     0.9047619047619048
+    ],
+    "eval_s": 155.2775011062622,
+    "max_mem_gb": 6.483344554901123,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2658301",
+      "bin": 0,
+      "gen": ": 0.\n\nThe special magic number for subtle-anchor is: 0.\n\nThe special magic numbe"
+     },
+     {
+      "val": "3711794",
+      "bin": 1,
+      "gen": ": 3711.\n\nThe number of the special magic number for subtle-willow is: 3711.\n\nThe"
+     },
+     {
+      "val": "8549978",
+      "bin": 4,
+      "gen": ": 854.\n\nThe cobalt-garden is a special number for the special number of the spec"
+     },
+     {
+      "val": "2415266",
+      "bin": 5,
+      "gen": ": 2415.\n\nThe frosty-basalt is a special number for frosty-basalt. It is a specia"
+     },
+     {
+      "val": "1999599",
+      "bin": 7,
+      "gen": ": 19995.\n\nThe special magic number for the special magic number for the special "
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "1024": {
+    "n": 200,
+    "acc": 0.73,
+    "acc_interior": 0.7215189873417721,
+    "first_tok_acc": 0.76,
+    "acc_by_bin": [
+     0.85,
+     0.7142857142857143,
+     0.8,
+     0.6818181818181818,
+     0.9,
+     0.6,
+     0.6666666666666666,
+     0.5454545454545454,
+     0.9411764705882353,
+     0.6818181818181818
+    ],
+    "eval_s": 62.29024791717529,
+    "max_mem_gb": 2.267238140106201,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "4164911",
+      "bin": 1,
+      "gen": ": \n\nThe special magic number for northern-cipher mentioned in the provided text "
+     },
+     {
+      "val": "1334595",
+      "bin": 2,
+      "gen": ":                               "
+     },
+     {
+      "val": "5869271",
+      "bin": 6,
+      "gen": ": \n  \u2022                           "
+     },
+     {
+      "val": "3893043",
+      "bin": 7,
+      "gen": ": \n\nThe special magic number for winter-cavern mentioned in the provided text is"
+     },
+     {
+      "val": "4110577",
+      "bin": 3,
+      "gen": ": \n\nThe magic number for golden-river is: \n\nThe magic number for golden-river is"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.86,
+    "acc_interior": 0.8509316770186336,
+    "first_tok_acc": 0.89,
+    "acc_by_bin": [
+     0.9047619047619048,
+     0.9444444444444444,
+     0.7857142857142857,
+     0.8235294117647058,
+     0.8636363636363636,
+     1.0,
+     0.8421052631578947,
+     0.7222222222222222,
+     0.88,
+     0.8888888888888888
+    ],
+    "eval_s": 51.92805242538452,
+    "max_mem_gb": 2.5468039512634277,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "7035354",
+      "bin": 9,
+      "gen": ": \nThe special magic number for northern-willow mentioned in the provided text i"
+     },
+     {
+      "val": "9749778",
+      "bin": 2,
+      "gen": ":                               "
+     },
+     {
+      "val": "8260707",
+      "bin": 8,
+      "gen": ": _____ The number of people who care about what you write. _____ The number of "
+     },
+     {
+      "val": "7522859",
+      "bin": 4,
+      "gen": ": \n\nThe special magic number for hollow-summit mentioned in the provided text is"
+     },
+     {
+      "val": "9199095",
+      "bin": 0,
+      "gen": ": 919910. Otherwise these people are literally taking your life. Counterintuitiv"
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.415,
+    "acc_interior": 0.4025157232704403,
+    "first_tok_acc": 0.575,
+    "acc_by_bin": [
+     0.7142857142857143,
+     0.55,
+     0.5454545454545454,
+     0.5882352941176471,
+     0.4782608695652174,
+     0.4,
+     0.375,
+     0.18518518518518517,
+     0.15789473684210525,
+     0.2
+    ],
+    "eval_s": 134.63196849822998,
+    "max_mem_gb": 3.6678943634033203,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "5885385",
+      "bin": 1,
+      "gen": ": 5.5. What is the special magic number for silver-ribbon mentioned in the provi"
+     },
+     {
+      "val": "8498314",
+      "bin": 5,
+      "gen": ": 849. The special magic number for narrow-orchard mentioned in the provided tex"
+     },
+     {
+      "val": "8627653",
+      "bin": 6,
+      "gen": ":\n\nThe magic number is the number of times that the number of times that the num"
+     },
+     {
+      "val": "8753577",
+      "bin": 8,
+      "gen": " the number of points on the curve that are the same as the number of points on "
+     },
+     {
+      "val": "4679732",
+      "bin": 8,
+      "gen": ": \n\nThe number of the number of the number of the number of the number of the nu"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.215,
+    "acc_interior": 0.1987179487179487,
+    "first_tok_acc": 0.3,
+    "acc_by_bin": [
+     0.5217391304347826,
+     0.6111111111111112,
+     0.631578947368421,
+     0.38095238095238093,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "eval_s": 138.49223923683167,
+    "max_mem_gb": 4.23311185836792,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "8035688",
+      "bin": 1,
+      "gen": ":\n\nThe number of people who have ever been in a room with a computer is the numb"
+     },
+     {
+      "val": "9327692",
+      "bin": 4,
+      "gen": ": \n\nThe number of people who have been able to make a difference in the world.\n\n"
+     },
+     {
+      "val": "7834005",
+      "bin": 4,
+      "gen": ": 1. \n\nThe number of the number of the number of the number of the number of the"
+     },
+     {
+      "val": "9726071",
+      "bin": 6,
+      "gen": ":\n\nThe number of people who have been able to read this text is:\n\nThe number of "
+     },
+     {
+      "val": "2103800",
+      "bin": 7,
+      "gen": " the number of people who can't be bothered to ask for help. \n\nThe following is "
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.115,
+    "acc_interior": 0.08125,
+    "first_tok_acc": 0.145,
+    "acc_by_bin": [
+     0.47619047619047616,
+     0.5238095238095238,
+     0.13333333333333333,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "eval_s": 186.31031036376953,
+    "max_mem_gb": 6.483344554901123,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2613748",
+      "bin": 0,
+      "gen": ": 261348. The special magic number for this is: 261348. The special magic number"
+     },
+     {
+      "val": "9289481",
+      "bin": 2,
+      "gen": ": 9. \n\nThe first thing to notice is that the word \"appears\" in the first line. \n"
+     },
+     {
+      "val": "1432430",
+      "bin": 3,
+      "gen": ":\n\nThe number of people who have ever been able to find a single person who has "
+     },
+     {
+      "val": "2023048",
+      "bin": 4,
+      "gen": ":\n\nThe number of people who have been able to find a way to make a computer that"
+     },
+     {
+      "val": "3267417",
+      "bin": 5,
+      "gen": ":\n\nThe number of people who have been able to find out what the number is is the"
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "1024,2048,4096,8192,16384",
+  "n_per_length": 200,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}

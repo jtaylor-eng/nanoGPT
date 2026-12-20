@@ -1,0 +1,412 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "stieltjes",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 3.0,
+  "stieltjes_window": 2.0,
+  "stieltjes_num_iter": 15,
+  "stieltjes_impl": "triton",
+  "attn_scale": "qkn",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.0
+ },
+ "tasks": {
+  "s_niah_1": {
+   "1024": {
+    "n": 200,
+    "acc": 1.0,
+    "acc_interior": 1.0,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 36.81537652015686,
+    "max_mem_gb": 2.2657065391540527,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": []
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.995,
+    "acc_interior": 0.99375,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9523809523809523,
+     1.0
+    ],
+    "eval_s": 37.70683574676514,
+    "max_mem_gb": 2.5455470085144043,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "8405571",
+      "bin": 8,
+      "gen": ": 8445571."
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 1.0,
+    "acc_interior": 1.0,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 56.568575382232666,
+    "max_mem_gb": 3.1034960746765137,
+    "gen_check": null,
+    "sample_misses": []
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.99,
+    "acc_interior": 0.9875,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9473684210526315,
+     1.0,
+     0.9444444444444444,
+     1.0,
+     1.0
+    ],
+    "eval_s": 121.6864583492279,
+    "max_mem_gb": 4.229882717132568,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "1850290",
+      "bin": 5,
+      "gen": ": 1848290."
+     },
+     {
+      "val": "4658427",
+      "bin": 7,
+      "gen": ": 4.\n\nThe special magic number for serene-vessel mentioned in the provided text "
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.985,
+    "acc_interior": 0.9811320754716981,
+    "first_tok_acc": 0.99,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.95,
+     0.9,
+     1.0,
+     1.0
+    ],
+    "eval_s": 359.2003140449524,
+    "max_mem_gb": 6.482350826263428,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "5299533",
+      "bin": 7,
+      "gen": ": 54955.\n\nThe special magic number for narrow-meadow mentioned in the provided t"
+     },
+     {
+      "val": "8403721",
+      "bin": 6,
+      "gen": ": 8443721."
+     },
+     {
+      "val": "3871620",
+      "bin": 7,
+      "gen": ":\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is green. T"
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "1024": {
+    "n": 200,
+    "acc": 0.975,
+    "acc_interior": 0.9873417721518988,
+    "first_tok_acc": 0.985,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.95,
+     1.0,
+     0.9545454545454546,
+     1.0,
+     0.8636363636363636
+    ],
+    "eval_s": 32.01322674751282,
+    "max_mem_gb": 2.266097068786621,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "4605086",
+      "bin": 7,
+      "gen": ": 4. The number is a number that is used to represent the number of times a part"
+     },
+     {
+      "val": "2104439",
+      "bin": 9,
+      "gen": ": \n\nThe number of the day is the number of the day.\n\nThe number of the day is th"
+     },
+     {
+      "val": "9204699",
+      "bin": 9,
+      "gen": ": 9. \n\nThe special magic number for golden-panther mentioned in the provided tex"
+     },
+     {
+      "val": "1045702",
+      "bin": 5,
+      "gen": ": \nThe number of subtle-river is: \nThe number of subtle-river is: \nThe number of"
+     },
+     {
+      "val": "3322030",
+      "bin": 9,
+      "gen": ": __________. \n\nThe special magic number for brisk-basalt mentioned in the provi"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.99,
+    "acc_interior": 0.9875776397515528,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9473684210526315,
+     1.0,
+     0.96,
+     1.0
+    ],
+    "eval_s": 36.309303522109985,
+    "max_mem_gb": 2.5470380783081055,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "5202450",
+      "bin": 6,
+      "gen": " 5. The special magic number for northern-window mentioned in the provided text "
+     },
+     {
+      "val": "8845729",
+      "bin": 8,
+      "gen": ": 8. \n[1] The singularity I've described is not going away. There's a market for"
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.975,
+    "acc_interior": 0.9811320754716981,
+    "first_tok_acc": 0.99,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.9565217391304348,
+     1.0,
+     1.0,
+     0.9259259259259259,
+     1.0,
+     0.9
+    ],
+    "eval_s": 56.93006730079651,
+    "max_mem_gb": 3.106269359588623,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "5709422",
+      "bin": 4,
+      "gen": ": 5. \n\n1. \u00a0The special magic number for meadow-mirror is: 5. \u00a0The special magic "
+     },
+     {
+      "val": "8974239",
+      "bin": 7,
+      "gen": ": 9. The number is a bit of a misnomer, because it's not a magic number. It's a "
+     },
+     {
+      "val": "9370333",
+      "bin": 9,
+      "gen": ": \nThe special magic number for serene-dolphin mentioned in the provided text is"
+     },
+     {
+      "val": "7919648",
+      "bin": 9,
+      "gen": ": 7. This is the magic number for the most powerful language. The most powerful "
+     },
+     {
+      "val": "9802674",
+      "bin": 7,
+      "gen": ": 9. The number is a bit of a misnomer, because amber-beacon is a bit of a misno"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.88,
+    "acc_interior": 0.8782051282051282,
+    "first_tok_acc": 0.92,
+    "acc_by_bin": [
+     1.0,
+     0.8888888888888888,
+     1.0,
+     0.8571428571428571,
+     1.0,
+     0.8125,
+     0.9090909090909091,
+     0.7142857142857143,
+     0.8333333333333334,
+     0.7619047619047619
+    ],
+    "eval_s": 135.57828211784363,
+    "max_mem_gb": 4.230798244476318,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2103800",
+      "bin": 7,
+      "gen": " the number of people who can see the screen at any given time. The number of pe"
+     },
+     {
+      "val": "8829258",
+      "bin": 1,
+      "gen": ": 829258. What does it mean? It means that you can't be a great hacker without b"
+     },
+     {
+      "val": "2092286",
+      "bin": 3,
+      "gen": ": \u00a0. \u00a0. \u00a0. \u00a0. \u00a0. \u00a0. \u00a0. \u00a0. \u00a0. \u00a0. "
+     },
+     {
+      "val": "1912487",
+      "bin": 9,
+      "gen": ": \n\nThe number of people who can read a book is the same as the number of people"
+     },
+     {
+      "val": "1865897",
+      "bin": 6,
+      "gen": " 6. I think it's a good number. I think it's a good number for people who want t"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.625,
+    "acc_interior": 0.64375,
+    "first_tok_acc": 0.72,
+    "acc_by_bin": [
+     0.6190476190476191,
+     0.8571428571428571,
+     0.8,
+     0.7272727272727273,
+     0.7272727272727273,
+     0.5,
+     0.5217391304347826,
+     0.3888888888888889,
+     0.6190476190476191,
+     0.47368421052631576
+    ],
+    "eval_s": 411.3871603012085,
+    "max_mem_gb": 6.482350826263428,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2613748",
+      "bin": 0,
+      "gen": " 6.001. The number is a bit of a misnomer, because it's not a number that is use"
+     },
+     {
+      "val": "2023048",
+      "bin": 4,
+      "gen": " 2023. The number is a measure of how much you like something, and how much you "
+     },
+     {
+      "val": "4525154",
+      "bin": 6,
+      "gen": " the number of people who can see the world as it is.That's a good number, and i"
+     },
+     {
+      "val": "2973484",
+      "bin": 8,
+      "gen": " \"the web as a platform.\" That's the one that's been the most successful. And it"
+     },
+     {
+      "val": "7559404",
+      "bin": 9,
+      "gen": " the number of people who have the same number of friends as you do. The number "
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "1024,2048,4096,8192,16384",
+  "n_per_length": 200,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}

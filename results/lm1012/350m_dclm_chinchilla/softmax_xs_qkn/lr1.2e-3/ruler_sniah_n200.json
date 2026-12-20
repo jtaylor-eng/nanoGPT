@@ -1,0 +1,472 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "softmax",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 4.0,
+  "stieltjes_window": 0.0,
+  "stieltjes_num_iter": 30,
+  "stieltjes_impl": "triton",
+  "attn_scale": "qkn",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.0
+ },
+ "tasks": {
+  "s_niah_1": {
+   "1024": {
+    "n": 200,
+    "acc": 1.0,
+    "acc_interior": 1.0,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 22.075193166732788,
+    "max_mem_gb": 2.2673182487487793,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": []
+   },
+   "2048": {
+    "n": 200,
+    "acc": 1.0,
+    "acc_interior": 1.0,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 28.068891048431396,
+    "max_mem_gb": 2.546412944793701,
+    "gen_check": null,
+    "sample_misses": []
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.49,
+    "acc_interior": 0.4409937888198758,
+    "first_tok_acc": 0.865,
+    "acc_by_bin": [
+     0.3684210526315789,
+     0.14285714285714285,
+     0.15789473684210525,
+     0.09523809523809523,
+     0.25,
+     0.5,
+     0.75,
+     0.7,
+     0.95,
+     1.0
+    ],
+    "eval_s": 116.81116819381714,
+    "max_mem_gb": 3.6665897369384766,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9813835",
+      "bin": 1,
+      "gen": " 9813.\n\nThe special magic number for autumn-stream mentioned in the provided tex"
+     },
+     {
+      "val": "2977273",
+      "bin": 2,
+      "gen": " 29.\n\nThe following text is a sample of the text.\n\nThe following text is a sampl"
+     },
+     {
+      "val": "1920491",
+      "bin": 3,
+      "gen": ": 20.\n\nThe following text is a sample of the text.\n\nThe following text is a samp"
+     },
+     {
+      "val": "2812283",
+      "bin": 5,
+      "gen": ": 2812-3.\n\nThe following is a list of the most common magic numbers for ivory-pr"
+     },
+     {
+      "val": "1246456",
+      "bin": 6,
+      "gen": " 12.\n\nThe following text is a sample of the text.\n\nThe following text is a sampl"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.015,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.25,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.15
+    ],
+    "eval_s": 151.78253889083862,
+    "max_mem_gb": 4.2283854484558105,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "1275547",
+      "bin": 0,
+      "gen": " the one that is the most powerful.\n\nThe following is a list of the most common "
+     },
+     {
+      "val": "7449056",
+      "bin": 1,
+      "gen": " the number of the scarlet-meadow spell.\n\nThe spell is named after the scarlet-m"
+     },
+     {
+      "val": "4103437",
+      "bin": 2,
+      "gen": ": 4.5.1.\n\nThe following is a list of the most common numbers in the list.\n\n1. Th"
+     },
+     {
+      "val": "5385028",
+      "bin": 3,
+      "gen": ": 5. The number of the number of the number of the number of the number of the n"
+     },
+     {
+      "val": "6040117",
+      "bin": 4,
+      "gen": " the number of the Golden-window.\n\nThe Golden-window is a magical number that is"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.005,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.06,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.047619047619047616
+    ],
+    "eval_s": 184.3973536491394,
+    "max_mem_gb": 6.483333110809326,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2658301",
+      "bin": 0,
+      "gen": ":\n\n\"The magic number for the subtle-anchor is:\n\n\"The magic number for the subtle"
+     },
+     {
+      "val": "3711794",
+      "bin": 1,
+      "gen": ": 3.5. The number of the number of the number of the number of the number of the"
+     },
+     {
+      "val": "6453055",
+      "bin": 2,
+      "gen": ":\n\n\"The Magic Number of the Sun\"\n\nThe Magic Number of the Sun\n\nThe Magic Number "
+     },
+     {
+      "val": "4594496",
+      "bin": 3,
+      "gen": ":\n\n\"The Magic Number of the Magic Spell\"\n\nThe Magic Spell of the Magic Spell of "
+     },
+     {
+      "val": "8549978",
+      "bin": 4,
+      "gen": ":\n\nThe magic number for cobalt-garden is:\n\nThe magic number for cobalt-garden is"
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "1024": {
+    "n": 200,
+    "acc": 0.935,
+    "acc_interior": 0.9430379746835443,
+    "first_tok_acc": 0.97,
+    "acc_by_bin": [
+     1.0,
+     0.9047619047619048,
+     1.0,
+     1.0,
+     1.0,
+     0.9,
+     0.9523809523809523,
+     0.8636363636363636,
+     0.9411764705882353,
+     0.8181818181818182
+    ],
+    "eval_s": 29.260921955108643,
+    "max_mem_gb": 2.268082618713379,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "8566712",
+      "bin": 1,
+      "gen": ": \n\nThe special magic number for warm-ridge mentioned in the provided text is:\n\n"
+     },
+     {
+      "val": "4130244",
+      "bin": 8,
+      "gen": ": \n\nThe magic number for crimson-mirror is: \n\nThe magic number for crimson-mirro"
+     },
+     {
+      "val": "1658200",
+      "bin": 5,
+      "gen": " 1658. The special magic number for golden-mirror mentioned in the provided text"
+     },
+     {
+      "val": "7424593",
+      "bin": 6,
+      "gen": ": \n\nWhat is the special magic number for bright-cedar mentioned in the provided "
+     },
+     {
+      "val": "7807520",
+      "bin": 7,
+      "gen": ": 7. \n\nI'm not sure what the special magic number for crimson-meadow is. I'm not"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.97,
+    "acc_interior": 0.9627329192546584,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     0.9642857142857143,
+     0.9411764705882353,
+     1.0,
+     0.8571428571428571,
+     1.0,
+     0.9444444444444444,
+     0.96,
+     1.0
+    ],
+    "eval_s": 31.87077045440674,
+    "max_mem_gb": 2.5464377403259277,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "4367250",
+      "bin": 2,
+      "gen": ": 4.5. This is a very high number, and it's not just because ivory-cedar is a ra"
+     },
+     {
+      "val": "7608033",
+      "bin": 7,
+      "gen": ": 7. What is the special magic number for crimson-scroll mentioned in the provid"
+     },
+     {
+      "val": "3681975",
+      "bin": 5,
+      "gen": ": 368. The special magic number for hidden-dolphin mentioned in the provided tex"
+     },
+     {
+      "val": "7771483",
+      "bin": 5,
+      "gen": " 7. The special magic number for calm-mirror mentioned in the provided text is 7"
+     },
+     {
+      "val": "4432022",
+      "bin": 3,
+      "gen": ": 4. The special magic number for gentle-cavern mentioned in the provided text i"
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.01,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.21,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.1
+    ],
+    "eval_s": 172.6795003414154,
+    "max_mem_gb": 3.666738510131836,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "5882054",
+      "bin": 0,
+      "gen": ": 5.\n\nThe hidden-ticket is a special number that is used to indicate that a tick"
+     },
+     {
+      "val": "5885385",
+      "bin": 1,
+      "gen": " 1.\n\n[1] The silver-ribbon is a silver-colored, silver-colored, silver-ribbon, s"
+     },
+     {
+      "val": "6569325",
+      "bin": 2,
+      "gen": " the number of the number of the number of the number of the number of the numbe"
+     },
+     {
+      "val": "3839722",
+      "bin": 3,
+      "gen": " 1.\n\n1. The special magic number for modern-vessel mentioned in the provided tex"
+     },
+     {
+      "val": "2039190",
+      "bin": 4,
+      "gen": " 1.\n\n[1] The number of the number of the number of the number of the number of t"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.0,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.11,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "eval_s": 153.02036905288696,
+    "max_mem_gb": 4.233161449432373,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2054216",
+      "bin": 0,
+      "gen": " 1.\n\n[1] The term hollow-bridge is used in the context of a bridge that is not a"
+     },
+     {
+      "val": "2997032",
+      "bin": 1,
+      "gen": " 1.\n\nThe following is a list of the most common types of solar-prism.\n\nSolar-pri"
+     },
+     {
+      "val": "8035688",
+      "bin": 1,
+      "gen": " 1.\n\nThe following is a list of the most common types of vivid-vessel.\n\n1. A viv"
+     },
+     {
+      "val": "2753319",
+      "bin": 3,
+      "gen": " 1.\n\n[1] The number of days in a month is the number of days in a month.\n\n[2] Th"
+     },
+     {
+      "val": "9327692",
+      "bin": 4,
+      "gen": " 1.\n\n[1] The word \"anchor\" is a synonym for \"anchor\" in the following sense: a r"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.0,
+    "acc_interior": 0.0,
+    "first_tok_acc": 0.075,
+    "acc_by_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "eval_s": 185.34313035011292,
+    "max_mem_gb": 6.483333110809326,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2613748",
+      "bin": 0,
+      "gen": " 1.\n\nThe following is a list of the most common types of vivid-lanterns.\n\n1. A v"
+     },
+     {
+      "val": "3546137",
+      "bin": 1,
+      "gen": " 1.\n\n[1] The name of the rock is a reference to the granite-stream in the rock f"
+     },
+     {
+      "val": "9289481",
+      "bin": 2,
+      "gen": " 1.\n\n[1] The word emerald is a Latin word meaning \"green stone.\" Emeralds are a "
+     },
+     {
+      "val": "1432430",
+      "bin": 3,
+      "gen": " 1.\n\nThe following is a list of the most common types of ivory-willow.\n\n1. The i"
+     },
+     {
+      "val": "2023048",
+      "bin": 4,
+      "gen": " 1.\n\n[1] The name of the game is \"Rustic-Canyon\".\n\n[2] The name of the game is \""
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "1024,2048,4096,8192,16384",
+  "n_per_length": 200,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}
