@@ -114,13 +114,10 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
      4. `aswstieltjes_q3_d2_zi_xs` (`~59 h`)
    - Note: `e003` may be overlapped with `e002`'s tail if `max_jobs_in_flight` allows, or run right after `e002`. Run the identical full eval suite (`2k..128k` PPL, `LAMBADA`/`HellaSwag`, RULER `S-NIAH-1/2` `n=200`).
    - Prediction: QK-Norm at `1.2e-3` beats unnormalized `3e-4` on `val@2048` (`-0.03..-0.08` nats), LAMBADA (`+2..5 pt`), ArXiv 16k (`-0.15..-0.35` nats), and RULER S-NIAH-2 (`>= +15 pt` @4k–8k) across all attention maps; within unnormalized `3e-4`, `wstieltjes` and `aswstieltjes` avoid collapse (`< 5%`) and beat `softmax_xs` strongly: 75%.
-4. **`e004` — 3-seed replication on the 3 primary QK-Norm rows (`~445 GPU-h` train + `~18 h` eval):**
-   - Run seeds `1` and `2` (`_s1`, `_s2`; `seed=1`, `seed=2`, identical `lr=1.2e-3`, `13,500` steps on `dclm_edu_8B`) for:
-     1. `softmax_xs_qkn` (`2 × 64 h = 128 h`)
-     2. `wstieltjes_q3_d2_xs_qkn` (`2 × 62 h = 124 h`)
-     3. `asentmax_zi_xs_qkn` (`2 × 96 h = 192 h`)
-   - Note: if `e002` reveals `ssmax_xs_qkn` or `aswstieltjes_q3_d2_zi_xs_qkn` unexpectedly beats `asentmax_zi_xs_qkn` or `wstieltjes_q3_d2_xs_qkn` on BOTH ArXiv 16k and RULER S-NIAH-2, pause and ask the user before spending `e004`'s `~445 GPU-h`.
-   - Run the identical full eval suite on all 6 seed checkpoints, sync all JSONs (never checkpoints) into `results/lm1012/350m_dclm_chinchilla/`, regenerate `RESULTS.md`, and generate paper-ready PNGs (`figures/chinchilla_350m_ppl_vs_length.png`, `figures/chinchilla_350m_ruler_vs_length.png` with 3-seed error bars & arXiv 2506.16640 Table 4 overlay, and `figures/chinchilla_350m_pareto.png`).
+4. **`e004` — MANDATORY USER PAUSE GATE (do NOT auto-submit `e004`):**
+   - **STOP CONDITION (user decision 2026-12-20):** Once ALL 9 runs of `e002` + `e003` AND their complete eval suites (`ArXiv/PG-19 2k..128k`, `LAMBADA`/`HellaSwag`, official RULER `S-NIAH-1/2` `n=200`) are finished, audited, synced, and plotted (`RESULTS.md` + `figures/chinchilla_350m_{ppl,ruler,pareto}*.png`), **set `status: paused` and STOP before submitting `e004`**.
+   - Do NOT launch extra seeds (`_s1`/`_s2`) until the user reviews `asentmax_zi_xs_qkn` & `asentmax_zi_xs` against `wstieltjes_q3_d2_xs_qkn` and decides whether to skip 3-seed replication (saving `~460 GPU-h`, matching arXiv 2506.16640's 1-seed LM standard), run 2-model seeds only, or redirect the remaining budget.
+   - *(Deferred pending user approval: `e004` = seeds `1` and `2` on `{softmax_xs_qkn, wstieltjes_q3_d2_xs_qkn, asentmax_zi_xs_qkn}`, `~445 GPU-h` train + `~18 h` eval.)*
 
 ## Constraints
 - **Files the agent may change:** `config/lm_stieltjes_350m_chinchilla.py` (new), `data/dclm_edu/` (new prep script), `osc/submit_chinchilla_*.sh`, `osc/probe_chinchilla.sbatch`, `osc/eval_*.sbatch` (additive only), `research/directions/lm350m-chinchilla-dclm.md`, `research/experiments/lm350m-chinchilla-dclm/*`, `results/lm1012/350m_dclm_chinchilla/**/*.json`. Do **not** alter core attention math in `model.py`, `stieltjes/triton_stieltjes.py`, or `train.py` unless a verified bug blocks execution (and if so, add/run unit tests first).
