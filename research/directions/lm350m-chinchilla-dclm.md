@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 586.29
+spent_gpu_hours: 587.52
 max_jobs_in_flight: 20
 jobs:
 - 9180158
@@ -73,7 +73,7 @@ jobs_archived:
 - 9157013
 - 9170707
 - 9192854
-last_wake: 2026-12-20 18:05:00
+last_wake: 2026-12-20 18:25:00
 next_id: 4
 backend: agy
 model: null
@@ -182,3 +182,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-20 13:04  `9157013_2` (`chin_e002_s18` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`) and `9170707_1` (`chin_e003_s17` `asentmax_zi_xs`, `3.84 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly (`9170707_0,3` & `9192854_0,1` already audited in prior wakes): `asentmax_zi_xs_qkn` `iter 9204->9739` (`+535`, `med_dt=25.72 s` / `~96.5 h` proj, `32.41 GB`, `e9500 va=3.0045 gap=+0.0756 <= 0.08`, cum `va-avg50=+0.0512`, `17/17` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 8740->9285` (`+545`, `med_dt=25.26 s` / `~94.7 h` proj, `32.36 GB`, `e9000 va=3.0819 gap=+0.0777 <= 0.08`, cum `va-avg50=+0.0469`, `16/16` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9157013` and `9170707` (all tasks terminal; `9180158` `e002_s19` & `9190955` `e003_s18` now `PENDING (Priority)`, plus `9192854_[2-4]` & `9194043_[0-6]` `PENDING (Priority)`); `18/20` jobs in flight, all remaining `asentmax` segments & long-context evals already queued, no new submissions, keeping `wake: on_jobs`.
 - 2026-12-20 13:24  Re-verified `9192854_0` (`softmax_xs_qkn` `arxiv_64k`, `0.23 h`) & `9192854_1` (`ssmax_xs_qkn` `arxiv_64k`, `0.23 h`) — both already audited, synced, and plotted in prior wakes; cancelled redundant pending `9192854_[2-4]` (`0.00 h`, `arxiv_64k`-only due to the fixed comma-export bug, strictly superseded by queued `9194043_[0-6]` `4:00:00` running `pg19_64k:pg19_128k:arxiv_128k:arxiv_64k` across all 7 completed checkpoints; measured 350M `wstieltjes` total `~2.97 h` fits inside `4:00:00`) and archived `9192854` to stop spurious 15-min wakes; `17/20` jobs in flight (`9194043_[0-6]`, `9180158..9180165`, `9190955..9190962` all queued cleanly), no new submissions, keeping `wake: on_jobs`.
 - 2026-12-20 18:05  `9194043_0` (`softmax_xs_qkn`, `0.53 h`, `exit=0:0`) & `9194043_1` (`ssmax_xs_qkn`, `0.53 h`, `exit=0:0`) COMPLETED cleanly on `pg19_64k`, `pg19_128k`, and `arxiv_128k` (skipping existing `arxiv_64k.json`, equal-count audit PASS: `pg19_64k n=64`, `pg19_128k n=29`, `arxiv_128k n=64`, `iter=13501`, `0` errors): `softmax_xs_qkn` degrades monotonically to 128k (`arxiv_128k 16k->128k: 2.1048->2.2120`, tail `2.081->2.303`; `pg19_64k 64k=3.1844`; `pg19_128k 128k=3.2339`), while `ssmax_xs_qkn` keeps improving on ArXiv (`1.9330->1.8797`, `-0.3322` nats vs `softmax_xs_qkn` at 128k, tail `1.806->1.917`) and beats `softmax_xs_qkn` on PG-19 (`64k=3.1156`, `128k=3.1628`, `-0.0712` nats); synced 6 JSONs locally, generated `figures/chinchilla_350m_ppl_128k.png` (`2/9` complete), regenerated `RESULTS.md`; keeping `9194043` active while `_2..6` finish (all 5 RUNNING cleanly, plus `9180158_0` `asentmax_zi_xs_qkn s19` & `9190955_0` `asentmax_zi_xs s18` RUNNING cleanly on `dclm_edu_8B`); `17/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
+- 2026-12-20 18:25  `9194043_5` (`chin_eval_long_b2` `softmax_xs/lr3e-4`, `0.75 h`, `exit=0:0`) COMPLETED cleanly across all 4 suites (`9194043_0,1` already audited at `18:05`; equal-count audit PASS: `pg19_64k n=64`, `pg19_128k n=29`, `arxiv_128k n=64`, `arxiv_64k n=128`, `iter=13501`, `0` errors): `softmax_xs` shows a sharp corpus split vs `softmax_xs_qkn` — worse on prose (`pg19_64k 64k=3.3997` `+0.2153`, `pg19_128k 128k=3.4614` `+0.2275`, tail `3.524`) yet continues improving on repetitive ArXiv LaTeX (`arxiv_64k 64k=2.0337` `-0.1789`, `arxiv_128k 128k=1.9306` `-0.2814` vs `softmax_xs_qkn`, tail `1.901`, though still behind `ssmax_xs_qkn` `1.8797`); synced 4 JSONs locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`3/9` complete) & `RESULTS.md`; keeping `9194043` active while the 4 Stieltjes tasks `_2,3,4,6` finish (all 4 already saved `pg19_64k.json` and are on `pg19_128k` `L=128k`), plus `9180158_0` (`asentmax_zi_xs_qkn s19` `iter 9810`, `0` NaN) & `9190955_0` (`asentmax_zi_xs s18` `iter 9350`, `0` NaN) running cleanly; `17/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
