@@ -1,0 +1,524 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "stieltjes",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 3.0,
+  "stieltjes_window": 2.0,
+  "stieltjes_num_iter": 15,
+  "stieltjes_impl": "triton",
+  "attn_scale": "none",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.0
+ },
+ "tasks": {
+  "s_niah_1": {
+   "1024": {
+    "n": 200,
+    "acc": 0.965,
+    "acc_interior": 0.9570552147239264,
+    "first_tok_acc": 0.965,
+    "acc_by_bin": [
+     1.0,
+     0.8636363636363636,
+     0.875,
+     0.9166666666666666,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 39.07806873321533,
+    "max_mem_gb": 2.2179598808288574,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "6045137",
+      "bin": 1,
+      "gen": ":\n\nThe grass is green. The sky is blue. The sky is blue. Here we go. Here we go."
+     },
+     {
+      "val": "4537813",
+      "bin": 3,
+      "gen": ":\n\nThe special magic number for cobalt-ticket mentioned in the provided text is:"
+     },
+     {
+      "val": "3295416",
+      "bin": 2,
+      "gen": ":\n\nThe grass is green. The sky is blue. The sky is blue. Here we go. Here we go."
+     },
+     {
+      "val": "9048276",
+      "bin": 3,
+      "gen": ":\n\nThe special magic number for solar-mirror mentioned in the provided text is:\n"
+     },
+     {
+      "val": "3196301",
+      "bin": 1,
+      "gen": ":\n\nThe special magic number for crystal-harbor mentioned in the provided text is"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.775,
+    "acc_interior": 0.7625,
+    "first_tok_acc": 0.79,
+    "acc_by_bin": [
+     0.85,
+     0.8,
+     0.85,
+     0.75,
+     0.6,
+     0.7,
+     0.8,
+     0.7894736842105263,
+     0.8095238095238095,
+     0.8
+    ],
+    "eval_s": 65.4690010547638,
+    "max_mem_gb": 2.4523558616638184,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2140375",
+      "bin": 5,
+      "gen": ":\n\nThe special magic number for crimson-forest mentioned in the provided text is"
+     },
+     {
+      "val": "1895660",
+      "bin": 4,
+      "gen": ":\n\nThe special magic number for cobalt-ribbon mentioned in the provided text is:"
+     },
+     {
+      "val": "3780076",
+      "bin": 4,
+      "gen": ":\n\nThe special magic number for granite-prism is:\n\nThe special magic number for "
+     },
+     {
+      "val": "9803829",
+      "bin": 5,
+      "gen": ": 999999999999999999999999999999999999999999999999999999999999999999999999999999"
+     },
+     {
+      "val": "2965354",
+      "bin": 2,
+      "gen": ":\n\nThe special magic number for hidden-summit is:\n\nThe special magic number for "
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.675,
+    "acc_interior": 0.6583850931677019,
+    "first_tok_acc": 0.7,
+    "acc_by_bin": [
+     0.6842105263157895,
+     0.7142857142857143,
+     0.5263157894736842,
+     0.6666666666666666,
+     0.65,
+     0.75,
+     0.75,
+     0.6,
+     0.6,
+     0.8
+    ],
+    "eval_s": 98.1606125831604,
+    "max_mem_gb": 2.9179396629333496,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "1920491",
+      "bin": 3,
+      "gen": ":\n\nThe special magic number for hollow-mirror is:\n\nThe special magic number for "
+     },
+     {
+      "val": "2812283",
+      "bin": 5,
+      "gen": ":\n\nThe special magic number for ivory-prism is:\n\nThe special magic number for iv"
+     },
+     {
+      "val": "2136899",
+      "bin": 7,
+      "gen": ":\n\nThe special magic number for emerald-scroll is:\n\nThe special magic number for"
+     },
+     {
+      "val": "7529085",
+      "bin": 8,
+      "gen": ":\n\nThe special magic number for rustic-vessel is:\n\nThe special magic number for "
+     },
+     {
+      "val": "3662080",
+      "bin": 1,
+      "gen": ":\n\nThe special magic number for crimson-river is:\n\nThe special magic number for "
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.75,
+    "acc_interior": 0.7375,
+    "first_tok_acc": 0.765,
+    "acc_by_bin": [
+     0.8,
+     0.75,
+     0.6842105263157895,
+     0.7142857142857143,
+     0.85,
+     0.7368421052631579,
+     0.7391304347826086,
+     0.6666666666666666,
+     0.75,
+     0.8
+    ],
+    "eval_s": 149.79405283927917,
+    "max_mem_gb": 3.856332302093506,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "4103437",
+      "bin": 2,
+      "gen": ":\n\nThe special magic number for solar-bridge is:\n\nThe special magic number for s"
+     },
+     {
+      "val": "7004332",
+      "bin": 1,
+      "gen": ":\n\nThe special magic number for rugged-mountain is:\n\nThe special magic number fo"
+     },
+     {
+      "val": "6911638",
+      "bin": 6,
+      "gen": ":\n\nThe special magic number for solar-beacon mentioned in the provided text is:\n"
+     },
+     {
+      "val": "4147618",
+      "bin": 9,
+      "gen": ":\n\nThe special magic number for emerald-pocket is:\n\nThe special magic number for"
+     },
+     {
+      "val": "6308862",
+      "bin": 0,
+      "gen": ":\n\nThe grass is green. The sky is green. The grass is green. The grass is green."
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.725,
+    "acc_interior": 0.710691823899371,
+    "first_tok_acc": 0.73,
+    "acc_by_bin": [
+     0.7,
+     0.55,
+     0.75,
+     0.8,
+     0.631578947368421,
+     0.8095238095238095,
+     0.7,
+     0.65,
+     0.7894736842105263,
+     0.8571428571428571
+    ],
+    "eval_s": 380.92356538772583,
+    "max_mem_gb": 5.732995510101318,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "3711794",
+      "bin": 1,
+      "gen": ":\n\nThe grass is green. The sky is blue. The sky is blue. The sun is yellow. The "
+     },
+     {
+      "val": "1999599",
+      "bin": 7,
+      "gen": ":\n\nThe special magic number for bright-cavern mentioned in the provided text is:"
+     },
+     {
+      "val": "2605665",
+      "bin": 8,
+      "gen": ":\n\nThe special magic number for frosty-dolphin mentioned in the provided text is"
+     },
+     {
+      "val": "3562783",
+      "bin": 0,
+      "gen": ":\n\nThe special magic number for bright-mountain mentioned in the provided text i"
+     },
+     {
+      "val": "3346654",
+      "bin": 1,
+      "gen": ":\n\nThe special magic number for rugged-mountain is:\n\nThe special magic number fo"
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "1024": {
+    "n": 200,
+    "acc": 0.595,
+    "acc_interior": 0.5443037974683544,
+    "first_tok_acc": 0.6,
+    "acc_by_bin": [
+     0.8,
+     0.5714285714285714,
+     0.7333333333333333,
+     0.45454545454545453,
+     0.65,
+     0.35,
+     0.47619047619047616,
+     0.5,
+     0.7058823529411765,
+     0.7727272727272727
+    ],
+    "eval_s": 86.2413821220398,
+    "max_mem_gb": 2.2180533409118652,
+    "gen_check": {
+     "n": 10,
+     "agree": 9
+    },
+    "sample_misses": [
+     {
+      "val": "4164911",
+      "bin": 1,
+      "gen": ": \n  \u2022                           "
+     },
+     {
+      "val": "4233530",
+      "bin": 3,
+      "gen": ": 4.5. The special magic number for granite-maple mentioned in the provided text"
+     },
+     {
+      "val": "5869271",
+      "bin": 6,
+      "gen": ":\n\nThe number of people who are willing to pay for the product.\n\nThe number of p"
+     },
+     {
+      "val": "5061872",
+      "bin": 8,
+      "gen": ": \n                             "
+     },
+     {
+      "val": "4110577",
+      "bin": 3,
+      "gen": ": \n  \u2022                           "
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.625,
+    "acc_interior": 0.5962732919254659,
+    "first_tok_acc": 0.635,
+    "acc_by_bin": [
+     0.7142857142857143,
+     0.7222222222222222,
+     0.5,
+     0.5294117647058824,
+     0.6818181818181818,
+     0.5714285714285714,
+     0.47368421052631576,
+     0.6666666666666666,
+     0.64,
+     0.7777777777777778
+    ],
+    "eval_s": 88.37504816055298,
+    "max_mem_gb": 2.4523768424987793,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "1620000",
+      "bin": 0,
+      "gen": ": \n                             "
+     },
+     {
+      "val": "3097979",
+      "bin": 3,
+      "gen": ": \n  \u2022                           "
+     },
+     {
+      "val": "8320223",
+      "bin": 5,
+      "gen": ":                               "
+     },
+     {
+      "val": "1021048",
+      "bin": 6,
+      "gen": ": 1011048."
+     },
+     {
+      "val": "9749778",
+      "bin": 2,
+      "gen": ":                               "
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.295,
+    "acc_interior": 0.23270440251572327,
+    "first_tok_acc": 0.32,
+    "acc_by_bin": [
+     0.5714285714285714,
+     0.3,
+     0.4090909090909091,
+     0.23529411764705882,
+     0.043478260869565216,
+     0.13333333333333333,
+     0.0,
+     0.37037037037037035,
+     0.2631578947368421,
+     0.5
+    ],
+    "eval_s": 156.86745238304138,
+    "max_mem_gb": 2.9194273948669434,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "6569325",
+      "bin": 2,
+      "gen": " the number of times a word can be used in a sentence. The number of times a wor"
+     },
+     {
+      "val": "3839722",
+      "bin": 3,
+      "gen": ":                               "
+     },
+     {
+      "val": "2039190",
+      "bin": 4,
+      "gen": " the number of points on the curve. The number of points on the curve is the num"
+     },
+     {
+      "val": "8498314",
+      "bin": 5,
+      "gen": ":                               "
+     },
+     {
+      "val": "8627653",
+      "bin": 6,
+      "gen": ": \u00a0$1,000,000. That's the magic number for a super-angels. The super-angels are "
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.1,
+    "acc_interior": 0.08333333333333333,
+    "first_tok_acc": 0.14,
+    "acc_by_bin": [
+     0.17391304347826086,
+     0.0,
+     0.0,
+     0.0,
+     0.047619047619047616,
+     0.125,
+     0.09090909090909091,
+     0.23809523809523808,
+     0.16666666666666666,
+     0.14285714285714285
+    ],
+    "eval_s": 242.26551055908203,
+    "max_mem_gb": 3.856332302093506,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2054216",
+      "bin": 0,
+      "gen": ":                               "
+     },
+     {
+      "val": "2997032",
+      "bin": 1,
+      "gen": " the number of days in a year. The special magic number for solar-prism is the n"
+     },
+     {
+      "val": "8035688",
+      "bin": 1,
+      "gen": ":                               "
+     },
+     {
+      "val": "2753319",
+      "bin": 3,
+      "gen": " the number of people who want to work for the company. The number of people who"
+     },
+     {
+      "val": "9327692",
+      "bin": 4,
+      "gen": " the number of people who are willing to pay for the privilege of seeing the wor"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.03,
+    "acc_interior": 0.01875,
+    "first_tok_acc": 0.075,
+    "acc_by_bin": [
+     0.047619047619047616,
+     0.0,
+     0.0,
+     0.0,
+     0.045454545454545456,
+     0.0,
+     0.0,
+     0.0,
+     0.09523809523809523,
+     0.10526315789473684
+    ],
+    "eval_s": 472.7121775150299,
+    "max_mem_gb": 5.732995510101318,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "2613748",
+      "bin": 0,
+      "gen": " the number of people who can read the book. The number of people who can read t"
+     },
+     {
+      "val": "3546137",
+      "bin": 1,
+      "gen": " the number of people who are willing to pay for the service. The special magic "
+     },
+     {
+      "val": "9289481",
+      "bin": 2,
+      "gen": " the number of people who are willing to pay for the work. [11]The special magic"
+     },
+     {
+      "val": "1432430",
+      "bin": 3,
+      "gen": " the number of people who are interested in the question. (I'm not sure what the"
+     },
+     {
+      "val": "2023048",
+      "bin": 4,
+      "gen": " the number of people who have a special interest in the topic. The special magi"
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "1024,2048,4096,8192,16384",
+  "n_per_length": 200,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}
