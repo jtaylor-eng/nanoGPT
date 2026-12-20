@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 573.86
+spent_gpu_hours: 575.29
 max_jobs_in_flight: 20
 jobs:
 - 9157013
@@ -30,7 +30,6 @@ jobs:
 - 9190961
 - 9190962
 - 9192854
-- 9193348
 jobs_archived:
 - 9119347
 - 9119348
@@ -71,7 +70,8 @@ jobs_archived:
 - 9193233
 - 9193238
 - 9193239
-last_wake: 2026-12-20 10:23:00
+- 9193348
+last_wake: 2026-12-20 10:44:00
 next_id: 4
 backend: agy
 model: null
@@ -175,3 +175,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-20 09:46  `9192853_0..3` (`chin_eval_dr_b1`, `1.55 GPU-h`, `exit=0:0`) & `9192854_0` (`chin_eval_long_b1`, `0.23 h`, `exit=0:0`) COMPLETED cleanly on all 4 completed `e002` QK-Norm rows (equal-count audit PASS: `LAMBADA n=5153`, `HellaSwag n=10042`, RULER `n=200/len`, `gen_check=10/10` on both tasks for all 4 rows): **`wstieltjes_q3_d2_xs_qkn` dominates** — #1 `LAMBADA` (`35.34%`, PPL `28.83`), #1 `HellaSwag` (`acc_norm 37.56%`), RULER `S-NIAH-1` `100/99.5/100/99.0/98.5%`, **`S-NIAH-2` `97.5/99.0/97.5/88.0/62.5%`** (crushing `softmax_xs_qkn` `1.0/0.0/0.0%` by `+96.5/+88.0/+62.5 pt`, `ssmax_xs_qkn` `41.5/21.5/11.5%` by `+56.0/+66.5/+51.0 pt`, and `aswstieltjes_q3_d2_zi_xs_qkn` `89.5/69.0/36.0%` by `+8.0/+19.0/+26.5 pt` -> `e004` pause gate NOT triggered); `softmax_xs_qkn` `arxiv_64k` degrades monotonically past 16k (`2.1263->2.1568->2.2126`); synced `lmeval.json`/`ruler_sniah_n200.json`/`arxiv_64k.json` locally (plus `e003` `wstieltjes_q3_d2_xs` `lmeval.json`: `LAMBADA 32.47%` / PPL `38.93`, `HellaSwag 34.62%`), generated `figures/chinchilla_350m_ruler_vs_length.png`, and fixed a `--export` comma-truncation bug in `osc/submit_chinchilla_evals.sh` (`SUITES` now colon-delimited + sanitized so future long-eval batches run all 4 suites while `9192854_[1-4]` finish `arxiv_64k` with zero waste); keeping `9192853` (`_4` RUNNING) & `9192854` (`_[1-4]` PENDING) active (`20/20` jobs in flight, no new submissions), keeping `wake: on_jobs`.
 - 2026-12-20 10:12  `9170707_0` (`chin_e003_s17` `softmax_xs`, `0.92 h`, `exit=0:0`) **COMPLETED** — 2nd finished `e003` unnormalized 1-Chinchilla (`13,500` steps / `7.078B` tok) checkpoint (`62.43 GPU-h`, 4-point audit PASS: `dclm_edu_8B` `8.597B` tok, `16/16` RNG restores, `final val=3.0396 gap=+0.0663 <= 0.08`, `0` NaN, equal eval counts; DCLM 2k/16k=`3.0352/3.1417`, ArXiv 2k->16k=`2.6600->2.2750`, PG-19 16k=`3.2391` — `wstieltjes_q3_d2_xs` beats it by `-1.05 h`, `-0.0039` val@2048, `-0.3576` ArXiv 16k, `-0.1804` PG-19 16k, while QK-Norm `softmax_xs_qkn` beats `softmax_xs` by `-0.0847` val@2048); diagnosed `9192853_4` (`chin_eval_dr_b1` `wstieltjes_q3_d2_xs`, `0.54 h`, `exit=1:0`) via Tier-2 `debug-nextgen` check (`9193239`, `0.04 GPU-h` incl. `9193233/9193238`): **`fp32` `gen_check=10/10` exact** (zero KV-cache bug) and `bf16` `9/10` was a 1-ULP (`0.0625`) whitespace tie on a failed sample (`match_val` `10/10` exact), so promoted `.tmp_ruler_sniah_n200.json.601118` -> `ruler_sniah_n200.json` (`S-NIAH-1`: `96.5/77.5/67.5/75.0/72.5%`, `S-NIAH-2`: `59.5/62.5/29.5/10.0/3.0%` — QK-Norm boosts `wstieltjes` by **`+68.0/+78.0/+59.5 pt`** at 4k/8k/16k!); synced `softmax_xs` + `wstieltjes_q3_d2_xs` RULER locally, regenerated both PPL (`6/9` runs) and RULER (`5/9` runs) PNGs, archived `9192853` + diagnostic jobs, hardened `eval_chinchilla_dr.sbatch` (`RULER_GEN_CHECK_MIN=8` w/ WARN) & added `DR_PARTITION` override (`ffc7aad`, Tier-1 GPU smoke PASS), and submitted `9193348` (`chin_eval_dr_b2s` for `softmax_xs/lr3e-4`, Tier-2 `debug-nextgen`, `0:55:00`, `~0.35 GPU-h`, already RUNNING on `a0193`, `20/20` jobs in flight); keeping `wake: on_jobs`.
 - 2026-12-20 10:23  Re-verified `9170707_0` (`softmax_xs`, `0.92 h`) and `9192854_0` (`softmax_xs_qkn` `arxiv_64k`, `0.23 h`) — both already audited, synced, and plotted in prior wakes (parent arrays `9170707` and `9192854` remain active while sibling tasks finish); verified all 4 RUNNING jobs cleanly: `9193348_0` (`softmax_xs` DR+RULER on `debug-nextgen`, `lmeval.json` saved, `S-NIAH-1` `99.0/97.5/1.5/0.5/0.5%`, `S-NIAH-2` `L=1024` `78.0%` `gen_check=9/10` cleanly handled by `RULER_GEN_CHECK_MIN=8`), `9170707_3` (`aswstieltjes_q3_d2_zi_xs` `iter 13420/13500`, `0` NaN), `9170707_1` (`asentmax_zi_xs` `iter 8900`, `0` NaN), and `9157013_2` (`asentmax_zi_xs_qkn` `iter 9380`, `0` NaN); `20/20` jobs in flight (`max_jobs_in_flight` full), no new submissions, keeping `wake: on_jobs`.
+- 2026-12-20 10:44  `9193348_0` (`chin_eval_dr_b2s` `softmax_xs/lr3e-4`, Tier-2 `debug-nextgen`, `0.30 GPU-h`, `exit=0:0`) COMPLETED cleanly (`9170707_0` and `9192854_0` already audited in prior wakes while sibling tasks remain active): equal-count audit PASS (`LAMBADA n=5153`, `HellaSwag n=10042`, RULER `n=200/len`, `seed=42`, `max_new_tokens=32`, `s_niah_1 gen_check=10/10`, `s_niah_2 9/10` bf16 tie handled cleanly with `WARN`); `softmax_xs` scored `LAMBADA 32.49%` (PPL `40.52`), `HellaSwag acc_norm 34.64%`, `S-NIAH-1` `99.0/97.5/1.5/0.5/0.5%`, `S-NIAH-2` `78.0/70.0/4.5/0.0/0.0%` (within `e003`, `wstieltjes_q3_d2_xs` beats `softmax_xs` by `+66.0/+74.5/+72.0 pt` on `S-NIAH-1 @4k–16k` and `+25.0/+10.0/+3.0 pt` on `S-NIAH-2 @4k–16k` + `-1.58` LAMBADA PPL; QK-Norm `softmax_xs_qkn` beats `softmax_xs` by `+2.70 pt` LAMBADA / `+2.76 pt` HellaSwag but still collapses to `0.5%/0.0%` at `16k`); synced JSONs locally, regenerated `figures/chinchilla_350m_ruler_vs_length.png` (`6/9` runs) and `RESULTS.md`, archived `9193348` (`19/20` jobs in flight, reserving 1 slot for imminent `9170707_3` `aswstieltjes_q3_d2_zi_xs` which just hit `iter 13500` and is finishing built-in evals; `9170707_1` `iter 8950` and `9157013_2` `iter 9430` running cleanly); keeping `wake: on_jobs`.
