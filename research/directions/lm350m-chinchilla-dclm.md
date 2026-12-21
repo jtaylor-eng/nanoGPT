@@ -8,16 +8,14 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 615.51
+spent_gpu_hours: 623.37
 max_jobs_in_flight: 20
 jobs:
-- 9180160
 - 9180161
 - 9180162
 - 9180163
 - 9180164
 - 9180165
-- 9190957
 - 9190958
 - 9190959
 - 9190960
@@ -74,7 +72,9 @@ jobs_archived:
 - 9202560
 - 9180159
 - 9190956
-last_wake: 2026-12-21 02:05:00
+- 9180160
+- 9190957
+last_wake: 2026-12-21 10:25:00
 next_id: 4
 backend: agy
 model: null
@@ -188,3 +188,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-20 21:47  `9194043_6` (`chin_eval_long_b2` `aswstieltjes_q3_d2_zi_xs/lr3e-4`, `3.96 h`, `exit=0:0`) COMPLETED all 4 long suites cleanly (equal-count audit PASS: `arxiv_64k n=128`, `iter=13501`, `0` errors; `arxiv_64k 2k->64k: 2.5978->1.6644`, last bucket `2.257->1.607`, **`-0.3693` nats** vs `softmax_xs` `2.0337` and `-0.2544` vs QK-Norm `ssmax_xs_qkn` `1.9188`, `+0.0129` behind plain `wstieltjes_q3_d2_xs` `1.6515`; all 7 tasks of `9194043` now terminal); synced `arxiv_64k.json` locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`7/9` on 128k & PG-19 64k, `5/9` on ArXiv 64k) & `RESULTS.md`; also audited just-finished `9180158_0` (`chin_e002_s19` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`, `iter 9739->10280`, `+541`, `med_dt=25.45 s` / `~95.4 h` proj / `24.95` segs, `32.41 GB`, `e10000 va=3.0245`, cum 20-eval `va-avg50=+0.0531 <= 0.08`, `18/18` RNG restores, `ckpt.pt` `4.25 GB`, `0` NaN) & `9190955_0` (`chin_e003_s18` `asentmax_zi_xs`, `3.84 h`, `exit=4:0`, `iter 9285->9831`, `+546`, `med_dt=25.22 s` / `~94.6 h` proj / `24.72` segs, `32.36 GB`, `e9500 va=3.0726 gap=+0.0667`, cum 19-eval `va-avg50=+0.0473 <= 0.08`, `17/17` RNG restores, `ckpt.pt` `4.25 GB`, `0` NaN); archived `9194043`, `9180158`, & `9190955` (`15/20` jobs in flight: `9202560_[0-1]`, `9180159..9180165`, `9190956..9190962` PENDING cleanly), no new submissions, keeping `wake: on_jobs`.
 - 2026-12-20 23:25  `9202560` (`chin_eval_long_b2r`, `1.86 GPU-h`, `_0` `0.93 h` + `_1` `0.92 h`, `exit=0:0`) COMPLETED cleanly on `arxiv_64k`, finishing **100% of evals across all 7/9 completed checkpoints** (equal-count audit PASS across all 7 runs: `arxiv_64k n=128/len`, `iter=13501`, `0` errors): **`wstieltjes_q3_d2_xs_qkn` ranks #1 on ArXiv 64k at `1.6258` (PPL `5.08`, last bucket monotonically down `2.175->1.564`)**, beating `softmax_xs_qkn` (`2.2126`, **`-0.5868` nats / `-44.4%` PPL**), `ssmax_xs_qkn` (`1.9188`, **`-0.2930` nats**), `aswstieltjes_q3_d2_zi_xs_qkn` (`1.6377`, `-0.0119` nats), and unnormalized `wstieltjes_q3_d2_xs` (`1.6515`, `-0.0257` nats); synced both `arxiv_64k.json` locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`7/9` complete across all 4 panels) & `RESULTS.md`, archived `9202560`; verified `9180159_0` (`asentmax_zi_xs_qkn s20`, `iter 10450`) & `9190956_0` (`asentmax_zi_xs s19`, `iter 10000`) RUNNING cleanly (`0` NaN; `14/20` jobs in flight), no new submissions, keeping `wake: on_jobs`.
 - 2026-12-21 02:05  `9180159_0` (`chin_e002_s20` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`) and `9190956_0` (`chin_e003_s19` `asentmax_zi_xs`, `3.85 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `asentmax_zi_xs_qkn` `iter 10280->10818` (`+538`, `2,682` left / `4.99` segs, `med_dt=25.59 s` / `~95.96 h` proj, `32.41 GB`, `e10500 va=2.9326 gap=-0.0392`, cum 21-eval `va-avg50=+0.0511 <= 0.08`, `19/19` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 9831->10381` (`+550`, `3,119` left / `5.67` segs, `med_dt=25.05 s` / `~93.94 h` proj, `32.36 GB`, `e10000 va=3.0979`, cum 20-eval `va-avg50=+0.0493 <= 0.08`, `18/18` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9180159` and `9190956`; `12/20` jobs in flight (`9180160..9180165` `e002_s21..s26` & `9190957..9190962` `e003_s20..s25` PENDING cleanly), no new submissions, keeping `wake: on_jobs`.
+- 2026-12-21 10:25  `9180160_0` (`chin_e002_s21` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`) and `9190957_0` (`chin_e003_s20` `asentmax_zi_xs`, `3.85 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `asentmax_zi_xs_qkn` `iter 10818->11357` (`+539`, `2,143` left / `3.98` segs, `med_dt=25.53 s` / `~95.74 h` proj, `32.41 GB`, `e11000 va=2.9458 gap=+0.0575`, cum 22-eval `va-pm250=+0.0463 <= 0.08`, `20/20` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 10381->10926` (`+545`, `2,574` left / `4.72` segs, `med_dt=25.27 s` / `~94.76 h` proj, `32.36 GB`, `e10500 va=3.0059 gap=-0.0436`, cum 21-eval `va-pm250=+0.0453 <= 0.08`, `19/19` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9180160` and `9190957`; `10/20` jobs in flight (`9180161_0` `e002_s22` & `9190958_0` `e003_s21` RUNNING cleanly at `iter 11370`/`10930`, `0` NaN; `9180162..9180165` & `9190959..9190962` PENDING Dependency), no new submissions, keeping `wake: on_jobs`.
