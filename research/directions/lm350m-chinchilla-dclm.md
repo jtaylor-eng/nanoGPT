@@ -8,7 +8,7 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 605.95
+spent_gpu_hours: 610.26
 max_jobs_in_flight: 20
 jobs:
 - 9180159
@@ -25,7 +25,6 @@ jobs:
 - 9190960
 - 9190961
 - 9190962
-- 9202560
 jobs_archived:
 - 9119347
 - 9119348
@@ -74,7 +73,8 @@ jobs_archived:
 - 9194043
 - 9180158
 - 9190955
-last_wake: 2026-12-20 21:47:00
+- 9202560
+last_wake: 2026-12-20 23:25:00
 next_id: 4
 backend: agy
 model: null
@@ -186,3 +186,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-20 18:25  `9194043_5` (`chin_eval_long_b2` `softmax_xs/lr3e-4`, `0.75 h`, `exit=0:0`) COMPLETED cleanly across all 4 suites (`9194043_0,1` already audited at `18:05`; equal-count audit PASS: `pg19_64k n=64`, `pg19_128k n=29`, `arxiv_128k n=64`, `arxiv_64k n=128`, `iter=13501`, `0` errors): `softmax_xs` shows a sharp corpus split vs `softmax_xs_qkn` — worse on prose (`pg19_64k 64k=3.3997` `+0.2153`, `pg19_128k 128k=3.4614` `+0.2275`, tail `3.524`) yet continues improving on repetitive ArXiv LaTeX (`arxiv_64k 64k=2.0337` `-0.1789`, `arxiv_128k 128k=1.9306` `-0.2814` vs `softmax_xs_qkn`, tail `1.901`, though still behind `ssmax_xs_qkn` `1.8797`); synced 4 JSONs locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`3/9` complete) & `RESULTS.md`; keeping `9194043` active while the 4 Stieltjes tasks `_2,3,4,6` finish (all 4 already saved `pg19_64k.json` and are on `pg19_128k` `L=128k`), plus `9180158_0` (`asentmax_zi_xs_qkn s19` `iter 9810`, `0` NaN) & `9190955_0` (`asentmax_zi_xs s18` `iter 9350`, `0` NaN) running cleanly; `17/20` jobs in flight, no new submissions, keeping `wake: on_jobs`.
 - 2026-12-20 21:26  `9194043_4` (`wstieltjes_q3_d2_xs`, `3.93 h`, `exit=0:0`) COMPLETED all 4 long suites cleanly and `9194043_2,3` (`wstieltjes_q3_d2_xs_qkn`, `aswstieltjes_q3_d2_zi_xs_qkn`, `4.00 h` each, `TIMEOUT`) saved 3/4 suites (`pg19_64k`, `pg19_128k`, `arxiv_128k`) cleanly before hitting `4:00:00` during `arxiv_64k L=64k` (`9194043_0,1,5` already audited; `9194043_6` `aswstieltjes_q3_d2_zi_xs` also saved 3/4 suites and is finishing `arxiv_64k L=64k` at `3:50`, keeping `9194043` active): equal-count audit PASS across all 7 completed runs (`iter=13501`, `pg19_64k n=64`, `pg19_128k n=29`, `arxiv_128k n=64`, `0` errors) — **`wstieltjes_q3_d2_xs_qkn` dominates ArXiv 128k at `1.5846` (PPL `4.88`)**, crushing `softmax_xs_qkn` (`2.2120`, **`-0.6274` nats / `-46.6%` PPL**), `ssmax_xs_qkn` (`1.8797`, **`-0.2951` nats**), `aswstieltjes_q3_d2_zi_xs_qkn` (`1.6054`), and unnormalized `wstieltjes_q3_d2_xs` (`1.6216`) / `aswstieltjes_q3_d2_zi_xs` (`1.6298`) / `softmax_xs` (`1.9306`), while beating `softmax_xs_qkn` on PG-19 (`64k: 3.0963 vs 3.1844`, `128k: 3.1743 vs 3.2339`; `ssmax_xs_qkn` `3.1628` narrowly edges by `-0.0115` only at 128k prose); synced 13 JSONs locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`7/9` on 128k & PG-19 64k) & `RESULTS.md`; submitted `9202560` (`chin_eval_long_b2r`, `--array=0-1`, `LONG_TIME=1:30:00`, `SUITES=arxiv_64k`, `.sha/ffc7aad`, `~1.85 GPU-h` est) for the 2 timed-out `arxiv_64k` tasks; `9180158_0` (`asentmax_zi_xs_qkn s19` `iter 10230`) & `9190955_0` (`asentmax_zi_xs s18` `iter 9780`) running cleanly (`0` NaN); `18/20` jobs in flight, keeping `wake: on_jobs`.
 - 2026-12-20 21:47  `9194043_6` (`chin_eval_long_b2` `aswstieltjes_q3_d2_zi_xs/lr3e-4`, `3.96 h`, `exit=0:0`) COMPLETED all 4 long suites cleanly (equal-count audit PASS: `arxiv_64k n=128`, `iter=13501`, `0` errors; `arxiv_64k 2k->64k: 2.5978->1.6644`, last bucket `2.257->1.607`, **`-0.3693` nats** vs `softmax_xs` `2.0337` and `-0.2544` vs QK-Norm `ssmax_xs_qkn` `1.9188`, `+0.0129` behind plain `wstieltjes_q3_d2_xs` `1.6515`; all 7 tasks of `9194043` now terminal); synced `arxiv_64k.json` locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`7/9` on 128k & PG-19 64k, `5/9` on ArXiv 64k) & `RESULTS.md`; also audited just-finished `9180158_0` (`chin_e002_s19` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`, `iter 9739->10280`, `+541`, `med_dt=25.45 s` / `~95.4 h` proj / `24.95` segs, `32.41 GB`, `e10000 va=3.0245`, cum 20-eval `va-avg50=+0.0531 <= 0.08`, `18/18` RNG restores, `ckpt.pt` `4.25 GB`, `0` NaN) & `9190955_0` (`chin_e003_s18` `asentmax_zi_xs`, `3.84 h`, `exit=4:0`, `iter 9285->9831`, `+546`, `med_dt=25.22 s` / `~94.6 h` proj / `24.72` segs, `32.36 GB`, `e9500 va=3.0726 gap=+0.0667`, cum 19-eval `va-avg50=+0.0473 <= 0.08`, `17/17` RNG restores, `ckpt.pt` `4.25 GB`, `0` NaN); archived `9194043`, `9180158`, & `9190955` (`15/20` jobs in flight: `9202560_[0-1]`, `9180159..9180165`, `9190956..9190962` PENDING cleanly), no new submissions, keeping `wake: on_jobs`.
+- 2026-12-20 23:25  `9202560` (`chin_eval_long_b2r`, `1.86 GPU-h`, `_0` `0.93 h` + `_1` `0.92 h`, `exit=0:0`) COMPLETED cleanly on `arxiv_64k`, finishing **100% of evals across all 7/9 completed checkpoints** (equal-count audit PASS across all 7 runs: `arxiv_64k n=128/len`, `iter=13501`, `0` errors): **`wstieltjes_q3_d2_xs_qkn` ranks #1 on ArXiv 64k at `1.6258` (PPL `5.08`, last bucket monotonically down `2.175->1.564`)**, beating `softmax_xs_qkn` (`2.2126`, **`-0.5868` nats / `-44.4%` PPL**), `ssmax_xs_qkn` (`1.9188`, **`-0.2930` nats**), `aswstieltjes_q3_d2_zi_xs_qkn` (`1.6377`, `-0.0119` nats), and unnormalized `wstieltjes_q3_d2_xs` (`1.6515`, `-0.0257` nats); synced both `arxiv_64k.json` locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`7/9` complete across all 4 panels) & `RESULTS.md`, archived `9202560`; verified `9180159_0` (`asentmax_zi_xs_qkn s20`, `iter 10450`) & `9190956_0` (`asentmax_zi_xs s19`, `iter 10000`) RUNNING cleanly (`0` NaN; `14/20` jobs in flight), no new submissions, keeping `wake: on_jobs`.
