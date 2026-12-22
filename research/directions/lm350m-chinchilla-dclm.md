@@ -11,14 +11,14 @@ budget_gpu_hours: 1200
 spent_gpu_hours: 630.88
 max_jobs_in_flight: 20
 jobs:
-- 9180162
-- 9180163
-- 9180164
-- 9180165
-- 9190959
-- 9190960
-- 9190961
-- 9190962
+- 9227470
+- 9227471
+- 9227472
+- 9227473
+- 9227474
+- 9227475
+- 9227476
+- 9227477
 jobs_archived:
 - 9119347
 - 9119348
@@ -74,6 +74,14 @@ jobs_archived:
 - 9190957
 - 9180161
 - 9190958
+- 9180162
+- 9180163
+- 9180164
+- 9180165
+- 9190959
+- 9190960
+- 9190961
+- 9190962
 last_wake: 2026-12-21 14:23:00
 next_id: 4
 backend: agy
@@ -190,3 +198,5 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-21 02:05  `9180159_0` (`chin_e002_s20` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`) and `9190956_0` (`chin_e003_s19` `asentmax_zi_xs`, `3.85 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `asentmax_zi_xs_qkn` `iter 10280->10818` (`+538`, `2,682` left / `4.99` segs, `med_dt=25.59 s` / `~95.96 h` proj, `32.41 GB`, `e10500 va=2.9326 gap=-0.0392`, cum 21-eval `va-avg50=+0.0511 <= 0.08`, `19/19` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 9831->10381` (`+550`, `3,119` left / `5.67` segs, `med_dt=25.05 s` / `~93.94 h` proj, `32.36 GB`, `e10000 va=3.0979`, cum 20-eval `va-avg50=+0.0493 <= 0.08`, `18/18` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9180159` and `9190956`; `12/20` jobs in flight (`9180160..9180165` `e002_s21..s26` & `9190957..9190962` `e003_s20..s25` PENDING cleanly), no new submissions, keeping `wake: on_jobs`.
 - 2026-12-21 10:25  `9180160_0` (`chin_e002_s21` `asentmax_zi_xs_qkn`, `3.84 h`, `exit=4:0`) and `9190957_0` (`chin_e003_s20` `asentmax_zi_xs`, `3.85 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `asentmax_zi_xs_qkn` `iter 10818->11357` (`+539`, `2,143` left / `3.98` segs, `med_dt=25.53 s` / `~95.74 h` proj, `32.41 GB`, `e11000 va=2.9458 gap=+0.0575`, cum 22-eval `va-pm250=+0.0463 <= 0.08`, `20/20` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 10381->10926` (`+545`, `2,574` left / `4.72` segs, `med_dt=25.27 s` / `~94.76 h` proj, `32.36 GB`, `e10500 va=3.0059 gap=-0.0436`, cum 21-eval `va-pm250=+0.0453 <= 0.08`, `19/19` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9180160` and `9190957`; `10/20` jobs in flight (`9180161_0` `e002_s22` & `9190958_0` `e003_s21` RUNNING cleanly at `iter 11370`/`10930`, `0` NaN; `9180162..9180165` & `9190959..9190962` PENDING Dependency), no new submissions, keeping `wake: on_jobs`.
 - 2026-12-21 14:23  `9180161_0` (`chin_e002_s22` `asentmax_zi_xs_qkn`, `3.85 h`, `exit=4:0`) and `9190958_0` (`chin_e003_s21` `asentmax_zi_xs`, `3.84 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `asentmax_zi_xs_qkn` `iter 11357->11893` (`+536`, `1,607` left / `3.00` segs, `med_dt=25.68 s` / `~96.30 h` proj, `32.41 GB`, `e11500 va=2.9918 gap=+0.0485`, cum 23-eval `va-pm250=+0.0483 <= 0.08`, `21/21` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 10926->11475` (`+549`, `2,025` left / `3.69` segs, `med_dt=25.08 s` / `~94.04 h` proj, `32.36 GB`, `e11000 va=3.0229 gap=+0.0579`, cum 22-eval `va-pm250=+0.0451 <= 0.08`, `20/20` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9180161` and `9190958`; `8/20` jobs in flight (`9180162_[0]` `e002_s23` & `9190959_[0]` `e003_s22` PENDING Priority; `9180163..9180165` & `9190960..9190962` PENDING Dependency), no new submissions, keeping `wake: on_jobs`.
+2026-12-22 10:30  paused: by user
+- 2026-12-22 10:40  Cardinal H100 smoke (`18172748`, `2m45s`, `12.9 s/step` = 2× A100) passed `H100_SMOKE_OK`, but Cardinal `gpu` scheduled `18172844..18172849` for `2026-12-27` (`ASSOC=0` on `PAS2836` behind paid `ASSOC=25M` projects on 27 H100 nodes); cancelled Cardinal jobs and resubmitted both remaining `asentmax` chains on Ascend `--partition=nextgen,quad` (`e002`: `9227470..9227473`, `e003`: `9227474..9227477`; archived cancelled `9180162..9180165`, `9190959..9190962`); set `status: active`, `wake: on_jobs`.
