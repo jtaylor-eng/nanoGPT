@@ -8,14 +8,12 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 630.88
+spent_gpu_hours: 638.58
 max_jobs_in_flight: 20
 jobs:
-- 9227470
 - 9227471
 - 9227472
 - 9227473
-- 9227474
 - 9227475
 - 9227476
 - 9227477
@@ -82,7 +80,9 @@ jobs_archived:
 - 9190960
 - 9190961
 - 9190962
-last_wake: 2026-12-21 14:23:00
+- 9227470
+- 9227474
+last_wake: 2026-12-23 04:44:00
 next_id: 4
 backend: agy
 model: null
@@ -200,3 +200,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-21 14:23  `9180161_0` (`chin_e002_s22` `asentmax_zi_xs_qkn`, `3.85 h`, `exit=4:0`) and `9190958_0` (`chin_e003_s21` `asentmax_zi_xs`, `3.84 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `asentmax_zi_xs_qkn` `iter 11357->11893` (`+536`, `1,607` left / `3.00` segs, `med_dt=25.68 s` / `~96.30 h` proj, `32.41 GB`, `e11500 va=2.9918 gap=+0.0485`, cum 23-eval `va-pm250=+0.0483 <= 0.08`, `21/21` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 10926->11475` (`+549`, `2,025` left / `3.69` segs, `med_dt=25.08 s` / `~94.04 h` proj, `32.36 GB`, `e11000 va=3.0229 gap=+0.0579`, cum 22-eval `va-pm250=+0.0451 <= 0.08`, `20/20` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9180161` and `9190958`; `8/20` jobs in flight (`9180162_[0]` `e002_s23` & `9190959_[0]` `e003_s22` PENDING Priority; `9180163..9180165` & `9190960..9190962` PENDING Dependency), no new submissions, keeping `wake: on_jobs`.
 2026-12-22 10:30  paused: by user
 - 2026-12-22 10:40  Cardinal H100 smoke (`18172748`, `2m45s`, `12.9 s/step` = 2× A100) passed `H100_SMOKE_OK`, but Cardinal `gpu` scheduled `18172844..18172849` for `2026-12-27` (`ASSOC=0` on `PAS2836` behind paid `ASSOC=25M` projects on 27 H100 nodes); cancelled Cardinal jobs and resubmitted both remaining `asentmax` chains on Ascend `--partition=nextgen,quad` (`e002`: `9227470..9227473`, `e003`: `9227474..9227477`; archived cancelled `9180162..9180165`, `9190959..9190962`); set `status: active`, `wake: on_jobs`.
+- 2026-12-23 04:44  `9227470_0` (`chin_e002_s23` `asentmax_zi_xs_qkn`, `quad` `a0022` A100-SXM4-80GB, `3.85 h`, `exit=4:0`) and `9227474_0` (`chin_e003_s22` `asentmax_zi_xs`, `quad` `a0022`, `3.85 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stops cleanly: `asentmax_zi_xs_qkn` `iter 11893->12513` (`+620`, `987` left / `1.6–1.8` segs -> finishes in `s25`, `med_dt=22.18 s`, `32.41 GB`, `e12500 va=2.9725`, cum 25-eval `va-tr=+0.0584` / `va-pm250=+0.0512 <= 0.08`, `22/22` RNG restores, `ckpt.pt` `4.25 GB`, `commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); `asentmax_zi_xs` `iter 11475->12102` (`+627`, `1,398` left / `2.2–2.6` segs -> finishes in `s25`, `med_dt=21.94 s`, `32.36 GB`, `e12000 va=3.0546 va-pm250=+0.0775`, cum 24-eval `va-tr=+0.0499` / `va-pm250=+0.0483 <= 0.08`, `21/21` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9227470` and `9227474`; `6/20` jobs in flight (`9227471_[0]` `e002_s24` & `9227475_[0]` `e003_s23` PENDING Priority, `9227472..9227473` & `9227476..9227477` PENDING Dependency), no new submissions, keeping `wake: on_jobs`.
