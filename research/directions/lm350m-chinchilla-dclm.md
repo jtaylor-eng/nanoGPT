@@ -8,13 +8,11 @@ cluster: ascend
 status: active
 wake: on_jobs
 budget_gpu_hours: 1200
-spent_gpu_hours: 654.48
+spent_gpu_hours: 660.51
 max_jobs_in_flight: 20
 jobs:
 - 9227476
 - 9227477
-- 9256795
-- 9256796
 - 9256797
 jobs_archived:
 - 9119347
@@ -87,7 +85,9 @@ jobs_archived:
 - 9227473
 - 9256793
 - 9256794
-last_wake: 2026-12-25 10:05:00
+- 9256795
+- 9256796
+last_wake: 2026-12-25 11:44:00
 next_id: 4
 backend: agy
 model: null
@@ -210,3 +210,4 @@ Produce a clean, publication-grade 1-Chinchilla (`7.08B` unique tokens = `13,500
 - 2026-12-23 14:23  `9227475_0` (`chin_e003_s23` `asentmax_zi_xs`, `nextgen` `a0359` A100-PCIE-40GB, `3.85 h`, `exit=4:0`) completed planned `WALL_LIMIT_S=13800` stop cleanly: `iter 12102->12642` (`+540`, `858` left / `1.37–1.59` segs -> guaranteed completion in `s25` `9227477`, `med_dt=25.52 s`, `32.36 GB`, `e12500 va=3.0489`, cum 25-eval `va-tr=+0.0525` / `va-pm250=+0.0499 <= 0.08`, `22/22` RNG restores, `ckpt.pt` `4.25 GB`, `commit=cbe1ad4`, `DATA_SRC=dclm_edu_8B`, `0` NaN/errors); archived `9227475`; verified `9227472_0` (`chin_e002_s25` `asentmax_zi_xs_qkn`, `quad` `a0022`, `0:06`) launched cleanly (`commit=e819a40`, `DATA_SRC=dclm_edu_8B`, `367` steps left -> completes in this segment); `4/20` jobs in flight (`9227472_0` RUNNING, `9227476_[0]` PENDING Priority, `9227473` & `9227477` PENDING Dependency), no new submissions, keeping `wake: on_jobs`.
 - 2026-12-23 17:26  `9227472_0` (`chin_e002_s25` `asentmax_zi_xs_qkn`, `quad` `a0022` A100-SXM4-80GB, `3.05 h`, `exit=0:0`) **COMPLETED** — 5th/final `e002` QK-Norm 1-Chinchilla (`13,500` steps / `7.078B` tok) checkpoint (`8/9` runs finished)! Total **`95.34 GPU-h`** (`1.53×` slower than `wstieltjes_q3_d2_xs_qkn` `62.50 h` and `1.49×` slower than `softmax_xs_qkn` `64.03 h`), 4-point audit PASS (`DATA_SRC=dclm_edu_8B` `8.597B` tok, `commit=e819a40`, `24/24` RNG restores, `final val=2.9327`, `train=2.8793`, `gap=+0.0534 <= 0.08`, cum `va-tr=+0.0601` / `va-pm250=+0.0535`, `0` NaN/errors, equal eval counts verified across all 4 built-in JSONs), **`0/192` NoPE collapse** across all lengths (`L=16k` DCLM min `21.89`/med `228.70`, ArXiv min `15.22`/med `176.93`), DCLM 2k/16k=`2.9488/2.9940`, ArXiv 2k->16k=`2.5560->1.8593` (`-0.0091` vs `wstieltjes` `1.8684` at `1.53×` train cost & `2.3×` 16k eval time), PG-19 16k=`2.9673`; cancelled spare `9227473` (`0.00 h`), archived `9227472` & `9227473`, synced JSONs + `metrics.jsonl` + `run.log` locally, regenerated `figures/chinchilla_350m_ppl_vs_length.png` (`8/9` runs) & `RESULTS.md`; verified `adasplash_entmax` `T=16k/64k/128k` on Tier-1 GPU (`finite=True`, `1.08 GB` @128k) + `entmax 1.3` in `nanogpt-eval`, and submitted 5 parallel post-train eval jobs at `.sha/ffc7aad`: `9256793` (`dr`, `nextgen,quad`, `2:30:00`), `9256794` (`pg19_64k`, `2:30:00`), `9256795` (`arxiv_64k`, `3:30:00`), `9256796` (`pg19_128k`, `3:30:00`), `9256797` (`arxiv_128k`, `6:00:00`, `~10.6 GPU-h` total; `7/20` jobs in flight incl. `e003` `9227476..9227477`); keeping `wake: on_jobs`.
 - 2026-12-25 10:05  `9256793_0` (`chin_eval_dr_b3a` `asentmax_zi_xs_qkn`, `0.93 GPU-h`, `exit=0:0`) & `9256794_0` (`chin_eval_long_b3a_p64` `pg19_64k`, `1.09 GPU-h`, `exit=0:0`) COMPLETED cleanly (equal-count & config audit PASS across all 5/5 `e002` rows: `iter=13501`, `LAMBADA n=5153`, `HellaSwag n=10042`, RULER `n=200/len`, `gen_check=10/10` both tasks, `pg19_64k n=64`, identical `bucket_edges`, `0` errors): `asentmax_zi_xs_qkn` scored `LAMBADA 35.73%` (PPL `27.63`), `HellaSwag acc_norm 37.63%`, `PG-19 64k = 3.0872` (`-0.0091` vs `wstieltjes` `3.0963` at `2.1×` slower eval), `S-NIAH-1 = 100.0/98.5/99.0/98.5/98.5%`, and **`S-NIAH-2 = 92.0/89.5/84.0/73.5/52.5%` — beaten at EVERY length by plain `wstieltjes_q3_d2_xs_qkn` (`97.5/99.0/97.5/88.0/62.5%`, `+5.5/+9.5/+13.5/+14.5/+10.0 pt`) at `1.53×` faster training & `2.33×` faster RULER**; archived `9256793` & `9256794`, synced JSONs locally, regenerated `figures/chinchilla_350m_ruler_vs_length.png` (`8/9`, `5/5` QK-Norm), `figures/chinchilla_350m_ppl_128k.png` (`8/9` PG-19 64k), & `RESULTS.md`; verified `9256795` (`arxiv_64k` @32k `1.6758`), `9256796` (`pg19_128k` @64k `3.0805`), `9256797` (`arxiv_128k` @32k `1.6815`), and `9227476` (`e003_s24` `asentmax_zi_xs` `iter 12820`, `0` NaN) all RUNNING cleanly (`5/20` jobs in flight), no new submissions, keeping `wake: on_jobs`.
+- 2026-12-25 11:44  `9256795_0` (`chin_eval_long_b3a_a64` `asentmax_zi_xs_qkn` `arxiv_64k`, `2.15 GPU-h`, `exit=0:0`) & `9256796_0` (`chin_eval_long_b3a_p128` `pg19_128k`, `1.87 GPU-h`, `exit=0:0`) COMPLETED cleanly (equal-count & config audit PASS across all 8/9 completed runs: `iter=13501`, `arxiv_64k n=128`, `pg19_128k n=29`, identical `bucket_edges`, `0` errors): `asentmax_zi_xs_qkn` scored `ArXiv 64k = 1.6043` (PPL `4.97`, tail `1.528`; `-0.0215` nats vs `wstieltjes_q3_d2_xs_qkn` `1.6258` at `2.30×` slower eval & `1.53×` slower train, `-0.3145` vs `ssmax_xs_qkn`, `-0.6083` vs `softmax_xs_qkn`) and `PG-19 128k = 3.1688` (tail `3.265`; `-0.0055` vs `wstieltjes` `3.1743` at `2.06×` slower eval, `-0.0651` vs `softmax_xs_qkn`, `+0.0060` behind `ssmax_xs_qkn` `3.1628`); archived `9256795` & `9256796`, synced both JSONs locally, regenerated `figures/chinchilla_350m_ppl_128k.png` (`8/9` on ArXiv 64k & PG-19 64k/128k, `7/9` on ArXiv 128k) & `RESULTS.md`; verified `9256797_0` (`arxiv_128k` @64k `1.6030`, running `128k`) & `9227476_0` (`e003_s24` `asentmax_zi_xs` `iter 13060`, `0` NaN) RUNNING cleanly (`3/20` jobs in flight incl. `9227477`), no new submissions, keeping `wake: on_jobs`.
