@@ -1,0 +1,453 @@
+{
+ "iter": 13501,
+ "model_args": {
+  "n_layer": 24,
+  "n_head": 16,
+  "n_embd": 1024,
+  "block_size": 2048,
+  "bias": false,
+  "vocab_size": 50304,
+  "dropout": 0.0,
+  "attn_type": "entmax",
+  "pos_emb": "nape",
+  "nape_slope_type": "exp",
+  "stieltjes_q": 4.0,
+  "stieltjes_window": 0.0,
+  "stieltjes_num_iter": 30,
+  "stieltjes_impl": "triton",
+  "attn_scale": "as_qkn",
+  "entmax_alpha": 1.5,
+  "entmax_niter": 10,
+  "attn_scale_zero_init": 0.05
+ },
+ "tasks": {
+  "s_niah_1": {
+   "1024": {
+    "n": 200,
+    "acc": 1.0,
+    "acc_interior": 1.0,
+    "first_tok_acc": 1.0,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 98.21654558181763,
+    "max_mem_gb": 2.267322063446045,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": []
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.985,
+    "acc_interior": 0.98125,
+    "first_tok_acc": 0.99,
+    "acc_by_bin": [
+     1.0,
+     0.95,
+     1.0,
+     1.0,
+     0.9,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 114.56424045562744,
+    "max_mem_gb": 2.548326015472412,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "1895660",
+      "bin": 4,
+      "gen": ": 180520.\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is "
+     },
+     {
+      "val": "5804767",
+      "bin": 4,
+      "gen": ": 56900.\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is g"
+     },
+     {
+      "val": "9975750",
+      "bin": 1,
+      "gen": ": 975750.\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is "
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.99,
+    "acc_interior": 0.9875776397515528,
+    "first_tok_acc": 0.99,
+    "acc_by_bin": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.95,
+     1.0,
+     1.0,
+     0.95,
+     1.0
+    ],
+    "eval_s": 139.62347412109375,
+    "max_mem_gb": 3.104804515838623,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9955862",
+      "bin": 5,
+      "gen": ": 955862.\n\nThe special magic number for emerald-beacon mentioned in the provided"
+     },
+     {
+      "val": "4994044",
+      "bin": 8,
+      "gen": ": 4494044."
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.985,
+    "acc_interior": 0.98125,
+    "first_tok_acc": 0.99,
+    "acc_by_bin": [
+     1.0,
+     0.95,
+     1.0,
+     1.0,
+     1.0,
+     0.9473684210526315,
+     1.0,
+     0.9444444444444444,
+     1.0,
+     1.0
+    ],
+    "eval_s": 256.81778860092163,
+    "max_mem_gb": 4.232125759124756,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9957111",
+      "bin": 1,
+      "gen": ": 90801.\n\nThe grass is green. The sky is blue. The sun is yellow. The sun is yel"
+     },
+     {
+      "val": "1850219",
+      "bin": 7,
+      "gen": ": 180112.\n\nWhat is the special magic number for golden-orchard mentioned in the "
+     },
+     {
+      "val": "9930871",
+      "bin": 5,
+      "gen": ": 928.\n\nThe grass is green. The sky is blue. The sun is yellow. The grass is gre"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.985,
+    "acc_interior": 0.9811320754716981,
+    "first_tok_acc": 0.995,
+    "acc_by_bin": [
+     1.0,
+     0.95,
+     1.0,
+     1.0,
+     0.9473684210526315,
+     0.9523809523809523,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "eval_s": 678.5723776817322,
+    "max_mem_gb": 6.484593868255615,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "9350775",
+      "bin": 1,
+      "gen": ": 9999.\n\nThe special magic number for ivory-summit is: 9999.\n\nThe special magic "
+     },
+     {
+      "val": "7901052",
+      "bin": 5,
+      "gen": ": 790104.\n\nWhat is the special magic number for golden-quartz mentioned in the p"
+     },
+     {
+      "val": "1647097",
+      "bin": 4,
+      "gen": ": 1680.\n\nWhat is the special magic number for golden-cavern mentioned in the pro"
+     }
+    ]
+   }
+  },
+  "s_niah_2": {
+   "1024": {
+    "n": 200,
+    "acc": 0.92,
+    "acc_interior": 0.9050632911392406,
+    "first_tok_acc": 0.985,
+    "acc_by_bin": [
+     1.0,
+     0.9523809523809523,
+     0.9333333333333333,
+     0.8636363636363636,
+     1.0,
+     0.85,
+     0.9047619047619048,
+     0.8636363636363636,
+     0.8823529411764706,
+     0.9545454545454546
+    ],
+    "eval_s": 138.87961626052856,
+    "max_mem_gb": 2.2675657272338867,
+    "gen_check": {
+     "n": 10,
+     "agree": 10
+    },
+    "sample_misses": [
+     {
+      "val": "4233530",
+      "bin": 3,
+      "gen": ": 4. \n\nThe special magic number for granite-maple is: 4.\n\nThe special magic numb"
+     },
+     {
+      "val": "9425959",
+      "bin": 6,
+      "gen": ": 9. \n\n[1] I'm not sure what the magic number is for subtle-orchard, but I'm gue"
+     },
+     {
+      "val": "1474638",
+      "bin": 5,
+      "gen": ": 14. The special magic number for silver-cipher mentioned in the provided text "
+     },
+     {
+      "val": "1461569",
+      "bin": 5,
+      "gen": ": 14. \n\nThe magic number for autumn-bridge is 14.\n\nThe magic number for autumn-b"
+     },
+     {
+      "val": "1506479",
+      "bin": 1,
+      "gen": ": 15. \n\nThe special magic number for solar-beacon is: 15.\n\nThe special magic num"
+     }
+    ]
+   },
+   "2048": {
+    "n": 200,
+    "acc": 0.895,
+    "acc_interior": 0.8944099378881988,
+    "first_tok_acc": 0.955,
+    "acc_by_bin": [
+     0.9523809523809523,
+     1.0,
+     0.8928571428571429,
+     0.7058823529411765,
+     0.9090909090909091,
+     0.9285714285714286,
+     0.9473684210526315,
+     0.8333333333333334,
+     0.92,
+     0.8333333333333334
+    ],
+    "eval_s": 159.14710211753845,
+    "max_mem_gb": 2.5489282608032227,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "3097979",
+      "bin": 3,
+      "gen": ": 5. The magic number for silent-summit mentioned in the provided text is: 5. Th"
+     },
+     {
+      "val": "8320223",
+      "bin": 5,
+      "gen": ": 8. The magic number for bright-mountain is: 8. The magic number for bright-mou"
+     },
+     {
+      "val": "8260707",
+      "bin": 8,
+      "gen": ": 8. The magic number for scarlet-panther mentioned in the provided text is: 8. "
+     },
+     {
+      "val": "5512573",
+      "bin": 2,
+      "gen": ": 5. The magic number for solar-bridge mentioned in the provided text is: 5. The"
+     },
+     {
+      "val": "2508792",
+      "bin": 7,
+      "gen": ": 1. \n\nI'm not sure what the special magic number for rugged-prairie is. I'm not"
+     }
+    ]
+   },
+   "4096": {
+    "n": 200,
+    "acc": 0.84,
+    "acc_interior": 0.8301886792452831,
+    "first_tok_acc": 0.915,
+    "acc_by_bin": [
+     0.9523809523809523,
+     0.9,
+     1.0,
+     0.8823529411764706,
+     0.9565217391304348,
+     0.8666666666666667,
+     0.75,
+     0.5555555555555556,
+     0.7894736842105263,
+     0.8
+    ],
+    "eval_s": 227.44766068458557,
+    "max_mem_gb": 3.1085124015808105,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "8627653",
+      "bin": 6,
+      "gen": ": $1,000,000. I don't know what the new rules will be, but it looks like most of"
+     },
+     {
+      "val": "1931501",
+      "bin": 9,
+      "gen": ": 1. \n\nThe magic number for golden-valley mentioned in the provided text is: 1. "
+     },
+     {
+      "val": "1894302",
+      "bin": 7,
+      "gen": ": 6. The magic number for hollow-mountain is: 6. The magic number for hollow-mou"
+     },
+     {
+      "val": "3379970",
+      "bin": 8,
+      "gen": ": 1. \n\n[1]I'm not sure what the magic number is, but it's a very important numbe"
+     },
+     {
+      "val": "3718882",
+      "bin": 6,
+      "gen": ": 6.5. The magic number for northern-beacon is: 6.5. The magic number for northe"
+     }
+    ]
+   },
+   "8192": {
+    "n": 200,
+    "acc": 0.735,
+    "acc_interior": 0.7435897435897436,
+    "first_tok_acc": 0.84,
+    "acc_by_bin": [
+     1.0,
+     0.7222222222222222,
+     0.8421052631578947,
+     1.0,
+     0.8095238095238095,
+     0.75,
+     0.7272727272727273,
+     0.5714285714285714,
+     0.5,
+     0.38095238095238093
+    ],
+    "eval_s": 395.57380986213684,
+    "max_mem_gb": 4.233041286468506,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "8035688",
+      "bin": 1,
+      "gen": ": 8. The magic number for the number of people you work with is: 8. The magic nu"
+     },
+     {
+      "val": "9327692",
+      "bin": 4,
+      "gen": ": 9. The magic number for vivid-anchor is the number of times you can see the ma"
+     },
+     {
+      "val": "2103800",
+      "bin": 7,
+      "gen": ": 10. The magic number for narrow-window is the number of years you can expect t"
+     },
+     {
+      "val": "3050650",
+      "bin": 9,
+      "gen": ": 1,000,000. That's the number of people who can see the first image of a person"
+     },
+     {
+      "val": "8829258",
+      "bin": 1,
+      "gen": ": 8. \n\n[1] I'm not sure what the magic number is for shadow-summit, but it's pro"
+     }
+    ]
+   },
+   "16384": {
+    "n": 200,
+    "acc": 0.525,
+    "acc_interior": 0.53125,
+    "first_tok_acc": 0.66,
+    "acc_by_bin": [
+     0.8571428571428571,
+     0.5238095238095238,
+     0.6666666666666666,
+     0.7272727272727273,
+     0.5909090909090909,
+     0.5555555555555556,
+     0.30434782608695654,
+     0.3333333333333333,
+     0.5714285714285714,
+     0.10526315789473684
+    ],
+    "eval_s": 930.9701023101807,
+    "max_mem_gb": 6.484593868255615,
+    "gen_check": null,
+    "sample_misses": [
+     {
+      "val": "3546137",
+      "bin": 1,
+      "gen": ": 5. The magic number for granite-stream is: 5. The magic number for granite-str"
+     },
+     {
+      "val": "1432430",
+      "bin": 3,
+      "gen": ": 14. The magic number for ivory-willow is 14. The magic number for ivory-willow"
+     },
+     {
+      "val": "2023048",
+      "bin": 4,
+      "gen": ": 1. \n\nThe magic number for rustic-canyon is: 1. \n\nThe magic number for rustic-c"
+     },
+     {
+      "val": "3267417",
+      "bin": 5,
+      "gen": ": 6. The Age of the Essay.The age of the essay is the age of the essay. The age "
+     },
+     {
+      "val": "2973484",
+      "bin": 8,
+      "gen": ": 1. The number of people who care about what you write is the magic number for "
+     }
+    ]
+   }
+  }
+ },
+ "eval_cfg": {
+  "tasks": "s_niah_1,s_niah_2",
+  "lengths": "1024,2048,4096,8192,16384",
+  "n_per_length": 200,
+  "n_bins": 10,
+  "seed": 42,
+  "max_new_tokens": 32,
+  "essay_json": "/fs/scratch/PAS2836/jacktaylor/nanogpt_data/ruler/PaulGrahamEssays.json"
+ }
+}
